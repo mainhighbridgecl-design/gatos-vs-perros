@@ -42,10 +42,7 @@ func _ready() -> void:
 func mana_max() -> float:
 	if progreso == null:
 		return 200.0
-	var m := float(progreso.valores()["mana_max"])
-	if progreso.raza == "esfinge":
-		m *= 1.1                              # pasiva de raza: Mente antigua
-	return m
+	return float(progreso.valores()["mana_max"])   # incluye el +10% de la Esfinge (Progresion.bonos_pasivas)
 
 
 func _process(delta: float) -> void:
@@ -55,7 +52,7 @@ func _process(delta: float) -> void:
 	if mana < 0.0:
 		mana = mm
 	var antes := int(mana)
-	var regen := mm * REGEN_MANA + (1.0 if progreso.raza == "esfinge" else 0.0)
+	var regen := mm * REGEN_MANA * (1.15 if _pasiva("energia_sin_fin") else 1.0) + (1.0 if progreso.raza == "esfinge" else 0.0)
 	mana = minf(mm, mana + regen * delta)
 	if int(mana) != antes:
 		mana_cambiado.emit(int(mana), int(mm))
@@ -113,6 +110,8 @@ func _poner_mejoras(m: Dictionary, s: float) -> void:
 				_ponerse_invisible(true)
 			"inderribable":
 				jugador.inderribable_hasta = _ahora() + s
+			"inmune":
+				jugador.inmune_hasta = _ahora() + s
 
 
 func _fin_mejora(k: String) -> void:
@@ -143,6 +142,11 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 	if mejoras.has("invisible"):
 		mejoras.erase("invisible")
 		_ponerse_invisible(false)
+	if mejora_valor("cura_golpe") > 0.0:
+		jugador.curar(int(jugador.vida_max() * mejora_valor("cura_golpe") / 100.0))
+	var em := Estados.si_hay(obj)
+	if em:
+		d *= em.mult_danio_recibido()
 	return int(round(d))
 
 
@@ -164,6 +168,9 @@ func al_recibir(danio: int) -> int:
 		Kit.texto(_escena(), cabeza, "¡Esquivado!", Color(1, 1, 1), 48)
 		return 0
 	d *= 1.0 - mejora_valor("bloqueo") / 100.0
+	if _pasiva("bloqueo") and randf() < 0.2:
+		d *= 0.5
+		_brilla("bloqueo")
 	d *= 1.0 - mejora_valor("defensa") / 200.0
 	if mejora_valor("bloqueo") > 0.0:
 		Kit.estallido(_escena(), jugador.global_position + Vector3(0, 1.2, 0) + _frente() * 0.9,
@@ -247,6 +254,9 @@ func lanzar_slot(slot: int) -> bool:
 	var enf := float(h.get("enfriamiento", 1))
 	if _pasiva("siete_oficios"):
 		enf *= 0.9
+	if _pasiva("disciplina") and (id.ends_with("__silbato") or id.ends_with("__persecucion")):
+		enf *= 0.85
+		_brilla("disciplina")
 	enfriamientos[id] = enf
 	enfriamiento_total[id] = enf
 	ejecutar(jugador, id, mec, false)
@@ -311,7 +321,7 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 		# el aviso al servidor va antes que cualquier golpe (algunos son inmediatos)
 		lanzada.emit(id, {"x": desde.x, "z": desde.z, "dx": ctx["dir"].x, "dz": ctx["dir"].z,
 			"px": ctx["punto"].x, "pz": ctx["punto"].z})
-	Recetas.ejecutar(id, ctx)
+	Recetas.dibujar(id, ctx)
 	_mecanica(ctx)
 	return ctx
 
@@ -334,7 +344,10 @@ func _mecanica(ctx: Dictionary) -> void:
 		if mec.has("mejora") and forma != "aliado":
 			_poner_mejoras(mec["mejora"], maxf(dur, 0.5))
 		if mec.has("escudo"):
-			Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * _mejora(ctx), dur)
+			if ctx.has("color_escudo"):
+				Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * _mejora(ctx), dur, ctx["color_escudo"], ctx["borde_escudo"])
+			else:
+				Estados.de(jugador).escudo(float(mec["escudo"]) / 100.0 * jugador.vida_max() * _mejora(ctx), dur)
 		if mec.has("cura_s") and forma == "propio":
 			_curas.append([float(mec["cura_s"]) / 100.0 * jugador.vida_max() * _mejora(ctx), _ahora() + dur, 0.0])
 		if mec.has("cura") and forma == "propio":
@@ -460,6 +473,11 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 		if pct > 0.0 and not solo:
 			var d := _calcular(ctx, o, pct)
 			_golpe_directo(o, d, str(ctx["id"]))
+			if _pasiva("filo_dentado") and not _es_remoto(o):
+				var ef := Estados.de(o)
+				if ef:
+					ef.aplicar("debilitado", 3.0, 10.0)
+					_brilla("filo_dentado")
 			if _pasiva("luz_que_pega") and quien == jugador:
 				jugador.curar(int(d * 0.15))
 				_brilla("luz_que_pega")
@@ -480,6 +498,9 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 				if str(est["tipo"]) in ["quemado", "veneno"]:
 					valor = valor / 100.0 * _poder() * _mejora(ctx)
 				e.aplicar(str(est["tipo"]), float(est["s"]) * _mejora(ctx), valor, quien.global_position, quien)
+				if mec.has("estado2"):
+					var e2: Dictionary = mec["estado2"]
+					e.aplicar(str(e2["tipo"]), float(e2["s"]) * _mejora(ctx), float(e2.get("valor", 0)), quien.global_position, quien)
 	ctx["objetivos"] = objs
 
 
@@ -500,12 +521,37 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	if mec.has("jefes") and datos is Dictionary and str(datos.get("rango", "normal")) != "normal":
 		d *= 1.0 + float(mec["jefes"]) / 100.0
 	var est := Estados.si_hay(o)
+	if est:
+		d *= est.mult_danio_recibido()
+	if mec.has("ejecuta"):
+		var vida_o = o.get("vida")
+		var max_o = o.get("vida_max") if o.get("vida_max") != null else o.get("VIDA_MAX")
+		if vida_o != null and max_o != null and float(max_o) > 0.0 and float(vida_o) / float(max_o) < float(mec["ejecuta"]) / 100.0:
+			d *= 2.0
 	if est and (est.tiene("frenado") or est.tiene("congelado")) and _pasiva("escarcha"):
 		d *= 1.15
 		_brilla("escarcha")
 	if est and (est.tiene("aturdido") or est.tiene("derribado")) and _pasiva("sin_reglas"):
 		d *= 1.15
 		_brilla("sin_reglas")
+	if est and est.tiene("frenado") and _pasiva("frio_de_la_tundra"):
+		d *= 1.15
+		_brilla("frio_de_la_tundra")
+	if est and est.tiene("marcado") and _pasiva("ojo_de_rastreador"):
+		d *= 1.15
+		_brilla("ojo_de_rastreador")
+	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
+	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
+		d *= 1.1
+		_brilla("hermano_del_bosque")
+	if icono == "hueso" and _pasiva("brazo_de_lanzador"):
+		d *= 1.1
+		_brilla("brazo_de_lanzador")
+	if _pasiva("mientras_mas_duele") and jugador.vida >= 0.0:
+		var falta: float = 1.0 - float(jugador.vida) / maxf(1.0, float(jugador.vida_max()))
+		if falta > 0.1:
+			d *= 1.0 + 0.4 * falta
+			_brilla("mientras_mas_duele")
 	if _pasiva("puntos_debiles") and _por_la_espalda(o):
 		d *= 1.2
 		_brilla("puntos_debiles")
@@ -599,9 +645,16 @@ func _sobre_aliado(ctx: Dictionary) -> void:
 			if e:
 				e.quitar_malos()
 	else:
-		Red.apoyo_habilidad(str(ctx["id"]), str(obj.get("id")))
-		if mec.has("revive") and obj.has_method("poner_ko"):
-			obj.poner_ko(false)
+		var lista := [obj]
+		if mec.get("todos", false):
+			lista = []
+			for a in get_tree().get_nodes_in_group("aliado_combate"):
+				if is_instance_valid(a) and (a.get("ko") == true) and _plano(a.global_position - jugador.global_position).length() <= float(mec.get("alcance", 6)) + 0.5:
+					lista.append(a)
+		for a in lista:
+			Red.apoyo_habilidad(str(ctx["id"]), str(a.get("id")))
+			if mec.has("revive") and a.has_method("poner_ko"):
+				a.poner_ko(false)
 
 
 ## El aliado al que apunta una habilidad de apoyo: el KO más cercano (revivir), el herido más cercano o uno mismo.
@@ -640,6 +693,13 @@ func _mover(ctx: Dictionary) -> void:
 				jugador._mirar_hacia(-v)
 				jugador.modelo.rotation.y = jugador._angulo)
 			ctx["t_impacto"] = float(ctx.get("t_mov", 0.25)) + 0.05
+		"al_objetivo", "al_aliado":
+			var obj2: Node3D = ctx["principal"] if tipo == "al_objetivo" else ctx.get("aliado")
+			if obj2 == null or obj2 == jugador:
+				return
+			var v2 := _plano(obj2.global_position - inicio)
+			var largo := maxf(0.0, v2.length() - _radio(obj2) - 0.8)
+			_dash(v2.normalized(), largo, float(mec.get("retraso", 0.45)), 1.6 if tipo == "al_objetivo" else 1.0, ctx)
 		"adelante", "atras", "salto":
 			var d := dir if tipo != "atras" else -dir
 			if mec.get("forma") == "carga":
@@ -749,9 +809,20 @@ func _invocar(ctx: Dictionary) -> void:
 ## Trampa: la receta da el modelo (ctx.modelo_trampa) y lo que pasa al saltar (ctx.al_activar_trampa).
 func _trampa(ctx: Dictionary) -> void:
 	var mec: Dictionary = ctx["mec"]
-	var pos: Vector3 = ctx["quien"].global_position + ctx["dir"] * float(mec.get("alcance", 2))
-	pos.y = _suelo(pos, pos.y)
-	var nodo: Node3D = ctx["modelo_trampa"] if ctx.has("modelo_trampa") else Node3D.new()
+	var n := int(mec.get("trampas", 1))
+	for k in n:
+		var pos: Vector3 = ctx["quien"].global_position + ctx["dir"] * float(mec.get("alcance", 2))
+		if n > 1:
+			var ang := TAU * k / n
+			pos = ctx["quien"].global_position + Vector3(cos(ang), 0, sin(ang)) * 2.2
+		pos.y = _suelo(pos, pos.y)
+		var modelo: Node3D = (ctx["crear_trampa"] as Callable).call(k) if ctx.has("crear_trampa") else \
+				(ctx["modelo_trampa"] if ctx.has("modelo_trampa") and k == 0 else Node3D.new())
+		_una_trampa(ctx, pos, modelo)
+
+
+func _una_trampa(ctx: Dictionary, pos: Vector3, nodo: Node3D) -> void:
+	var mec: Dictionary = ctx["mec"]
 	var a := Kit.animado(_escena(), pos, float(mec.get("duracion", 20)))
 	a.add_child(nodo)
 	var listo := [false]
@@ -762,7 +833,7 @@ func _trampa(ctx: Dictionary) -> void:
 			if _plano(o.global_position - n.global_position).length() <= float(mec.get("radio", 1)) + _radio(o):
 				listo[0] = true
 				if ctx.has("al_activar_trampa"):
-					(ctx["al_activar_trampa"] as Callable).call(n.global_position, o)
+					(ctx["al_activar_trampa"] as Callable).call(n.global_position, o, nodo)
 				_golpear_varios(ctx, [o], float(mec.get("pct", 0)))
 				n.dur = n.t + 1.0
 				return

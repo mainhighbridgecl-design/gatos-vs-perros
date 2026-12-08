@@ -50,6 +50,7 @@ var fallo_estados := 0.0          # cegado: probabilidad de fallar el golpe
 var control_externo := false      # una habilidad lo está moviendo (embestida, salto, teletransporte)
 var invisible := false            # los monstruos no lo ven
 var inderribable_hasta := 0.0
+var inmune_hasta := 0.0           # no lo frenan, aturden ni derriban (Imparable)
 
 @onready var modelo: Node3D = $Modelo
 

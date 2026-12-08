@@ -13,12 +13,15 @@ class_name Estados
 ##   cegado(valor %)    "?" sobre la cabeza; falla ese % de sus golpes
 ##   provocado          (el "!" rojo lo dibuja la receta)
 ##   empujado / atraido se desliza (valor bloques) alejándose / acercándose a `desde`
+##   debilitado(valor %) pega menos (flechita gris hacia abajo)   marcado(valor %) recibe más daño (mira roja)
 ##   escudo             burbuja que absorbe daño (ver escudo())
 
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const BLOQUEAN_MOVER := ["congelado", "aturdido", "derribado", "enredado"]
 const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "derribado"]
-const MALOS := ["frenado", "congelado", "aturdido", "derribado", "enredado", "quemado", "veneno", "cegado", "provocado"]
+const MALOS := ["frenado", "congelado", "aturdido", "derribado", "enredado", "quemado", "veneno", "cegado", "provocado",
+		"debilitado", "marcado"]
+const INMUNE_A := ["frenado", "congelado", "aturdido", "derribado", "enredado", "empujado", "atraido"]
 
 var objetivo: Node3D = null
 var activos := {}            # tipo -> {hasta, valor, ...}
@@ -73,7 +76,9 @@ func tiene(tipo: String) -> bool:
 func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien: Node = null) -> void:
 	if s <= 0.0:
 		return
-	if tipo == "derribado" and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
+	if tipo in ["derribado", "empujado"] and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():
+		return
+	if tipo in INMUNE_A and objetivo.get("inmune_hasta") != null and float(objetivo.get("inmune_hasta")) > _ahora():
 		return
 	var hasta := _ahora() + s
 	var d := {"hasta": hasta, "valor": valor, "desde": desde, "quien": quien, "t": 0.0, "dur": s}
@@ -111,6 +116,15 @@ func puede_atacar() -> bool:
 		if tiene(t):
 			return false
 	return true
+
+
+## Daño que hace el objetivo (debilitado) y que recibe (marcado).
+func mult_danio_hecho() -> float:
+	return 1.0 - clampf(float(activos["debilitado"]["valor"]) / 100.0, 0.0, 0.9) if tiene("debilitado") else 1.0
+
+
+func mult_danio_recibido() -> float:
+	return 1.0 + float(activos["marcado"]["valor"]) / 100.0 if tiene("marcado") else 1.0
 
 
 func prob_fallo() -> float:
@@ -223,6 +237,8 @@ func _sincronizar_objetivo() -> void:
 		objetivo.set("puede_atacar_estados", puede_atacar())
 	if "fallo_estados" in objetivo:
 		objetivo.set("fallo_estados", prob_fallo())
+	if "mult_danio_estados" in objetivo:
+		objetivo.set("mult_danio_estados", mult_danio_hecho())
 
 
 func _nodo_visual() -> Node3D:
@@ -284,6 +300,13 @@ func _crear_visual(tipo: String) -> void:
 			n = Kit.aura(self, [Color(0.45, 0.85, 0.3), Color(0.65, 0.95, 0.4), Color(0.3, 0.65, 0.25)], 600.0, 0.4, _alto, 0.08, 0.13)
 		"cegado":
 			n = _sobre(Kit.glifo(["XXX", "..X", ".XX", ".X.", "...", ".X."], {"X": Color(0.95, 0.95, 1.0)}, 0.11, 2))
+		"debilitado":
+			n = _sobre(Kit.glifo([".X.", ".X.", "XXX", ".X."], {"X": Color(0.55, 0.55, 0.62)}, 0.1, 2))
+			n.position.y = _alto + 0.5
+		"marcado":
+			n = _sobre(Kit.glifo(["..X..", ".XXX.", "XX.XX", ".XXX.", "..X.."], {"X": Color(0.95, 0.2, 0.18)}, 0.12, 1))
+			var gira := Kit.animado(n, n.global_position if n.is_inside_tree() else Vector3.ZERO, 600.0)
+			gira.paso = func(_a: Kit.Animado, _f: float, dt: float) -> void: n.get_child(0).rotation.z += dt * 2.0
 		"provocado":
 			pass                              # el "!" rojo lo pone la receta (Grito de guerra, Provocar)
 	if n != null:
