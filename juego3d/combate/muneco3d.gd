@@ -1,6 +1,7 @@
 extends Node3D
-## Muñeco de entrenamiento en 3D: su PNG (arte/objetos/muneco_entrenamiento.png) puesto igual que en 2D,
-## con la misma barra que se recarga y el mismo número de daño flotante (juego/combate/).
+## Muñeco de entrenamiento en 3D: modelos de vóxeles de herramientas/muneco_vox.py exportados a
+## arte3d/objetos/muneco_entrenamiento/{normal,golpe}.glb; al recibir un golpe muestra la pose "golpe".
+## Misma barra que se recarga y mismo número de daño flotante (juego/combate/).
 ## La barra y los números se dibujan en pantalla sobre el punto 3D del muñeco.
 
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
@@ -14,10 +15,14 @@ const BARRA_ARTE := Vector2(-60.0, -300.0)
 const ESCALA_BARRA := 0.364
 const NUMERO_ARTE := Vector2(0.0, -282.0)
 const ALTO_BLOQUE_PX := 127.6
+const TIEMPO_GOLPE := 0.15        # segundos que se ve la pose de golpe
 
 var mundo: Node = null
 var vida := float(VIDA_MAX)
 var _sin_golpes := 0.0
+var _t_golpe := 0.0
+var _normal: Node3D = null
+var _golpe: Node3D = null
 
 @onready var superposicion: Control = $Superposicion/Raiz
 @onready var barra: TextureProgressBar = $Superposicion/Raiz/Barra
@@ -31,8 +36,20 @@ func _ready() -> void:
 
 func colocar(c: Vector2i) -> void:
 	global_position = mundo.centro_celda(c)
-	var tex: Texture2D = load("res://arte/objetos/muneco_entrenamiento.png")
-	mundo.poner_imagen(tex, mundo.ANCLA_MUNECO, global_position, self)
+	var material := ShaderMaterial.new()
+	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+	_normal = _modelo("normal", material)
+	_golpe = _modelo("golpe", material)
+	_golpe.visible = false
+
+
+func _modelo(pose: String, material: Material) -> Node3D:
+	var n: Node3D = (load("res://arte3d/objetos/muneco_entrenamiento/%s.glb" % pose) as PackedScene).instantiate()
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = material
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	return n
 
 
 ## Punto en pantalla de un desplazamiento en px del arte (escala según el zoom de la cámara).
@@ -57,6 +74,10 @@ func recibir_golpe(danio: int) -> void:
 	vida = maxf(0.0, vida - danio)
 	barra.value = vida
 	_sin_golpes = 0.0
+	_t_golpe = TIEMPO_GOLPE
+	if _normal != null:
+		_normal.visible = false
+		_golpe.visible = true
 	NumeroFlotante.crear(superposicion, _en_pantalla(NUMERO_ARTE), danio)
 
 
@@ -64,6 +85,11 @@ func _process(delta: float) -> void:
 	var e := _escala()
 	barra.position = _en_pantalla(BARRA_ARTE)
 	barra.scale = Vector2.ONE * ESCALA_BARRA * e
+	if _t_golpe > 0.0:
+		_t_golpe -= delta
+		if _t_golpe <= 0.0 and _normal != null:
+			_normal.visible = true
+			_golpe.visible = false
 	if vida >= VIDA_MAX:
 		return
 	_sin_golpes += delta
