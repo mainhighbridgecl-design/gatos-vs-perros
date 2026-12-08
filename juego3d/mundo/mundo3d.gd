@@ -6,12 +6,10 @@ extends Node3D
 ## una columna de altura h está en Y = h. Mismas reglas de bloques que juego/mundo/mundo.gd.
 
 const RUTA_DATOS := "res://juego/datos/pantano_pulga.json"
-const ALTO_MURO := 4.0               # muros invisibles: agua, troncos, torre y bordes del mapa
-## Escala del arte 2D en 3D: medio ancho del rombo (110.5 px) = media diagonal de una celda.
-const PIXEL := 0.70710678 / 110.5
-const MARGEN_ARTE := 4.0             # borde transparente inferior de los objetos (igual que en 2D)
-## Ancla del muñeco en su PNG (centro de la cara superior de su celda), igual que en 2D.
-const ANCLA_MUNECO := Vector2(94.5, 262.0)
+const RUTA_OBJETOS := "res://herramientas/objetos_bloques.json"
+const ALTO_MURO := 4.0               # muros invisibles: agua, objetos y bordes del mapa
+## Un objeto bloquea las celdas donde tiene cubos por debajo de esta altura (el jugador mide 1.6).
+const ALTO_CHOQUE_OBJETO := 2
 
 var ancho := 0
 var largo := 0
@@ -22,6 +20,9 @@ var tipos: Array = []
 var objetos: Array = []
 var _bloqueadas := {}                 # Vector2i -> true
 var _materiales := {}
+var _defs_objetos := {}               # tipo -> {"huella": n, "cubos": [...]}
+var _mallas_objetos := {}             # tipo -> ArrayMesh
+var _material_cubo: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -65,16 +66,22 @@ func _cargar() -> void:
 	alturas = d["alturas"]
 	tipos = d["tipos"]
 	objetos = d["objetos"]
+	var fo := FileAccess.open(RUTA_OBJETOS, FileAccess.READ)
+	_defs_objetos = JSON.parse_string(fo.get_as_text())
 	for o in objetos:
 		var c := Vector2i(int(o["x"]), int(o["z"]))
-		if str(o["tipo"]) == "muneco_entrenamiento":
+		var t := str(o["tipo"])
+		if t == "muneco_entrenamiento":
 			pos_muneco = c
-		# la torre bloquea su huella 3x3; el resto (troncos, rocas, cofre, faroles,
-		# arbustos, muñeco) solo su celda central, igual que en 2D
-		var r := 1 if str(o["tipo"]) == "torre_captura" else 0
-		for dx in range(-r, r + 1):
-			for dz in range(-r, r + 1):
-				_bloqueadas[c + Vector2i(dx, dz)] = true
+			_bloqueadas[c] = true
+			continue
+		# bloquea las celdas donde el objeto tiene cubos a la altura del jugador
+		# (troncos, rocas, cofre, faroles, arbustos: su celda; torre y casas: sus muros)
+		var def: Dictionary = _defs_objetos.get(t, {})
+		var r := int(def.get("huella", 1)) / 2
+		for cubo in def.get("cubos", []):
+			if int(cubo[1]) < ALTO_CHOQUE_OBJETO:
+				_bloqueadas[c + Vector2i(int(cubo[0]) - r, int(cubo[2]) - r)] = true
 
 
 func _bloque_para(t: String, y: int, h: int) -> String:
@@ -172,54 +179,82 @@ func _cara(superficies: Dictionary, choque: PackedVector3Array, clave: String, n
 		s.add_vertex(q[i])
 
 
-# ------------------------------------------------------------------ objetos (PNG en 3D)
-
-## Coloca el PNG de un objeto en un plano mirando a la cámara isométrica, de modo que se vea
-## igual que en 2D: el píxel `ancla` del PNG cae sobre el punto 3D `punto`.
-func poner_imagen(tex: Texture2D, ancla: Vector2, punto: Vector3, padre: Node3D = null) -> MeshInstance3D:
-	var base := Basis.from_euler(Vector3(deg_to_rad(-35.264), deg_to_rad(45.0), 0.0))
-	var arriba_pantalla := base.y
-	var hacia_camara := base.z
-	var tam := Vector2(tex.get_width(), tex.get_height())
-	# baja el plano hacia la cámara si el dibujo pasa por debajo del suelo (no cambia cómo se ve
-	# porque la cámara es ortográfica)
-	var abajo_px := tam.y - MARGEN_ARTE - ancla.y
-	var p := punto
-	if abajo_px > 0.0:
-		p += hacia_camara * (abajo_px * PIXEL * arriba_pantalla.y / hacia_camara.y)
-	var q := QuadMesh.new()
-	q.size = tam * PIXEL
-	q.center_offset = Vector3((tam.x * 0.5 - ancla.x) * PIXEL, (ancla.y - tam.y * 0.5) * PIXEL, 0.0)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_texture = tex
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	q.material = m
-	var mi := MeshInstance3D.new()
-	mi.mesh = q
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(padre if padre != null else self).add_child(mi)
-	mi.global_transform = Transform3D(base, p)
-	return mi
-
+# ------------------------------------------------------------------ objetos (cubos 3D)
 
 func _armar_objetos() -> void:
 	var nodo := Node3D.new()
 	nodo.name = "Objetos"
 	add_child(nodo)
+	_material_cubo = ShaderMaterial.new()
+	_material_cubo.shader = load("res://juego3d/materiales/cubo.gdshader")
+	for cara in ["arriba", "x", "z"]:
+		_material_cubo.set_shader_parameter("patron_" + cara, load("res://arte3d/objetos/patron_%s.png" % cara))
 	for o in objetos:
 		var t := str(o["tipo"])
 		if t == "muneco_entrenamiento":
 			continue   # lo pone el combate (Parte B)
+		var malla := _malla_objeto(t)
+		if malla == null:
+			push_warning("objeto sin cubos en objetos_bloques.json: " + t)
+			continue
 		var x := int(o["x"])
 		var z := int(o["z"])
-		var n := int(o["huella"])
-		var tex: Texture2D = load("res://arte/objetos/%s.png" % t)
-		# en 2D: centro-abajo del PNG (menos el margen) sobre el vértice delantero de la huella
-		var frente := Vector3(x + 0.5 + n * 0.5, altura(x, z), z + 0.5 + n * 0.5)
-		var ancla := Vector2(tex.get_width() * 0.5, tex.get_height() - MARGEN_ARTE)
-		poner_imagen(tex, ancla, frente, nodo)
+		var r := int(_defs_objetos[t].get("huella", 1)) / 2
+		var mi := MeshInstance3D.new()
+		mi.name = "%s_%d_%d" % [t, x, z]
+		mi.mesh = malla
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(x - r, altura(x, z), z - r)
+		nodo.add_child(mi)
+
+
+## Malla de un objeto: un cubo de 1×1×1 por entrada [x, y, z, color_lado, color_arriba],
+## solo con las caras que no tapa otro cubo del mismo objeto (sin la de abajo).
+func _malla_objeto(t: String) -> ArrayMesh:
+	if _mallas_objetos.has(t):
+		return _mallas_objetos[t]
+	if not _defs_objetos.has(t):
+		return null
+	var cubos: Array = _defs_objetos[t]["cubos"]
+	var ocupado := {}
+	for c in cubos:
+		ocupado[Vector3i(int(c[0]), int(c[1]), int(c[2]))] = true
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uv := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for c in cubos:
+		var p := Vector3i(int(c[0]), int(c[1]), int(c[2]))
+		var lado := Color8(int(c[3][0]), int(c[3][1]), int(c[3][2]))
+		var arriba := Color8(int(c[4][0]), int(c[4][1]), int(c[4][2]))
+		var x := float(p.x)
+		var y := float(p.y)
+		var z := float(p.z)
+		var caras := [
+			[Vector3i(0, 1, 0), arriba, [Vector3(x, y + 1, z), Vector3(x + 1, y + 1, z), Vector3(x + 1, y + 1, z + 1), Vector3(x, y + 1, z + 1)]],
+			[Vector3i(1, 0, 0), lado, [Vector3(x + 1, y + 1, z), Vector3(x + 1, y + 1, z + 1), Vector3(x + 1, y, z + 1), Vector3(x + 1, y, z)]],
+			[Vector3i(-1, 0, 0), lado, [Vector3(x, y + 1, z + 1), Vector3(x, y + 1, z), Vector3(x, y, z), Vector3(x, y, z + 1)]],
+			[Vector3i(0, 0, 1), lado, [Vector3(x, y + 1, z + 1), Vector3(x + 1, y + 1, z + 1), Vector3(x + 1, y, z + 1), Vector3(x, y, z + 1)]],
+			[Vector3i(0, 0, -1), lado, [Vector3(x + 1, y + 1, z), Vector3(x, y + 1, z), Vector3(x, y, z), Vector3(x + 1, y, z)]],
+		]
+		for cara in caras:
+			var d: Vector3i = cara[0]
+			if ocupado.has(p + d):
+				continue
+			var q: Array = cara[2]
+			var u: Array = uv
+			var n := Vector3(d)
+			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
+				q = [q[0], q[3], q[2], q[1]]
+				u = [uv[0], uv[3], uv[2], uv[1]]
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.set_color(cara[1])
+				st.set_uv(u[i])
+				st.add_vertex(q[i])
+	st.set_material(_material_cubo)
+	var malla := st.commit()
+	_mallas_objetos[t] = malla
+	return malla
 
 
 # ------------------------------------------------------------------ muros invisibles
