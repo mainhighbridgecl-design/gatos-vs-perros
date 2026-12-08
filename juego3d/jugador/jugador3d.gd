@@ -41,6 +41,16 @@ var _sin_danio := 0.0
 const REGENERA_TRAS := 6.0        # segundos sin recibir daño para empezar a recuperarse
 const REGENERA := 0.03            # fracción de la vida máxima por segundo
 
+# habilidades y efectos de estado (juego3d/habilidades/): los escriben Lanzador y Estados
+var lanzador: Node = null         # Lanzador: maná, enfriamientos y mejoras activas
+var mult_estados := 1.0           # frenado
+var puede_mover_estados := true   # congelado, aturdido, derribado, enredado
+var puede_atacar_estados := true
+var fallo_estados := 0.0          # cegado: probabilidad de fallar el golpe
+var control_externo := false      # una habilidad lo está moviendo (embestida, salto, teletransporte)
+var invisible := false            # los monstruos no lo ven
+var inderribable_hasta := 0.0
+
 @onready var modelo: Node3D = $Modelo
 
 
@@ -156,7 +166,10 @@ func colocar(punto: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	_regenerar(delta)
-	var dir := Vector3.ZERO if ko else _direccion_mundo()
+	if control_externo:
+		_animar(delta)
+		return
+	var dir := Vector3.ZERO if ko or not puede_mover_estados else _direccion_mundo()
 	_moviendo = dir != Vector3.ZERO
 	var rapidez := VELOCIDAD * _mult_velocidad()
 	velocity.x = dir.x * rapidez
@@ -231,9 +244,9 @@ func _animar(delta: float) -> void:
 
 ## Ataque cuerpo a cuerpo: golpea al objetivo más cercano dentro del alcance.
 func atacar() -> void:
-	if _enfriamiento > 0.0 or ko:
+	if _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
-	_enfriamiento = ENFRIAMIENTO_ATAQUE / _mult_velocidad()
+	_enfriamiento = ENFRIAMIENTO_ATAQUE / (_mult_velocidad() * (lanzador.mult_ataque() if lanzador else 1.0))
 	var mejor: Node3D = null
 	var mejor_d := ALCANCE_ATAQUE
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
@@ -255,12 +268,21 @@ func atacar() -> void:
 		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
 		if randf() < float(v["prob_critico"]):
 			danio = int(danio * float(v["danio_critico"]))
+	if fallo_estados > 0.0 and randf() < fallo_estados:
+		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
+		return
+	if lanzador:
+		danio = lanzador.al_atacar(mejor, danio)
 	mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
 
 
 func _mult_velocidad() -> float:
-	return 1.0 if progreso == null else float(progreso.valores()["velocidad"])
+	var m := 1.0 if progreso == null else float(progreso.valores()["velocidad"])
+	m *= mult_estados
+	if lanzador:
+		m *= lanzador.mult_movimiento()
+	return m
 
 
 # ------------------------------------------------------------------ vida contra monstruos
@@ -277,6 +299,10 @@ func recibir_danio(danio: int) -> void:
 		return
 	if vida < 0.0:
 		vida = vida_max()
+	if lanzador:
+		danio = lanzador.al_recibir(danio)
+		if danio <= 0:
+			return
 	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
 	var final := maxi(1, int(round(danio * (1.0 - red))))
 	vida = maxf(0.0, vida - final)
@@ -285,6 +311,16 @@ func recibir_danio(danio: int) -> void:
 	if vida <= 0.0:
 		poner_ko(true)
 		derrotado.emit()
+
+
+## Curación de habilidades (no pasa de la vida máxima).
+func curar(cantidad: int) -> void:
+	if ko:
+		return
+	if vida < 0.0:
+		vida = vida_max()
+	vida = minf(vida_max(), vida + cantidad)
+	vida_cambiada.emit(int(vida), vida_max())
 
 
 func curar_todo() -> void:

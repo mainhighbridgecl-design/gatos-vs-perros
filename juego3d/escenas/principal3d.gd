@@ -22,6 +22,17 @@ const NIVEL_MAX_MUNECO := 3       # ...solo mientras el personaje aprende (hasta
 @onready var aviso_region = $AvisoRegion
 
 var _local := false
+var lanzador: Lanzador = null
+
+
+## Teclas 1-4 en PC: lanzan la activa de cada slot.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and lanzador != null:
+		var k: int = event.physical_keycode
+		if k >= KEY_1 and k <= KEY_4:
+			if not lanzador.lanzar_slot(k - KEY_1):
+				pass
+			get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:
@@ -68,6 +79,22 @@ func _ready() -> void:
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
 	hud.girar_camara.connect(camara.girar)
+
+	# habilidades: maná, enfriamientos, lanzar desde los slots (o teclas 1-4 en PC)
+	lanzador = Lanzador.new()
+	lanzador.name = "Lanzador"
+	lanzador.jugador = jugador
+	lanzador.progreso = Red.progreso
+	lanzador.mundo = mundo
+	jugador.lanzador = lanzador
+	add_child(lanzador)
+	hud.lanzador = lanzador
+	hud.habilidad.connect(lanzador.lanzar_slot)
+	lanzador.fallo.connect(hud.sacudir_slot)
+	lanzador.mana_cambiado.connect(func(a: int, m: int) -> void: hud.poner_mana(a, m))
+	lanzador.lanzada.connect(func(id: String, d: Dictionary) -> void:
+		if Red.en_mundo:
+			Red.lanzar_habilidad(id, d))
 
 	# Vida, maná y experiencia salen de la progresión; energía y día/noche aún son de la Fase 1.
 	_nombre = nombre
@@ -122,7 +149,10 @@ func _al_cambiar_progreso() -> void:
 	if jugador.vida < 0.0 or jugador.vida > float(v["vida_max"]):
 		jugador.vida = float(v["vida_max"])
 	hud.poner_vida(int(jugador.vida), int(v["vida_max"]))
-	hud.poner_mana(int(v["mana_max"]), int(v["mana_max"]))
+	if lanzador != null and lanzador.mana >= 0.0:
+		hud.poner_mana(int(lanzador.mana), int(lanzador.mana_max()))
+	else:
+		hud.poner_mana(int(v["mana_max"]), int(v["mana_max"]))
 	if p.en_nivel_max():
 		hud.poner_exp(1, 1)
 	else:

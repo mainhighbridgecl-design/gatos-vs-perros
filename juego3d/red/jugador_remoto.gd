@@ -39,6 +39,8 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	_modelos = Razas.cargar_modelos(raza, _modelo)
 	if bando != mi_bando:
 		add_to_group("objetivo_combate")
+	else:
+		add_to_group("aliado_combate")      # curas, escudos y revivir de las habilidades de apoyo
 	_etiqueta = Label.new()
 	_etiqueta.text = nombre
 	var ls := LabelSettings.new()

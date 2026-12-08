@@ -5,10 +5,12 @@ extends CanvasLayer
 signal movimiento(vector: Vector2)
 signal ataque
 signal girar_camara(pasos: int)     # +1 / -1: botones de flecha (solo celular)
+signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
+const RelojSlot := preload("res://juego/hud/reloj_slot.gd")
 const TEX_SLOT_VACIO := preload("res://arte/hud/slot_habilidad_vacio.png")
 const TEX_PASIVA_VACIA := preload("res://arte/hud/slot_pasiva_vacio.png")
 ## Los botones de girar la cámara son solo para pantallas táctiles (en PC se usa Q / E).
@@ -67,6 +69,31 @@ var panel_progreso: Control = null
 const CAPA_PANEL := 20
 var slots_activas: Array = []        # Slot1..Slot4 (alrededor del ataque)
 var slots_pasivas: Array = []        # 2 hexágonos
+var lanzador: Node = null            # Lanzador del jugador: enfriamientos de los slots
+var _relojes: Array = []
+var _base_slot := {}
+
+
+func _process(_delta: float) -> void:
+	if lanzador == null or progreso == null:
+		return
+	for i in _relojes.size():
+		var e: Array = lanzador.enfriamiento_slot(i)
+		_relojes[i].poner(float(e[0]), float(e[1]))
+
+
+## El slot tiembla: sin maná, en enfriamiento o vacío.
+func sacudir_slot(i: int) -> void:
+	var s: Control = slots_activas[i]
+	if not _base_slot.has(i):
+		_base_slot[i] = s.position
+	var base: Vector2 = _base_slot[i]
+	var t := s.create_tween()
+	for k in 6:
+		t.tween_property(s, "position", base + Vector2(10.0 if k % 2 == 0 else -10.0, 0), 0.035)
+	t.tween_property(s, "position", base, 0.035)
+	s.modulate = Color(1.0, 0.6, 0.6)
+	t.parallel().tween_property(s, "modulate", Color.WHITE, 0.25)
 
 
 func _armar_progreso() -> void:
@@ -84,6 +111,17 @@ func _armar_progreso() -> void:
 		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
 			abrir_progreso())
 	slots_activas = [$Raiz/Slot1, $Raiz/Slot2, $Raiz/Slot3, $Raiz/Slot4]
+	for i in slots_activas.size():
+		var s: Control = slots_activas[i]
+		s.pivot_offset = s.size / 2.0
+		s.presionado.connect(func() -> void: habilidad.emit(i))
+		var reloj := Control.new()
+		reloj.set_script(RelojSlot)
+		reloj.name = "Reloj"
+		reloj.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		reloj.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		s.add_child(reloj)
+		_relojes.append(reloj)
 	# 2 slots hexagonales de pasivas, a la izquierda de los de habilidades
 	for i in 2:
 		var h := TextureRect.new()

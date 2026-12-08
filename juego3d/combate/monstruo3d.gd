@@ -28,6 +28,11 @@ var origen := Vector3.ZERO
 var vida := 1.0
 var vida_max := 1.0
 var radio := 0.5                  # para que el ataque del jugador alcance a los grandes
+# efectos de estado de las habilidades (juego3d/habilidades/estados.gd)
+var mult_estados := 1.0
+var puede_mover_estados := true
+var puede_atacar_estados := true
+var fallo_estados := 0.0
 
 var _modelo: Node3D = null
 var _estado := "paseo"            # paseo | caza | vuelta | ko
@@ -119,6 +124,8 @@ func _atacar() -> void:
 	var base := float(datos["ataque"])
 	var danio := int(round(randf_range(base * 0.85, base * 1.15)))
 	_modelo.position += _adelante() * 0.25              # embestida corta
+	if fallo_estados > 0.0 and randf() < fallo_estados:
+		return
 	if jugador.has_method("recibir_danio"):
 		jugador.recibir_danio(danio)
 
@@ -136,7 +143,8 @@ func _process(delta: float) -> void:
 			queue_free()
 		return
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
-	var jug_ok := jugador != null and is_instance_valid(jugador) and not bool(jugador.get("ko"))
+	var jug_ok: bool = jugador != null and is_instance_valid(jugador) and not (jugador.get("ko") == true) \
+			and not (jugador.get("invisible") == true)
 	var dist_jug := _plano(jugador.global_position - global_position).length() if jug_ok else INF
 	var lejos_casa := _plano(global_position - origen).length()
 
@@ -146,12 +154,12 @@ func _process(delta: float) -> void:
 		_estado = "vuelta"
 
 	var objetivo := global_position
-	var rapidez := float(datos["velocidad"])
+	var rapidez := float(datos["velocidad"]) * mult_estados
 	match _estado:
 		"caza":
 			if dist_jug <= float(datos["alcance"]):
 				_mirar(_plano(jugador.global_position - global_position))
-				if _enfriamiento <= 0.0:
+				if _enfriamiento <= 0.0 and puede_atacar_estados:
 					_atacar()
 				return
 			objetivo = jugador.global_position
@@ -175,6 +183,9 @@ func _process(delta: float) -> void:
 				return
 			objetivo = _destino
 			rapidez *= 0.5
+	if not puede_mover_estados:
+		_animar(false)
+		return
 	_caminar(objetivo, rapidez, delta)
 
 

@@ -10,11 +10,18 @@ signal ko(datos: Dictionary)           # {atacante, objetivo}
 signal reaparecer(datos: Dictionary)   # {objetivo}
 signal desconectado
 signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
+signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
+signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
 signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
 
 const OP_MOVER := 1
 const OP_ATACAR := 2
 const OP_PROGRESO := 3
+const OP_HABILIDAD := 4            # lancé una habilidad (los demás la ven)
+const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (el servidor calcula el daño)
+const OP_HABILIDAD_APOYO := 6      # una habilidad de apoyo mía tocó a un aliado (cura, escudo, revivir)
+const OP_HABILIDAD_VISTA := 16
+const OP_REVIVIR := 17
 const OP_ESTADO := 10
 const OP_GOLPE := 11
 const OP_KO := 12
@@ -197,6 +204,23 @@ func atacar(objetivo_id: String) -> void:
 	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id})
 
 
+## Habilidades: el lanzamiento (para que los demás lo vean), los golpes a jugadores y los apoyos a aliados.
+func lanzar_habilidad(id: String, d: Dictionary) -> void:
+	var datos := d.duplicate()
+	datos["id"] = id
+	for k in ["x", "z", "dx", "dz", "px", "pz"]:
+		datos[k] = snappedf(float(datos.get(k, 0.0)), 0.01)
+	_enviar_dato(OP_HABILIDAD, datos)
+
+
+func golpe_habilidad(id: String, objetivo_id: String) -> void:
+	_enviar_dato(OP_HABILIDAD_GOLPE, {"id": id, "objetivo": objetivo_id})
+
+
+func apoyo_habilidad(id: String, objetivo_id: String) -> void:
+	_enviar_dato(OP_HABILIDAD_APOYO, {"id": id, "objetivo": objetivo_id})
+
+
 ## Manda el progreso al servidor (al subir de nivel, al gastar puntos y al salir). El servidor lo valida.
 func enviar_progreso() -> void:
 	if progreso != null:
@@ -266,6 +290,12 @@ func _recibir(m: Dictionary) -> void:
 		OP_REAPARECER:
 			if datos is Dictionary:
 				reaparecer.emit(datos)
+		OP_REVIVIR:
+			if datos is Dictionary:
+				revivir.emit(datos)
+		OP_HABILIDAD_VISTA:
+			if datos is Dictionary:
+				habilidad_vista.emit(datos)
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))
