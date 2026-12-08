@@ -202,7 +202,7 @@ celdas = [(x, z) for x in range(1, N - 1) for z in range(1, N - 1)]
 rnd.shuffle(celdas)
 arboles = 0
 for c in celdas:
-    if arboles >= 46:
+    if arboles >= 20:
         break
     if tipo[c[0]][c[1]] not in ("pasto", "nieve", "piedra", "pantano"):
         continue
