@@ -6,6 +6,9 @@ extends CharacterBody3D
 
 signal golpe_dado(objetivo: Node, danio: int)
 
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const Estrellas := preload("res://juego3d/combate/estrellas.gd")
+
 const VELOCIDAD := 3.0            # bloques por segundo
 const GRAVEDAD := 30.0
 const ALTO_BLOQUE_MAPA := 3.0     # un bloque del mapa (vóxel del concepto) = 3 bloques del juego
@@ -28,25 +31,46 @@ var _moviendo := false
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
+var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
+var _estrellas: Node3D = null
 
 @onready var modelo: Node3D = $Modelo
 
 
 func _ready() -> void:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://juego3d/materiales/voxel.gdshader")
-	for cuadro in ["quieto", "camina1", "camina2"]:
-		var escena: PackedScene = load("res://arte3d/personajes/%s/%s.glb" % [raza, cuadro])
-		var n: Node3D = escena.instantiate()
-		for mi in n.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = material
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.visible = cuadro == "quieto"
-		modelo.add_child(n)
-		_modelos.append(n)
+	_modelos = Razas.cargar_modelos(raza, modelo)
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
 	_angulo = 0.0
 	modelo.rotation.y = _angulo
+
+
+## Cambia la raza (los 3 modelos).
+func poner_raza(r: String) -> void:
+	raza = r
+	for m in _modelos:
+		m.queue_free()
+	_modelos = Razas.cargar_modelos(raza, modelo)
+
+
+## KO: se tumba de espaldas y le salen estrellitas sobre la cabeza (sin sangre).
+func poner_ko(valor: bool) -> void:
+	ko = valor
+	entrada = Vector2.ZERO
+	modelo.rotation.x = -PI / 2.0 if ko else 0.0
+	if ko and _estrellas == null:
+		_estrellas = Estrellas.new()
+		modelo.add_child(_estrellas)
+	elif not ko and _estrellas != null:
+		_estrellas.queue_free()
+		_estrellas = null
+
+
+func angulo() -> float:
+	return _angulo
+
+
+func caminando() -> bool:
+	return _moviendo
 
 
 func colocar(punto: Vector3) -> void:
@@ -56,7 +80,7 @@ func colocar(punto: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
-	var dir := _direccion_mundo()
+	var dir := Vector3.ZERO if ko else _direccion_mundo()
 	_moviendo = dir != Vector3.ZERO
 	velocity.x = dir.x * VELOCIDAD
 	velocity.z = dir.z * VELOCIDAD
@@ -130,7 +154,7 @@ func _animar(delta: float) -> void:
 
 ## Ataque cuerpo a cuerpo: golpea al objetivo más cercano dentro del alcance.
 func atacar() -> void:
-	if _enfriamiento > 0.0:
+	if _enfriamiento > 0.0 or ko:
 		return
 	_enfriamiento = ENFRIAMIENTO_ATAQUE
 	var mejor: Node3D = null

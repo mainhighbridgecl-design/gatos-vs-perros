@@ -32,6 +32,10 @@ func poner_jugador(n: String, c: String) -> void:
 	clase.text = c
 
 
+func poner_retrato(tex: Texture2D) -> void:
+	$Raiz/PanelJugador/Retrato.texture = tex
+
+
 func poner_vida(actual: int, maximo: int) -> void:
 	barra_vida.max_value = maximo
 	barra_vida.value = actual
