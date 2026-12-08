@@ -1,0 +1,467 @@
+"""Habilidades de las 14 razas (fuente única). Escribe juego/datos/habilidades.json.
+
+Cada raza: una pasiva propia + 3 ramas. Cada rama: 3 activas (nv 1, 6 y 15, la última es la definitiva) y 1 pasiva (nv 10).
+El jugador pone 4 activas en los slots alrededor del botón de ataque y 2 pasivas en los slots hexagonales,
+mezclando ramas como quiera (build). 1 punto de talento por nivel: desbloquea o mejora (hasta rango 5).
+Daño en % del ataque. Iconos = arte/hud/habilidad_<icono>.png y pasiva_<icono>.png.
+Todo para todo público: sin sangre, los derrotados quedan KO con estrellitas.
+
+python3 herramientas/habilidades.py
+"""
+import json, os
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def A(nombre, icono, mana, enf, texto):
+    return {"tipo": "activa", "nombre": nombre, "icono": icono, "mana": mana, "enfriamiento": enf, "texto": texto}
+
+
+def P(nombre, icono, texto):
+    return {"tipo": "pasiva", "nombre": nombre, "icono": icono, "texto": texto}
+
+
+def rama(nombre, icono, a1, a2, pas, defin):
+    a1["nivel"], a2["nivel"], pas["nivel"], defin["nivel"] = 1, 6, 10, 15
+    defin["definitiva"] = True
+    return {"nombre": nombre, "icono": icono, "habilidades": [a1, a2, pas, defin]}
+
+
+RAZAS = [
+    # ================================================================ GATOS (de noche +10%)
+    ("gatos", "maine_coon", "Maine Coon", "Guerrero",
+     P("Melena de león", "escudo", "+8% vida máxima."),
+     [rama("Mandoble", "garras",
+           A("Tajo giratorio", "garras", 10, 6, "Gira con el mandoble y golpea a todos alrededor (140%)."),
+           A("Embestida", "viento", 12, 10, "Corre hasta 5 bloques y golpea al primero (120%); lo derriba 0,5 s."),
+           P("Filo del león", "garras", "+12% daño crítico con el mandoble."),
+           A("Corte del rey", "garras", 30, 25, "Golpe gigante en cono hacia adelante (350%).")),
+      rama("Defensa", "escudo",
+           A("Grito de guerra", "escudo", 10, 12, "Los enemigos cercanos te atacan a ti 4 s; tú ganas +20% defensa."),
+           A("Muro de acero", "escudo", 14, 16, "Bloquea el 60% del daño que recibes por 3 s."),
+           P("Piel dura", "escudo", "+10% defensa; +5% más si tienes menos de la mitad de vida."),
+           A("Fortaleza", "escudo", 30, 40, "6 s sin ser derribado y recuperas 3% de vida por segundo.")),
+      rama("Furia", "fuego",
+           A("Rugido", "fuego", 8, 14, "+25% velocidad de ataque por 6 s."),
+           A("Salto aplastante", "tierra", 14, 12, "Salta 2 bloques y cae golpeando el área (160%)."),
+           P("Sangre fría", "fuego", "Cada golpe crítico reduce 1 s el enfriamiento de tus habilidades."),
+           A("Furia del bosque", "fuego", 30, 35, "10 s con +40% daño y golpes que alcanzan a 2 enemigos."))]),
+
+    ("gatos", "esfinge", "Esfinge", "Mago",
+     P("Mente antigua", "luz", "+10% maná máximo y +1 maná por segundo."),
+     [rama("Fuego", "fuego",
+           A("Bola de fuego", "fuego", 10, 3, "Lanza una bola que explota al chocar (150% en área chica)."),
+           A("Muro de llamas", "fuego", 16, 14, "Muro de 5 bloques que quema a quien lo cruza (40% por segundo, 5 s)."),
+           P("Brasas", "fuego", "Tus hechizos de fuego dejan al enemigo quemándose (30% en 3 s)."),
+           A("Meteoro", "fuego", 35, 30, "Cae un meteoro del cielo tras 1 s (400% en área grande).")),
+      rama("Hielo", "hielo",
+           A("Lanza de hielo", "hielo", 10, 4, "Atraviesa la fila de enemigos (120%) y los frena 30% por 2 s."),
+           A("Nova helada", "hielo", 18, 15, "Congela a los enemigos alrededor por 2 s."),
+           P("Escarcha", "hielo", "+15% daño a enemigos frenados o congelados."),
+           A("Ventisca", "hielo", 35, 30, "Tormenta de nieve 6 s en un área (60% por segundo y frena 50%).")),
+      rama("Electricidad", "electricidad",
+           A("Chispa", "electricidad", 8, 2, "Rayo rápido que salta a 2 enemigos más (90%)."),
+           A("Teletransporte", "electricidad", 12, 10, "Aparece hasta 6 bloques adelante, sin ser golpeado."),
+           P("Sobrecarga", "electricidad", "Cada 5 hechizos, el siguiente no gasta maná."),
+           A("Tormenta eléctrica", "electricidad", 35, 30, "8 rayos caen sobre los enemigos cercanos (120% cada uno)."))]),
+
+    ("gatos", "mau_egipcio", "Mau egipcio", "Arquero",
+     P("Ojo de cazador", "flecha", "+2 bloques de alcance con el arco."),
+     [rama("Puntería", "flecha",
+           A("Disparo cargado", "flecha", 10, 6, "Carga 1 s y dispara una flecha fuerte (220%)."),
+           A("Flecha perforante", "flecha", 12, 8, "Atraviesa a todos los enemigos en línea (140%)."),
+           P("Mano firme", "flecha", "+15% probabilidad de crítico si no te mueves 2 s."),
+           A("Ojo del halcón", "flecha", 30, 30, "8 s: cada flecha es crítica y llega 4 bloques más lejos.")),
+      rama("Lluvia", "viento",
+           A("Flecha múltiple", "flecha", 10, 6, "Dispara 5 flechas en abanico (70% cada una)."),
+           A("Salto atrás", "viento", 8, 9, "Salta 4 bloques hacia atrás y suelta una flecha (100%)."),
+           P("Carcaj ligero", "viento", "+10% velocidad de ataque y de movimiento."),
+           A("Lluvia de flechas", "flecha", 32, 28, "Cae una lluvia de flechas 5 s en un área (80% por segundo).")),
+      rama("Naturaleza", "naturaleza",
+           A("Flecha de enredadera", "naturaleza", 10, 10, "La flecha amarra al enemigo al suelo 2 s (100%)."),
+           A("Trampa de espinas", "naturaleza", 12, 12, "Deja una trampa: el primero que la pisa queda enredado 3 s (150%)."),
+           P("Hijo del Nilo", "naturaleza", "Recuperas 2% de vida cada vez que derrotas a un enemigo."),
+           A("Halcón compañero", "naturaleza", 30, 45, "Llama a un halcón que ataca a tu objetivo 15 s (60% por golpe)."))]),
+
+    ("gatos", "angora", "Angora", "Clérigo",
+     P("Pelaje sagrado", "luz", "Tus curaciones son 10% más fuertes."),
+     [rama("Sanación", "luz",
+           A("Luz curativa", "luz", 12, 3, "Cura a un aliado o a ti (25% de la vida máxima)."),
+           A("Círculo de luz", "luz", 20, 14, "Área que cura 5% de vida por segundo a los aliados, 6 s."),
+           P("Gracia", "luz", "Al curar a alguien con poca vida, la curación es 20% más fuerte."),
+           A("Renacer", "luz", 40, 90, "Levanta a un aliado KO con 50% de vida.")),
+      rama("Protección", "escudo",
+           A("Escudo de luz", "escudo", 12, 10, "Escudo que absorbe daño (20% de tu vida máxima) por 6 s."),
+           A("Purificar", "agua", 10, 12, "Quita frenos, congelados y veneno a ti y a un aliado."),
+           P("Aura serena", "escudo", "Aliados cercanos: +8% defensa."),
+           A("Santuario", "escudo", 40, 60, "Burbuja 5 s: nadie adentro puede quedar KO.")),
+      rama("Castigo", "luz",
+           A("Rayo sagrado", "luz", 10, 3, "Rayo de luz al enemigo (130%); +30% contra jefes."),
+           A("Martillo de luz", "luz", 14, 10, "El bastón golpea el suelo: daño en área (120%) y aturde 1 s."),
+           P("Luz que pega", "luz", "Cada vez que haces daño, curas 15% de ese daño a ti."),
+           A("Juicio", "luz", 35, 30, "Columna de luz del cielo (380%) que también cura a los aliados cerca."))]),
+
+    ("gatos", "gato_negro", "Gato negro", "Ladrón",
+     P("Siete vidas", "sombra", "Una vez cada 3 min, un golpe que te dejaría KO te deja con 1 de vida."),
+     [rama("Dagas", "garras",
+           A("Doble puñalada", "garras", 8, 4, "Dos golpes rápidos (2 × 90%)."),
+           A("Abanico de dagas", "garras", 12, 8, "Lanza 6 dagas alrededor (60% cada una)."),
+           P("Puntos débiles", "garras", "+20% daño atacando por la espalda."),
+           A("Danza de cuchillas", "garras", 30, 28, "3 s girando entre enemigos: 10 golpes de 50%.")),
+      rama("Sombras", "sombra",
+           A("Paso sombrío", "sombra", 10, 8, "Aparece detrás del enemigo y lo golpea (130%)."),
+           A("Invisible", "sombra", 16, 20, "Te vuelves invisible 5 s; el primer golpe hace +100%."),
+           P("Gato de la noche", "sombra", "De noche: +10% velocidad y +10% crítico (además del bonus de los gatos)."),
+           A("Mil sombras", "sombra", 32, 40, "3 copias de sombra pelean contigo 8 s (40% de tu daño).")),
+      rama("Trucos", "veneno",
+           A("Dagas envenenadas", "veneno", 10, 12, "8 s: tus golpes dejan veneno (40% en 4 s)."),
+           A("Bomba de humo", "sombra", 12, 16, "Nube 4 s: los enemigos adentro fallan la mitad de sus golpes."),
+           P("Manos rápidas", "veneno", "+15% de monedas y de botín al derrotar enemigos."),
+           A("Golpe de suerte", "veneno", 30, 35, "Un golpe que siempre es crítico (300%) y roba 10% de vida."))]),
+
+    ("gatos", "siames", "Siamés", "Monje",
+     P("Equilibrio", "viento", "+8% esquivar golpes."),
+     [rama("Puños", "garras",
+           A("Ráfaga de puños", "garras", 8, 4, "5 golpes muy rápidos (5 × 40%)."),
+           A("Patada voladora", "viento", 12, 9, "Salta 4 bloques con una patada (140%) que empuja."),
+           P("Combo", "garras", "Cada golpe seguido suma +3% daño (hasta +30%)."),
+           A("Puño del dragón", "fuego", 32, 30, "Golpe que lanza una onda en línea (400%).")),
+      rama("Viento", "viento",
+           A("Torbellino", "viento", 12, 10, "Gira como torbellino 2 s y atrae a los enemigos (50% por golpe)."),
+           A("Paso del viento", "viento", 8, 7, "Corre 6 bloques muy rápido, esquivando todo."),
+           P("Pies ligeros", "viento", "+12% velocidad de movimiento."),
+           A("Tornado", "viento", 32, 30, "Tornado que avanza y lanza al aire a los enemigos (250%).")),
+      rama("Chi", "agua",
+           A("Meditación", "agua", 0, 20, "Quieto 2 s: recuperas 30% de vida y 30% de maná."),
+           A("Palma interior", "agua", 12, 10, "Golpe que ignora la defensa del enemigo (150%)."),
+           P("Cuerpo templado", "agua", "+10% vida y +10% defensa."),
+           A("Mil palmas", "agua", 35, 35, "Lluvia de palmas de energía en área (6 × 80%)."))]),
+
+    ("gatos", "gato_rubio", "Gato rubio", "Callejero",
+     P("Pillo del barrio", "garras", "+10% de monedas y +5% de experiencia."),
+     [rama("Garrote", "tierra",
+           A("Garrotazo", "tierra", 8, 5, "Golpe fuerte (170%) que aturde 0,5 s."),
+           A("Golpe de pandilla", "tierra", 12, 10, "3 golpes seguidos, el último derriba (3 × 80%)."),
+           P("Brazos fuertes", "tierra", "+10% daño con el garrote."),
+           A("Remolino callejero", "tierra", 30, 28, "Gira con el garrote 4 s golpeando todo alrededor (60% cada 0,5 s).")),
+      rama("Pelea sucia", "veneno",
+           A("Arena a los ojos", "tierra", 8, 12, "El enemigo falla sus golpes 3 s."),
+           A("Lata de sardinas", "veneno", 10, 8, "Lanza una lata que rebota entre 3 enemigos (90%)."),
+           P("Sin reglas", "veneno", "+15% daño contra enemigos aturdidos o derribados."),
+           A("Pandilla", "garras", 30, 45, "Llama a 2 gatos callejeros que pelean contigo 12 s.")),
+      rama("Supervivencia", "naturaleza",
+           A("Esquive", "viento", 6, 6, "Rueda 3 bloques y esquiva el próximo golpe."),
+           A("Bocadillo", "naturaleza", 10, 18, "Come algo rico: recuperas 30% de vida en 3 s."),
+           P("Siete oficios", "naturaleza", "-10% enfriamiento de todas tus habilidades."),
+           A("Gato con suerte", "naturaleza", 30, 60, "10 s: +30% velocidad, +30% esquivar y el botín es mejor."))]),
+
+    # ================================================================ PERROS (de día +10%)
+    ("perros", "mastin_tibetano", "Mastín tibetano", "Tanque",
+     P("Muralla viva", "escudo", "+15% vida máxima."),
+     [rama("Escudo", "escudo",
+           A("Golpe de escudo", "escudo", 8, 6, "Golpe con el escudo (120%) que aturde 1 s."),
+           A("Provocar", "escudo", 10, 12, "Los enemigos cercanos te atacan a ti 5 s."),
+           P("Bloqueo", "escudo", "20% de probabilidad de bloquear la mitad de un golpe."),
+           A("Bastión", "escudo", 35, 45, "8 s: recibes 50% menos daño y proteges a los aliados detrás de ti.")),
+      rama("Maza", "tierra",
+           A("Mazazo", "tierra", 10, 5, "Golpe pesado (180%)."),
+           A("Temblor", "tierra", 14, 12, "Golpea el suelo: área (110%) y frena 40% por 3 s."),
+           P("Peso pesado", "tierra", "Tus golpes no pueden ser esquivados."),
+           A("Avalancha", "tierra", 32, 30, "Carga 6 bloques arrastrando a los enemigos (300%).")),
+      rama("Montaña", "hielo",
+           A("Pelaje de nieve", "hielo", 10, 18, "Escudo que absorbe 25% de tu vida máxima por 6 s."),
+           A("Aullido helado", "hielo", 12, 14, "Los enemigos cercanos pegan 20% menos por 5 s."),
+           P("Inamovible", "hielo", "No te pueden empujar ni derribar."),
+           A("Guardián del Himalaya", "hielo", 35, 60, "Durante 6 s no puedes quedar KO."))]),
+
+    ("perros", "golden_retriever", "Golden retriever", "Chamán sanador",
+     P("Buen amigo", "naturaleza", "Los aliados cerca de ti recuperan 1% de vida por segundo."),
+     [rama("Tótem", "naturaleza",
+           A("Tótem de vida", "naturaleza", 16, 14, "Pone un tótem que cura 4% por segundo a los aliados cerca, 8 s."),
+           A("Toque sanador", "naturaleza", 12, 3, "Cura a un aliado o a ti (25% de la vida máxima)."),
+           P("Raíces", "naturaleza", "Tus tótems duran 3 s más."),
+           A("Gran espíritu", "naturaleza", 40, 90, "Levanta a todos los aliados KO cercanos con 30% de vida.")),
+      rama("Espíritus", "agua",
+           A("Espíritu del río", "agua", 10, 3, "Ola de agua al enemigo (130%) que lo empuja."),
+           A("Lluvia sanadora", "agua", 20, 16, "Lluvia 5 s: cura a aliados y moja a los enemigos (frena 20%)."),
+           P("Corriente", "agua", "Al curar, el aliado gana +10% velocidad 3 s."),
+           A("Tormenta del espíritu", "agua", 35, 30, "Gran ola en área (350%) que cura a los aliados que toca.")),
+      rama("Naturaleza", "tierra",
+           A("Raíces atrapantes", "naturaleza", 12, 12, "Enreda a los enemigos de un área 2 s (80%)."),
+           A("Piel de roble", "tierra", 12, 16, "Tú o un aliado: +30% defensa por 6 s."),
+           P("Hermano del bosque", "tierra", "+10% daño de tus hechizos de naturaleza."),
+           A("Bosque vivo", "naturaleza", 35, 40, "Crecen árboles que golpean a los enemigos 6 s (100% por segundo)."))]),
+
+    ("perros", "labrador", "Labrador", "Lanzador de huesos",
+     P("Buen olfato", "hueso", "Ves en el minimapa a los enemigos y cofres cercanos."),
+     [rama("Huesos", "hueso",
+           A("Hueso bumerán", "hueso", 8, 4, "Lanza un hueso que va y vuelve (2 × 100%)."),
+           A("Triple hueso", "hueso", 12, 7, "Tres huesos en abanico (3 × 90%)."),
+           P("Brazo de lanzador", "hueso", "+2 bloques de alcance y +10% daño con huesos."),
+           A("Lluvia de huesos", "hueso", 32, 28, "Caen huesos 5 s en un área (90% por segundo).")),
+      rama("Juego", "viento",
+           A("A buscar", "viento", 10, 10, "Corre 6 bloques; el primer enemigo que toca recibe 150%."),
+           A("Pelota saltarina", "viento", 10, 8, "Una pelota rebota entre 4 enemigos (80%)."),
+           P("Energía sin fin", "viento", "+15% recuperación de maná."),
+           A("Hora de jugar", "viento", 30, 35, "8 s: +40% velocidad de ataque y de movimiento.")),
+      rama("Agua", "agua",
+           A("Chapuzón", "agua", 10, 10, "Se sacude y moja a los enemigos cerca (100%) y los frena 30%."),
+           A("Nadador", "agua", 8, 14, "6 s: te mueves +40% y cada golpe te cura 2%."),
+           P("Pelaje impermeable", "agua", "+10% defensa y no te afectan los frenos."),
+           A("Ola gigante", "agua", 34, 32, "Gran ola en línea que arrastra a los enemigos (320%)."))]),
+
+    ("perros", "beagle", "Beagle", "Rastreador",
+     P("Nariz de oro", "flecha", "Ves a los enemigos invisibles cerca de ti."),
+     [rama("Ballesta", "flecha",
+           A("Virote certero", "flecha", 8, 4, "Disparo rápido y fuerte (150%)."),
+           A("Ráfaga", "flecha", 12, 8, "4 virotes seguidos (4 × 60%)."),
+           P("Ojo de rastreador", "flecha", "+15% daño a enemigos marcados."),
+           A("Disparo de cacería", "flecha", 30, 30, "Virote gigante que atraviesa todo (400%).")),
+      rama("Rastreo", "naturaleza",
+           A("Marcar presa", "naturaleza", 6, 10, "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño."),
+           A("Aullido de cacería", "viento", 10, 16, "Tú y los aliados cerca: +20% velocidad por 6 s."),
+           P("Sigue el rastro", "naturaleza", "Al derrotar a un enemigo marcado, se reinicia Marcar presa."),
+           A("Jauría", "naturaleza", 32, 45, "Llama a 3 sabuesos que atacan a tu objetivo 12 s.")),
+      rama("Trampas", "tierra",
+           A("Cepo", "tierra", 10, 12, "Pone una trampa: el que la pisa queda atrapado 3 s (120%)."),
+           A("Red", "naturaleza", 12, 14, "Lanza una red que frena 60% a los enemigos de un área 3 s."),
+           P("Cazador astuto", "tierra", "Puedes tener 3 trampas puestas a la vez."),
+           A("Campo minado", "tierra", 32, 35, "Pone 6 trampas a tu alrededor de una vez."))]),
+
+    ("perros", "rottweiler", "Rottweiler", "Berserker",
+     P("Mandíbula de hierro", "garras", "+10% daño cuerpo a cuerpo."),
+     [rama("Hachas", "garras",
+           A("Doble hachazo", "garras", 8, 4, "Dos hachazos rápidos (2 × 100%)."),
+           A("Torbellino de hachas", "garras", 14, 10, "Gira con las hachas golpeando alrededor (3 × 70%)."),
+           P("Filo dentado", "garras", "Tus golpes dejan al enemigo 10% más débil 3 s."),
+           A("Ejecutar", "garras", 30, 25, "Golpe enorme (300%); el doble a enemigos con menos de 30% de vida.")),
+      rama("Furia", "fuego",
+           A("Rabia", "fuego", 0, 15, "+30% daño por 8 s, pero recibes 10% más daño."),
+           A("Salto furioso", "fuego", 12, 10, "Salta sobre el enemigo (150%) y lo derriba."),
+           P("Mientras más duele", "fuego", "Mientras menos vida tengas, más daño haces (hasta +40%)."),
+           A("Frenesí", "fuego", 30, 40, "10 s: +50% velocidad de ataque y cada golpe te cura 3%.")),
+      rama("Aguante", "escudo",
+           A("Gruñido", "escudo", 8, 14, "Los enemigos cercanos pegan 20% menos 5 s."),
+           A("Segundo aire", "escudo", 10, 25, "Recuperas 25% de vida al instante."),
+           P("Duro de roer", "escudo", "+12% vida máxima."),
+           A("Imparable", "escudo", 32, 50, "6 s sin poder ser frenado, aturdido ni derribado; +30% defensa."))]),
+
+    ("perros", "pastor_aleman", "Pastor alemán", "Guardián",
+     P("Lealtad", "escudo", "Los aliados cerca de ti: +5% defensa y +5% daño."),
+     [rama("Lanza", "flecha",
+           A("Estocada", "flecha", 8, 4, "Lanzazo largo de 3 bloques (140%)."),
+           A("Barrido", "viento", 12, 8, "Barre en semicírculo (120%) y empuja."),
+           P("Alcance", "flecha", "Tus golpes con la lanza llegan 1 bloque más lejos."),
+           A("Lanza del guardián", "luz", 30, 28, "Lanza la lanza: atraviesa todo en línea (350%) y vuelve.")),
+      rama("Escudo", "escudo",
+           A("Cubrir aliado", "escudo", 10, 12, "Salta junto a un aliado: recibes tú la mitad de su daño 5 s."),
+           A("Muro de escudos", "escudo", 14, 16, "Bloquea todos los proyectiles de frente por 4 s."),
+           P("Formación", "escudo", "Cada aliado cerca te da +3% defensa (hasta +15%)."),
+           A("Bandera del bando", "escudo", 32, 60, "Planta una bandera 10 s: aliados cerca +20% defensa y daño.")),
+      rama("Policía", "electricidad",
+           A("Silbato", "electricidad", 8, 12, "Aturde 1,5 s al enemigo de enfrente."),
+           A("Persecución", "viento", 10, 10, "Corre hacia un enemigo y lo frena 40% por 3 s (110%)."),
+           P("Disciplina", "electricidad", "-15% enfriamiento de Silbato y Persecución."),
+           A("Orden de arresto", "electricidad", 32, 35, "El enemigo queda inmóvil 3 s y recibe +25% daño de todos."))]),
+
+    ("perros", "husky_siberiano", "Husky siberiano", "Explorador",
+     P("Hijo de la nieve", "hielo", "+10% velocidad de movimiento; en la nieve, +20%."),
+     [rama("Piolet", "hielo",
+           A("Piolet", "hielo", 8, 4, "Golpe con el piolet (150%)."),
+           A("Escalada", "tierra", 10, 8, "Salta 3 bloques hacia arriba o hacia adelante."),
+           P("Agarre firme", "tierra", "Saltas 1 bloque más alto (como las profesiones de salto)."),
+           A("Grieta de hielo", "hielo", 30, 28, "Raja el suelo en línea: daño (300%) y congela 2 s.")),
+      rama("Ventisca", "hielo",
+           A("Aliento helado", "hielo", 10, 6, "Sopla frío en cono (110%) y frena 30%."),
+           A("Bola de nieve", "hielo", 8, 5, "Lanza una bola de nieve que crece (100% a 200%)."),
+           P("Frío de la tundra", "hielo", "+15% daño a enemigos frenados."),
+           A("Tormenta del norte", "hielo", 34, 32, "Ventisca alrededor tuyo 6 s (70% por segundo, frena 50%).")),
+      rama("Trineo", "viento",
+           A("Carrera", "viento", 8, 12, "+50% velocidad por 4 s."),
+           A("Aullido de manada", "viento", 10, 18, "Tú y los aliados cerca: +15% daño por 6 s."),
+           P("Mochila de explorador", "viento", "+10 espacios en el inventario y +10% de botín."),
+           A("Trineo", "viento", 30, 40, "Arrastras un trineo 5 s atropellando todo (200% por golpe)."))]),
+]
+
+
+def main():
+    salida = []
+    for (bando, rid, nombre, clase, pas, ramas) in RAZAS:
+        assert len(ramas) == 3
+        salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "pasiva_raza": pas, "ramas": ramas})
+    reglas = {
+        "slots_activas": 4, "slots_pasivas": 2,
+        "puntos_por_nivel": 1, "rango_max": 5,
+        "mejora_por_rango": "+10% del efecto por rango (daño, curación, duración o escudo)",
+        "niveles_rama": {"activa_1": 1, "activa_2": 6, "pasiva": 10, "definitiva": 15},
+        "efectos_pasivas": PASIVAS_EFECTO,
+    }
+    ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump({"reglas": reglas, "razas": salida}, f, ensure_ascii=False, indent=1)
+    n = sum(len(r["habilidades"]) for x in salida for r in x["ramas"]) + len(salida)
+    print("razas", len(salida), "habilidades", n, "->", ruta)
+
+
+# ----------------------------------------------------------------------------- efectos visuales (uno propio por activa)
+# Todo en el estilo del juego: cubitos y partículas cuadradas, colores del elemento, sin sangre.
+EFECTOS = {
+    # Maine Coon
+    "Tajo giratorio": "Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas.",
+    "Embestida": "Estela de cubitos de polvo detrás y un destello dorado al chocar.",
+    "Corte del rey": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza.",
+    "Grito de guerra": "Onda roja que sale del pecho en anillo y un signo de exclamación rojo sobre cada enemigo.",
+    "Muro de acero": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
+    "Fortaleza": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
+    "Rugido": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila.",
+    "Salto aplastante": "Sombra que crece en el suelo y al caer un anillo de bloques de tierra que saltan y se hunden.",
+    "Furia del bosque": "Melena en llamas naranjas, hojas verdes girando alrededor y el arma con borde de fuego.",
+    # Esfinge
+    "Bola de fuego": "Esfera de cubitos naranjas y amarillos con cola de humo; al chocar, estallido de cubos rojos.",
+    "Muro de llamas": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas.",
+    "Meteoro": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
+    "Lanza de hielo": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
+    "Nova helada": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo.",
+    "Ventisca": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
+    "Chispa": "Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.",
+    "Teletransporte": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
+    "Tormenta eléctrica": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
+    # Mau egipcio
+    "Disparo cargado": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.",
+    "Flecha perforante": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
+    "Ojo del halcón": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
+    "Flecha múltiple": "Abanico de 5 flechas con estelas verdes claras.",
+    "Salto atrás": "Remolino de hojas en el lugar donde estaba y flecha que sale en el aire.",
+    "Lluvia de flechas": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
+    "Flecha de enredadera": "Flecha con hojas; al pegar brotan enredaderas de cubitos verdes que amarran al enemigo.",
+    "Trampa de espinas": "Flor de espinas escondida en el pasto que se abre de golpe con espinas marrones.",
+    "Halcón compañero": "Halcón de vóxeles que baja en picada del cielo y vuela en círculos sobre el objetivo.",
+    # Angora
+    "Luz curativa": "Columna de luz dorada suave sobre el aliado y cruces doradas chicas que suben.",
+    "Círculo de luz": "Círculo dorado en el suelo con runas cuadradas que giran y chispitas que suben.",
+    "Renacer": "Alas de luz blancas que envuelven al aliado KO; las estrellitas de KO se vuelven doradas y se elevan.",
+    "Escudo de luz": "Burbuja dorada transparente con borde de cubitos brillantes que se agrieta al gastarse.",
+    "Purificar": "Gotas de agua celeste que caen y lavan; los efectos malos salen como humito gris.",
+    "Santuario": "Gran cúpula blanca con un pilar de luz al centro; plumas blancas cayendo.",
+    "Rayo sagrado": "Rayo blanco y dorado recto desde el bastón, con destello en forma de estrella al pegar.",
+    "Martillo de luz": "Martillo dorado de luz que baja del cielo y golpea el suelo con onda dorada.",
+    "Juicio": "Columna gigante de luz blanca desde el cielo y anillo dorado que sana a los aliados.",
+    # Gato negro
+    "Doble puñalada": "Dos cortes cruzados en X de color violeta oscuro.",
+    "Abanico de dagas": "Seis dagas plateadas que salen en estrella girando.",
+    "Danza de cuchillas": "El gato se vuelve una silueta negra que salta entre enemigos dejando cortes violetas.",
+    "Paso sombrío": "Charco negro bajo el gato, desaparece y sale del charco que aparece detrás del enemigo.",
+    "Invisible": "El gato se vuelve casi transparente con borde violeta; solo se ven sus ojos amarillos.",
+    "Mil sombras": "Tres copias negras con ojos amarillos que se despegan de su sombra.",
+    "Dagas envenenadas": "Las dagas gotean cubitos verdes y dejan burbujas verdes en el enemigo.",
+    "Bomba de humo": "Nube gris de cubos que se infla; adentro los enemigos tienen signos de pregunta.",
+    "Golpe de suerte": "Trébol de cuatro hojas dorado que aparece y estalla en monedas.",
+    # Siamés
+    "Ráfaga de puños": "Muchos puños fantasma naranjas al frente, uno tras otro.",
+    "Patada voladora": "Estela naranja en arco y círculo de impacto con cubitos blancos.",
+    "Puño del dragón": "Dragón chino de cubitos naranjas que sale del puño y avanza en línea.",
+    "Torbellino": "Remolino de viento blanco con hojas que gira alrededor del monje.",
+    "Paso del viento": "El monje deja copias transparentes celestes detrás al correr.",
+    "Tornado": "Tornado alto de cubitos grises y blancos que avanza levantando a los enemigos.",
+    "Meditación": "El monje flota en posición de loto con aura celeste y círculos de agua bajo él.",
+    "Palma interior": "Huella de una palma azul que atraviesa al enemigo y sale por detrás.",
+    "Mil palmas": "Lluvia de palmas azules que caen desde arriba sobre el área.",
+    # Gato rubio
+    "Garrotazo": "Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.",
+    "Golpe de pandilla": "Tres golpes con nubecitas de polvo y un \"¡POW!\" de cubitos en el último.",
+    "Remolino callejero": "El garrote deja un círculo de polvo café y hojas de diario volando.",
+    "Arena a los ojos": "Puñado de arena de cubitos beige que se esparce en la cara del enemigo.",
+    "Lata de sardinas": "Lata plateada que rebota haciendo chispas y suelta sardinitas al final.",
+    "Pandilla": "Dos gatos callejeros de vóxeles que saltan desde un tarro de basura.",
+    "Esquive": "Rodada con nubecita de polvo y un brillo blanco en el último momento.",
+    "Bocadillo": "Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben.",
+    "Gato con suerte": "Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor.",
+    # Mastín tibetano
+    "Golpe de escudo": "Destello cuadrado blanco al frente del escudo y estrellitas sobre el enemigo.",
+    "Provocar": "Ondas rojas del mastín y una flecha roja apuntándolo sobre cada enemigo.",
+    "Bastión": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba.",
+    "Mazazo": "La maza baja con estela gris y deja una grieta en el suelo.",
+    "Temblor": "Anillo de bloques de tierra que se levantan y caen en ola.",
+    "Avalancha": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo.",
+    "Pelaje de nieve": "El pelaje se cubre de escarcha blanca y copos que caen alrededor.",
+    "Aullido helado": "Onda celeste con copos que sale de la boca en cono.",
+    "Guardián del Himalaya": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante.",
+    # Golden retriever
+    "Tótem de vida": "Tótem de madera tallada que brota del suelo; sus ojos brillan verdes y sueltan hojas.",
+    "Toque sanador": "Patita verde brillante que toca al aliado y deja hojas que giran.",
+    "Gran espíritu": "Espíritu de perro gigante verde y translúcido que aúlla al cielo.",
+    "Espíritu del río": "Ola de cubitos azules con forma de pez que choca al enemigo.",
+    "Lluvia sanadora": "Nube azul pequeña con gotas cuadradas; las gotas son verdes sobre los aliados.",
+    "Tormenta del espíritu": "Remolino de agua en el área que se levanta como ola y cae.",
+    "Raíces atrapantes": "Raíces cafés de vóxeles que salen del suelo y amarran.",
+    "Piel de roble": "Corteza café cubre el cuerpo en placas y salen hojitas.",
+    "Bosque vivo": "Brotan 3 arbolitos de vóxeles que mueven las ramas golpeando.",
+    # Labrador
+    "Hueso bumerán": "Hueso blanco que gira en arco y vuelve, dejando estela blanca curva.",
+    "Triple hueso": "Tres huesos girando en abanico.",
+    "Lluvia de huesos": "Huesos que caen del cielo rebotando en el suelo.",
+    "A buscar": "Nubecitas de polvo y orejas al viento; signo de exclamación al chocar.",
+    "Pelota saltarina": "Pelota roja de vóxeles que rebota dejando estrellitas en cada bote.",
+    "Hora de jugar": "Cola que se mueve rapidísimo, notas musicales y aura amarilla.",
+    "Chapuzón": "Se sacude y salpican gotas cuadradas celestes en círculo.",
+    "Nadador": "Burbujas que suben y estela de agua al caminar.",
+    "Ola gigante": "Ola alta de cubos azules con espuma blanca que avanza en línea.",
+    # Beagle
+    "Virote certero": "Virote con estela café y anillo de viento al salir.",
+    "Ráfaga": "Cuatro virotes en fila rápida con chasquidos de la ballesta.",
+    "Disparo de cacería": "Virote gigante que brilla naranja y deja surco en el suelo.",
+    "Marcar presa": "Mira roja de cubitos girando sobre la cabeza del enemigo.",
+    "Aullido de cacería": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.",
+    "Jauría": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
+    "Cepo": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas.",
+    "Red": "Red de cuerda cuadriculada que cae desde arriba.",
+    "Campo minado": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
+    # Rottweiler
+    "Doble hachazo": "Dos cortes rojos oscuros en V.",
+    "Torbellino de hachas": "Remolino de hachas con chispas naranjas.",
+    "Ejecutar": "Las hachas se ponen rojas brillantes y bajan juntas con destello rojo.",
+    "Rabia": "Ojos rojos brillantes, vapor rojo saliendo de las orejas y aura roja.",
+    "Salto furioso": "Salto con estela roja y cráter de cubitos al caer.",
+    "Frenesí": "Aura roja que late como corazón y huellas rojas al caminar.",
+    "Gruñido": "Ondas oscuras desde la boca y los enemigos se encogen un poco.",
+    "Segundo aire": "Gran respiro: aire blanco que entra y destello verde.",
+    "Imparable": "Armadura de cubos de hierro aparece sobre el cuerpo y pisadas que hacen temblar.",
+    # Pastor alemán
+    "Estocada": "Estela recta azul de la lanza con destello en la punta.",
+    "Barrido": "Media luna azul en el suelo con polvo.",
+    "Lanza del guardián": "La lanza brilla blanca, vuela en línea y vuelve girando a la mano.",
+    "Cubrir aliado": "Escudo azul translúcido une al pastor con el aliado con una línea de luz.",
+    "Muro de escudos": "Pared de escudos azules translúcidos al frente; las flechas rebotan.",
+    "Bandera del bando": "Bandera roja con huella de perro que se clava con un destello y ondea.",
+    "Silbato": "Silbato con notas musicales azules y estrellitas sobre el enemigo.",
+    "Persecución": "Luces azul y roja intermitentes y líneas de velocidad.",
+    "Orden de arresto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo.",
+    # Husky siberiano
+    "Piolet": "Golpe con chispas de hielo y trocitos de escarcha que saltan.",
+    "Escalada": "Arco de salto con estela blanca y nieve que cae al aterrizar.",
+    "Grieta de hielo": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo.",
+    "Aliento helado": "Cono de vapor celeste con copos cuadrados.",
+    "Bola de nieve": "Bola blanca que crece al rodar y estalla en nieve.",
+    "Tormenta del norte": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.",
+    "Carrera": "Líneas de velocidad y huellas en la nieve detrás.",
+    "Aullido de manada": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
+    "Trineo": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
+}
+PASIVAS_EFECTO = "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza."
+
+
+def _con_efectos():
+    for (_b, _r, _n, _c, _p, ramas) in RAZAS:
+        for r in ramas:
+            for h in r["habilidades"]:
+                if h["tipo"] == "activa":
+                    assert h["nombre"] in EFECTOS, h["nombre"]
+                    h["efecto"] = EFECTOS[h["nombre"]]
+
+
+_con_efectos()
+
+
+if __name__ == "__main__":
+    main()
