@@ -42,6 +42,11 @@
        "texto": "Gira con el mandoble y golpea a todos alrededor (140%).",
        "nivel": 1,
        "efecto": "Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.2,
+        "pct": 140
+       },
        "id": "maine_coon__tajo_giratorio"
       },
       {
@@ -53,6 +58,15 @@
        "texto": "Corre hasta 5 bloques y golpea al primero (120%); lo derriba 0,5 s.",
        "nivel": 6,
        "efecto": "Estela de cubitos de polvo detrás y un destello dorado al chocar.",
+       "mecanica": {
+        "forma": "carga",
+        "alcance": 5,
+        "pct": 120,
+        "estado": {
+         "tipo": "derribado",
+         "s": 0.5
+        }
+       },
        "id": "maine_coon__embestida"
       },
       {
@@ -73,6 +87,12 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 100,
+        "pct": 350
+       },
        "id": "maine_coon__corte_del_rey"
       }
      ]
@@ -90,6 +110,19 @@
        "texto": "Los enemigos cercanos te atacan a ti 4 s; tú ganas +20% defensa.",
        "nivel": 1,
        "efecto": "Onda roja que sale del pecho en anillo y un signo de exclamación rojo sobre cada enemigo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "pct": 0,
+        "estado": {
+         "tipo": "provocado",
+         "s": 4
+        },
+        "duracion": 4,
+        "mejora": {
+         "defensa": 20
+        }
+       },
        "id": "maine_coon__grito_de_guerra"
       },
       {
@@ -101,6 +134,13 @@
        "texto": "Bloquea el 60% del daño que recibes por 3 s.",
        "nivel": 6,
        "efecto": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 3,
+        "mejora": {
+         "bloqueo": 60
+        }
+       },
        "id": "maine_coon__muro_de_acero"
       },
       {
@@ -121,6 +161,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "cura_s": 3,
+        "mejora": {
+         "inderribable": 1
+        }
+       },
        "id": "maine_coon__fortaleza"
       }
      ]
@@ -138,6 +186,13 @@
        "texto": "+25% velocidad de ataque por 6 s.",
        "nivel": 1,
        "efecto": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "velocidad_ataque": 25
+        }
+       },
        "id": "maine_coon__rugido"
       },
       {
@@ -149,6 +204,16 @@
        "texto": "Salta 2 bloques y cae golpeando el área (160%).",
        "nivel": 6,
        "efecto": "Sombra que crece en el suelo y al caer un anillo de bloques de tierra que saltan y se hunden.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.5,
+        "pct": 160,
+        "mov": {
+         "tipo": "salto",
+         "dist": 2
+        },
+        "retraso": 0.5
+       },
        "id": "maine_coon__salto_aplastante"
       },
       {
@@ -169,6 +234,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Melena en llamas naranjas, hojas verdes girando alrededor y el arma con borde de fuego.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 10,
+        "mejora": {
+         "danio": 40,
+         "objetivos_extra": 1
+        }
+       },
        "id": "maine_coon__furia_del_bosque"
       }
      ]
@@ -201,6 +274,12 @@
        "texto": "Lanza una bola que explota al chocar (150% en área chica).",
        "nivel": 1,
        "efecto": "Esfera de cubitos naranjas y amarillos con cola de humo; al chocar, estallido de cubos rojos.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 1.5,
+        "pct": 150
+       },
        "id": "esfinge__bola_de_fuego"
       },
       {
@@ -212,6 +291,14 @@
        "texto": "Muro de 5 bloques que quema a quien lo cruza (40% por segundo, 5 s).",
        "nivel": 6,
        "efecto": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas.",
+       "mecanica": {
+        "forma": "muro",
+        "alcance": 3,
+        "largo": 5,
+        "pct": 40,
+        "cada": 1,
+        "duracion": 5
+       },
        "id": "esfinge__muro_de_llamas"
       },
       {
@@ -232,6 +319,13 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3,
+        "pct": 400,
+        "retraso": 1
+       },
        "id": "esfinge__meteoro"
       }
      ]
@@ -249,6 +343,17 @@
        "texto": "Atraviesa la fila de enemigos (120%) y los frena 30% por 2 s.",
        "nivel": 1,
        "efecto": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 120,
+        "perfora": true,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
        "id": "esfinge__lanza_de_hielo"
       },
       {
@@ -260,6 +365,15 @@
        "texto": "Congela a los enemigos alrededor por 2 s.",
        "nivel": 6,
        "efecto": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 0,
+        "estado": {
+         "tipo": "congelado",
+         "s": 2
+        }
+       },
        "id": "esfinge__nova_helada"
       },
       {
@@ -280,6 +394,19 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3,
+        "pct": 60,
+        "cada": 1,
+        "duracion": 6,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.2,
+         "valor": 50
+        }
+       },
        "id": "esfinge__ventisca"
       }
      ]
@@ -297,6 +424,12 @@
        "texto": "Rayo rápido que salta a 2 enemigos más (90%).",
        "nivel": 1,
        "efecto": "Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.",
+       "mecanica": {
+        "forma": "cadena",
+        "alcance": 7,
+        "rebotes": 2,
+        "pct": 90
+       },
        "id": "esfinge__chispa"
       },
       {
@@ -308,6 +441,17 @@
        "texto": "Aparece hasta 6 bloques adelante, sin ser golpeado.",
        "nivel": 6,
        "efecto": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
+       "mecanica": {
+        "forma": "propio",
+        "mov": {
+         "tipo": "adelante",
+         "dist": 6
+        },
+        "duracion": 0.4,
+        "mejora": {
+         "invulnerable": 1
+        }
+       },
        "id": "esfinge__teletransporte"
       },
       {
@@ -328,6 +472,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 6,
+        "pct": 120,
+        "golpes": 8,
+        "cada": 0.25,
+        "reparte": true
+       },
        "id": "esfinge__tormenta_electrica"
       }
      ]
@@ -360,6 +512,12 @@
        "texto": "Carga 1 s y dispara una flecha fuerte (220%).",
        "nivel": 1,
        "efecto": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 10,
+        "pct": 220,
+        "retraso": 1
+       },
        "id": "mau_egipcio__disparo_cargado"
       },
       {
@@ -371,6 +529,12 @@
        "texto": "Atraviesa a todos los enemigos en línea (140%).",
        "nivel": 6,
        "efecto": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 10,
+        "pct": 140,
+        "perfora": true
+       },
        "id": "mau_egipcio__flecha_perforante"
       },
       {
@@ -391,6 +555,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "critico": 100,
+         "alcance": 4
+        }
+       },
        "id": "mau_egipcio__ojo_del_halcon"
       }
      ]
@@ -408,6 +580,13 @@
        "texto": "Dispara 5 flechas en abanico (70% cada una).",
        "nivel": 1,
        "efecto": "Abanico de 5 flechas con estelas verdes claras.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 8,
+        "angulo": 60,
+        "pct": 70,
+        "flechas": 5
+       },
        "id": "mau_egipcio__flecha_multiple"
       },
       {
@@ -419,6 +598,15 @@
        "texto": "Salta 4 bloques hacia atrás y suelta una flecha (100%).",
        "nivel": 6,
        "efecto": "Remolino de hojas en el lugar donde estaba y flecha que sale en el aire.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "pct": 100,
+        "mov": {
+         "tipo": "atras",
+         "dist": 4
+        }
+       },
        "id": "mau_egipcio__salto_atras"
       },
       {
@@ -439,6 +627,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 7,
+        "radio": 3,
+        "pct": 80,
+        "cada": 1,
+        "duracion": 5
+       },
        "id": "mau_egipcio__lluvia_de_flechas"
       }
      ]
@@ -456,6 +652,15 @@
        "texto": "La flecha amarra al enemigo al suelo 2 s (100%).",
        "nivel": 1,
        "efecto": "Flecha con hojas; al pegar brotan enredaderas de cubitos verdes que amarran al enemigo.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 9,
+        "pct": 100,
+        "estado": {
+         "tipo": "enredado",
+         "s": 2
+        }
+       },
        "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
@@ -467,6 +672,17 @@
        "texto": "Deja una trampa: el primero que la pisa queda enredado 3 s (150%).",
        "nivel": 6,
        "efecto": "Flor de espinas escondida en el pasto que se abre de golpe con espinas marrones.",
+       "mecanica": {
+        "forma": "trampa",
+        "alcance": 2,
+        "radio": 1,
+        "pct": 150,
+        "duracion": 30,
+        "estado": {
+         "tipo": "enredado",
+         "s": 3
+        }
+       },
        "id": "mau_egipcio__trampa_de_espinas"
       },
       {
@@ -487,6 +703,17 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Halcón de vóxeles que baja en picada del cielo y vuela en círculos sobre el objetivo.",
+       "mecanica": {
+        "forma": "invocar",
+        "alcance": 8,
+        "duracion": 15,
+        "invoca": {
+         "tipo": "halcon",
+         "n": 1,
+         "pct": 60,
+         "cada": 1
+        }
+       },
        "id": "mau_egipcio__halcon_companero"
       }
      ]
@@ -519,6 +746,11 @@
        "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
        "nivel": 1,
        "efecto": "Columna de luz dorada suave sobre el aliado y cruces doradas chicas que suben.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "cura": 25
+       },
        "id": "angora__luz_curativa"
       },
       {
@@ -530,6 +762,13 @@
        "texto": "Área que cura 5% de vida por segundo a los aliados, 6 s.",
        "nivel": 6,
        "efecto": "Círculo dorado en el suelo con runas cuadradas que giran y chispitas que suben.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "duracion": 6,
+        "cura_s": 5,
+        "aliados": true
+       },
        "id": "angora__circulo_de_luz"
       },
       {
@@ -550,6 +789,11 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Alas de luz blancas que envuelven al aliado KO; las estrellitas de KO se vuelven doradas y se elevan.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 5,
+        "revive": 50
+       },
        "id": "angora__renacer"
       }
      ]
@@ -567,6 +811,11 @@
        "texto": "Escudo que absorbe daño (20% de tu vida máxima) por 6 s.",
        "nivel": 1,
        "efecto": "Burbuja dorada transparente con borde de cubitos brillantes que se agrieta al gastarse.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "escudo": 20
+       },
        "id": "angora__escudo_de_luz"
       },
       {
@@ -578,6 +827,11 @@
        "texto": "Quita frenos, congelados y veneno a ti y a un aliado.",
        "nivel": 6,
        "efecto": "Gotas de agua celeste que caen y lavan; los efectos malos salen como humito gris.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "quita_estados": true
+       },
        "id": "angora__purificar"
       },
       {
@@ -598,6 +852,15 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Gran cúpula blanca con un pilar de luz al centro; plumas blancas cayendo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "duracion": 5,
+        "aliados": true,
+        "mejora": {
+         "sin_ko": 1
+        }
+       },
        "id": "angora__santuario"
       }
      ]
@@ -615,6 +878,12 @@
        "texto": "Rayo de luz al enemigo (130%); +30% contra jefes.",
        "nivel": 1,
        "efecto": "Rayo blanco y dorado recto desde el bastón, con destello en forma de estrella al pegar.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 130,
+        "jefes": 30
+       },
        "id": "angora__rayo_sagrado"
       },
       {
@@ -626,6 +895,17 @@
        "texto": "El bastón golpea el suelo: daño en área (120%) y aturde 1 s.",
        "nivel": 6,
        "efecto": "Martillo dorado de luz que baja del cielo y golpea el suelo con onda dorada.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 2,
+        "radio": 2.5,
+        "pct": 120,
+        "retraso": 0.4,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1
+        }
+       },
        "id": "angora__martillo_de_luz"
       },
       {
@@ -646,6 +926,15 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Columna gigante de luz blanca desde el cielo y anillo dorado que sana a los aliados.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 3,
+        "pct": 380,
+        "retraso": 0.5,
+        "cura": 15,
+        "aliados": true
+       },
        "id": "angora__juicio"
       }
      ]
@@ -678,6 +967,13 @@
        "texto": "Dos golpes rápidos (2 × 90%).",
        "nivel": 1,
        "efecto": "Dos cortes cruzados en X de color violeta oscuro.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 90,
+        "golpes": 2,
+        "cada": 0.15
+       },
        "id": "gato_negro__doble_punalada"
       },
       {
@@ -689,6 +985,11 @@
        "texto": "Lanza 6 dagas alrededor (60% cada una).",
        "nivel": 6,
        "efecto": "Seis dagas plateadas que salen en estrella girando.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 60
+       },
        "id": "gato_negro__abanico_de_dagas"
       },
       {
@@ -709,6 +1010,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "El gato se vuelve una silueta negra que salta entre enemigos dejando cortes violetas.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "pct": 50,
+        "golpes": 10,
+        "cada": 0.3,
+        "reparte": true
+       },
        "id": "gato_negro__danza_de_cuchillas"
       }
      ]
@@ -726,6 +1035,15 @@
        "texto": "Aparece detrás del enemigo y lo golpea (130%).",
        "nivel": 1,
        "efecto": "Charco negro bajo el gato, desaparece y sale del charco que aparece detrás del enemigo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 6,
+        "pct": 130,
+        "mov": {
+         "tipo": "detras",
+         "dist": 1
+        }
+       },
        "id": "gato_negro__paso_sombrio"
       },
       {
@@ -737,6 +1055,14 @@
        "texto": "Te vuelves invisible 5 s; el primer golpe hace +100%.",
        "nivel": 6,
        "efecto": "El gato se vuelve casi transparente con borde violeta; solo se ven sus ojos amarillos.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 5,
+        "mejora": {
+         "invisible": 1,
+         "primer_golpe": 100
+        }
+       },
        "id": "gato_negro__invisible"
       },
       {
@@ -757,6 +1083,17 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Tres copias negras con ojos amarillos que se despegan de su sombra.",
+       "mecanica": {
+        "forma": "invocar",
+        "alcance": 6,
+        "duracion": 8,
+        "invoca": {
+         "tipo": "sombra",
+         "n": 3,
+         "pct": 40,
+         "cada": 1
+        }
+       },
        "id": "gato_negro__mil_sombras"
       }
      ]
@@ -774,6 +1111,18 @@
        "texto": "8 s: tus golpes dejan veneno (40% en 4 s).",
        "nivel": 1,
        "efecto": "Las dagas gotean cubitos verdes y dejan burbujas verdes en el enemigo.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "veneno_golpes": 40
+        },
+        "estado": {
+         "tipo": "veneno",
+         "s": 4,
+         "valor": 40
+        }
+       },
        "id": "gato_negro__dagas_envenenadas"
       },
       {
@@ -785,6 +1134,18 @@
        "texto": "Nube 4 s: los enemigos adentro fallan la mitad de sus golpes.",
        "nivel": 6,
        "efecto": "Nube gris de cubos que se infla; adentro los enemigos tienen signos de pregunta.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 0,
+        "duracion": 4,
+        "cada": 1,
+        "estado": {
+         "tipo": "cegado",
+         "s": 1.2,
+         "valor": 50
+        }
+       },
        "id": "gato_negro__bomba_de_humo"
       },
       {
@@ -805,6 +1166,13 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Trébol de cuatro hojas dorado que aparece y estalla en monedas.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 300,
+        "critico": true,
+        "robo": 10
+       },
        "id": "gato_negro__golpe_de_suerte"
       }
      ]
@@ -837,6 +1205,13 @@
        "texto": "5 golpes muy rápidos (5 × 40%).",
        "nivel": 1,
        "efecto": "Muchos puños fantasma naranjas al frente, uno tras otro.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 40,
+        "golpes": 5,
+        "cada": 0.1
+       },
        "id": "siames__rafaga_de_punos"
       },
       {
@@ -848,6 +1223,21 @@
        "texto": "Salta 4 bloques con una patada (140%) que empuja.",
        "nivel": 6,
        "efecto": "Estela naranja en arco y círculo de impacto con cubitos blancos.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 1.6,
+        "pct": 140,
+        "mov": {
+         "tipo": "salto",
+         "dist": 4
+        },
+        "retraso": 0.45,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.3,
+         "valor": 2
+        }
+       },
        "id": "siames__patada_voladora"
       },
       {
@@ -868,6 +1258,12 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Dragón chino de cubitos naranjas que sale del puño y avanza en línea.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 10,
+        "pct": 400,
+        "perfora": true
+       },
        "id": "siames__puno_del_dragon"
       }
      ]
@@ -885,6 +1281,19 @@
        "texto": "Gira como torbellino 2 s y atrae a los enemigos (50% por golpe).",
        "nivel": 1,
        "efecto": "Remolino de viento blanco con hojas que gira alrededor del monje.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 50,
+        "golpes": 4,
+        "cada": 0.5,
+        "duracion": 2,
+        "estado": {
+         "tipo": "atraido",
+         "s": 0.4,
+         "valor": 1
+        }
+       },
        "id": "siames__torbellino"
       },
       {
@@ -896,6 +1305,17 @@
        "texto": "Corre 6 bloques muy rápido, esquivando todo.",
        "nivel": 6,
        "efecto": "El monje deja copias transparentes celestes detrás al correr.",
+       "mecanica": {
+        "forma": "propio",
+        "mov": {
+         "tipo": "adelante",
+         "dist": 6
+        },
+        "duracion": 0.5,
+        "mejora": {
+         "invulnerable": 1
+        }
+       },
        "id": "siames__paso_del_viento"
       },
       {
@@ -916,6 +1336,17 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Tornado alto de cubitos grises y blancos que avanza levantando a los enemigos.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 10,
+        "pct": 250,
+        "perfora": true,
+        "ancho": 2,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
        "id": "siames__tornado"
       }
      ]
@@ -933,6 +1364,13 @@
        "texto": "Quieto 2 s: recuperas 30% de vida y 30% de maná.",
        "nivel": 1,
        "efecto": "El monje flota en posición de loto con aura celeste y círculos de agua bajo él.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 2,
+        "cura": 30,
+        "mana": 30,
+        "canaliza": true
+       },
        "id": "siames__meditacion"
       },
       {
@@ -944,6 +1382,12 @@
        "texto": "Golpe que ignora la defensa del enemigo (150%).",
        "nivel": 6,
        "efecto": "Huella de una palma azul que atraviesa al enemigo y sale por detrás.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 150,
+        "ignora_defensa": true
+       },
        "id": "siames__palma_interior"
       },
       {
@@ -964,6 +1408,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Lluvia de palmas azules que caen desde arriba sobre el área.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 3,
+        "pct": 80,
+        "golpes": 6,
+        "cada": 0.25
+       },
        "id": "siames__mil_palmas"
       }
      ]
@@ -996,6 +1448,15 @@
        "texto": "Golpe fuerte (170%) que aturde 0,5 s.",
        "nivel": 1,
        "efecto": "Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 170,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 0.5
+        }
+       },
        "id": "gato_rubio__garrotazo"
       },
       {
@@ -1007,6 +1468,17 @@
        "texto": "3 golpes seguidos, el último derriba (3 × 80%).",
        "nivel": 6,
        "efecto": "Tres golpes con nubecitas de polvo y un \"¡POW!\" de cubitos en el último.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 80,
+        "golpes": 3,
+        "cada": 0.3,
+        "estado_ultimo": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
        "id": "gato_rubio__golpe_de_pandilla"
       },
       {
@@ -1027,6 +1499,14 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "El garrote deja un círculo de polvo café y hojas de diario volando.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.5,
+        "pct": 60,
+        "golpes": 8,
+        "cada": 0.5,
+        "duracion": 4
+       },
        "id": "gato_rubio__remolino_callejero"
       }
      ]
@@ -1044,6 +1524,16 @@
        "texto": "El enemigo falla sus golpes 3 s.",
        "nivel": 1,
        "efecto": "Puñado de arena de cubitos beige que se esparce en la cara del enemigo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 3,
+        "pct": 0,
+        "estado": {
+         "tipo": "cegado",
+         "s": 3,
+         "valor": 100
+        }
+       },
        "id": "gato_rubio__arena_a_los_ojos"
       },
       {
@@ -1055,6 +1545,12 @@
        "texto": "Lanza una lata que rebota entre 3 enemigos (90%).",
        "nivel": 6,
        "efecto": "Lata plateada que rebota haciendo chispas y suelta sardinitas al final.",
+       "mecanica": {
+        "forma": "cadena",
+        "alcance": 7,
+        "rebotes": 2,
+        "pct": 90
+       },
        "id": "gato_rubio__lata_de_sardinas"
       },
       {
@@ -1075,6 +1571,17 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Dos gatos callejeros de vóxeles que saltan desde un tarro de basura.",
+       "mecanica": {
+        "forma": "invocar",
+        "alcance": 6,
+        "duracion": 12,
+        "invoca": {
+         "tipo": "gato_callejero",
+         "n": 2,
+         "pct": 40,
+         "cada": 1
+        }
+       },
        "id": "gato_rubio__pandilla"
       }
      ]
@@ -1092,6 +1599,17 @@
        "texto": "Rueda 3 bloques y esquiva el próximo golpe.",
        "nivel": 1,
        "efecto": "Rodada con nubecita de polvo y un brillo blanco en el último momento.",
+       "mecanica": {
+        "forma": "propio",
+        "mov": {
+         "tipo": "adelante",
+         "dist": 3
+        },
+        "duracion": 3,
+        "mejora": {
+         "esquivar_proximo": 1
+        }
+       },
        "id": "gato_rubio__esquive"
       },
       {
@@ -1103,6 +1621,11 @@
        "texto": "Come algo rico: recuperas 30% de vida en 3 s.",
        "nivel": 6,
        "efecto": "Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 3,
+        "cura_s": 10
+       },
        "id": "gato_rubio__bocadillo"
       },
       {
@@ -1123,6 +1646,15 @@
        "nivel": 15,
        "definitiva": true,
        "efecto": "Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 10,
+        "mejora": {
+         "velocidad": 30,
+         "esquivar": 30,
+         "botin": 1
+        }
+       },
        "id": "gato_rubio__gato_con_suerte"
       }
      ]

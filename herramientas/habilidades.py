@@ -457,6 +457,108 @@ EFECTOS = {
     "Aullido de manada": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
     "Trineo": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
 }
+
+
+# ----------------------------------------------------------------------------- mecánica (campos estructurados)
+# Lo que hace cada activa en números, para el juego (juego3d/habilidades/) y para el servidor (daño en PvP).
+# Distancias en bloques, tiempos en segundos, porcentajes enteros. Todo sale del texto de la habilidad.
+#   forma:     circulo (alrededor del que lanza) | cono (adelante) | linea (adelante, ancho 1) | proyectil (al primero
+#              en línea; con radio explota en área) | area (zona a `alcance` adelante) | objetivo (el enemigo más cercano
+#              en `alcance`) | cadena (salta entre enemigos) | carga (corre y golpea al primero) | muro (fila
+#              perpendicular a `alcance` adelante) | trampa (se deja en el suelo) | propio | aliado | invocar
+#   pct: daño por golpe en % de "poder"   golpes / cada: varios golpes   duracion: lo que dura el área o la mejora
+#   retraso: espera antes del primer golpe   perfora / rebotes: atraviesa o salta   critico: siempre crítico
+#   estado: {tipo: frenado|congelado|aturdido|derribado|enredado|quemado|veneno|cegado|empujado|atraido, s, valor}
+#   cura: % de vida máxima (al instante)   cura_s: % por segundo durante `duracion`   escudo: % de vida máxima
+#   mana: % de maná máximo que devuelve   mejora: {velocidad_ataque|defensa|danio|velocidad|esquivar|critico|alcance|
+#   bloqueo|objetivos_extra|primer_golpe|inderribable|invulnerable|sin_ko|veneno_golpes|...: valor}
+#   mov: {tipo: adelante|atras|detras|salto, dist}   invoca: {tipo, n, pct, cada}   robo: % del daño que cura
+#   aliados: también afecta a aliados   jefes: % extra contra jefes   quita_estados: limpia estados malos
+MECANICA = {
+    # Maine Coon
+    "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 140},
+    "Embestida": {"forma": "carga", "alcance": 5, "pct": 120, "estado": {"tipo": "derribado", "s": 0.5}},
+    "Corte del rey": {"forma": "cono", "alcance": 4, "angulo": 100, "pct": 350},
+    "Grito de guerra": {"forma": "circulo", "radio": 5, "pct": 0, "estado": {"tipo": "provocado", "s": 4},
+                        "duracion": 4, "mejora": {"defensa": 20}},
+    "Muro de acero": {"forma": "propio", "duracion": 3, "mejora": {"bloqueo": 60}},
+    "Fortaleza": {"forma": "propio", "duracion": 6, "cura_s": 3, "mejora": {"inderribable": 1}},
+    "Rugido": {"forma": "propio", "duracion": 6, "mejora": {"velocidad_ataque": 25}},
+    "Salto aplastante": {"forma": "circulo", "radio": 2.5, "pct": 160, "mov": {"tipo": "salto", "dist": 2}, "retraso": 0.5},
+    "Furia del bosque": {"forma": "propio", "duracion": 10, "mejora": {"danio": 40, "objetivos_extra": 1}},
+    # Esfinge
+    "Bola de fuego": {"forma": "proyectil", "alcance": 8, "radio": 1.5, "pct": 150},
+    "Muro de llamas": {"forma": "muro", "alcance": 3, "largo": 5, "pct": 40, "cada": 1, "duracion": 5},
+    "Meteoro": {"forma": "area", "alcance": 6, "radio": 3, "pct": 400, "retraso": 1},
+    "Lanza de hielo": {"forma": "linea", "alcance": 8, "pct": 120, "perfora": True,
+                       "estado": {"tipo": "frenado", "s": 2, "valor": 30}},
+    "Nova helada": {"forma": "circulo", "radio": 3, "pct": 0, "estado": {"tipo": "congelado", "s": 2}},
+    "Ventisca": {"forma": "area", "alcance": 6, "radio": 3, "pct": 60, "cada": 1, "duracion": 6,
+                 "estado": {"tipo": "frenado", "s": 1.2, "valor": 50}},
+    "Chispa": {"forma": "cadena", "alcance": 7, "rebotes": 2, "pct": 90},
+    "Teletransporte": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 6}, "duracion": 0.4, "mejora": {"invulnerable": 1}},
+    "Tormenta eléctrica": {"forma": "circulo", "radio": 6, "pct": 120, "golpes": 8, "cada": 0.25, "reparte": True},
+    # Mau egipcio
+    "Disparo cargado": {"forma": "proyectil", "alcance": 10, "pct": 220, "retraso": 1},
+    "Flecha perforante": {"forma": "linea", "alcance": 10, "pct": 140, "perfora": True},
+    "Ojo del halcón": {"forma": "propio", "duracion": 8, "mejora": {"critico": 100, "alcance": 4}},
+    "Flecha múltiple": {"forma": "cono", "alcance": 8, "angulo": 60, "pct": 70, "flechas": 5},
+    "Salto atrás": {"forma": "proyectil", "alcance": 8, "pct": 100, "mov": {"tipo": "atras", "dist": 4}},
+    "Lluvia de flechas": {"forma": "area", "alcance": 7, "radio": 3, "pct": 80, "cada": 1, "duracion": 5},
+    "Flecha de enredadera": {"forma": "proyectil", "alcance": 9, "pct": 100, "estado": {"tipo": "enredado", "s": 2}},
+    "Trampa de espinas": {"forma": "trampa", "alcance": 2, "radio": 1, "pct": 150, "duracion": 30,
+                          "estado": {"tipo": "enredado", "s": 3}},
+    "Halcón compañero": {"forma": "invocar", "alcance": 8, "duracion": 15,
+                         "invoca": {"tipo": "halcon", "n": 1, "pct": 60, "cada": 1}},
+    # Angora
+    "Luz curativa": {"forma": "aliado", "alcance": 6, "cura": 25},
+    "Círculo de luz": {"forma": "circulo", "radio": 3, "duracion": 6, "cura_s": 5, "aliados": True},
+    "Renacer": {"forma": "aliado", "alcance": 5, "revive": 50},
+    "Escudo de luz": {"forma": "propio", "duracion": 6, "escudo": 20},
+    "Purificar": {"forma": "aliado", "alcance": 6, "quita_estados": True},
+    "Santuario": {"forma": "circulo", "radio": 4, "duracion": 5, "aliados": True, "mejora": {"sin_ko": 1}},
+    "Rayo sagrado": {"forma": "linea", "alcance": 8, "pct": 130, "jefes": 30},
+    "Martillo de luz": {"forma": "area", "alcance": 2, "radio": 2.5, "pct": 120, "retraso": 0.4,
+                        "estado": {"tipo": "aturdido", "s": 1}},
+    "Juicio": {"forma": "area", "alcance": 5, "radio": 3, "pct": 380, "retraso": 0.5, "cura": 15, "aliados": True},
+    # Gato negro
+    "Doble puñalada": {"forma": "objetivo", "alcance": 2, "pct": 90, "golpes": 2, "cada": 0.15},
+    "Abanico de dagas": {"forma": "circulo", "radio": 4, "pct": 60},
+    "Danza de cuchillas": {"forma": "circulo", "radio": 5, "pct": 50, "golpes": 10, "cada": 0.3, "reparte": True},
+    "Paso sombrío": {"forma": "objetivo", "alcance": 6, "pct": 130, "mov": {"tipo": "detras", "dist": 1}},
+    "Invisible": {"forma": "propio", "duracion": 5, "mejora": {"invisible": 1, "primer_golpe": 100}},
+    "Mil sombras": {"forma": "invocar", "alcance": 6, "duracion": 8, "invoca": {"tipo": "sombra", "n": 3, "pct": 40, "cada": 1}},
+    "Dagas envenenadas": {"forma": "propio", "duracion": 8, "mejora": {"veneno_golpes": 40},
+                          "estado": {"tipo": "veneno", "s": 4, "valor": 40}},
+    "Bomba de humo": {"forma": "circulo", "radio": 3, "pct": 0, "duracion": 4, "cada": 1,
+                      "estado": {"tipo": "cegado", "s": 1.2, "valor": 50}},
+    "Golpe de suerte": {"forma": "objetivo", "alcance": 2, "pct": 300, "critico": True, "robo": 10},
+    # Siamés
+    "Ráfaga de puños": {"forma": "objetivo", "alcance": 2, "pct": 40, "golpes": 5, "cada": 0.1},
+    "Patada voladora": {"forma": "circulo", "radio": 1.6, "pct": 140, "mov": {"tipo": "salto", "dist": 4},
+                        "retraso": 0.45, "estado": {"tipo": "empujado", "s": 0.3, "valor": 2}},
+    "Puño del dragón": {"forma": "linea", "alcance": 10, "pct": 400, "perfora": True},
+    "Torbellino": {"forma": "circulo", "radio": 3, "pct": 50, "golpes": 4, "cada": 0.5, "duracion": 2,
+                   "estado": {"tipo": "atraido", "s": 0.4, "valor": 1}},
+    "Paso del viento": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 6}, "duracion": 0.5, "mejora": {"invulnerable": 1}},
+    "Tornado": {"forma": "linea", "alcance": 10, "pct": 250, "perfora": True, "ancho": 2,
+                "estado": {"tipo": "derribado", "s": 1}},
+    "Meditación": {"forma": "propio", "duracion": 2, "cura": 30, "mana": 30, "canaliza": True},
+    "Palma interior": {"forma": "objetivo", "alcance": 2, "pct": 150, "ignora_defensa": True},
+    "Mil palmas": {"forma": "area", "alcance": 5, "radio": 3, "pct": 80, "golpes": 6, "cada": 0.25},
+    # Gato rubio
+    "Garrotazo": {"forma": "objetivo", "alcance": 2, "pct": 170, "estado": {"tipo": "aturdido", "s": 0.5}},
+    "Golpe de pandilla": {"forma": "objetivo", "alcance": 2, "pct": 80, "golpes": 3, "cada": 0.3,
+                          "estado_ultimo": {"tipo": "derribado", "s": 1}},
+    "Remolino callejero": {"forma": "circulo", "radio": 2.5, "pct": 60, "golpes": 8, "cada": 0.5, "duracion": 4},
+    "Arena a los ojos": {"forma": "objetivo", "alcance": 3, "pct": 0, "estado": {"tipo": "cegado", "s": 3, "valor": 100}},
+    "Lata de sardinas": {"forma": "cadena", "alcance": 7, "rebotes": 2, "pct": 90},
+    "Pandilla": {"forma": "invocar", "alcance": 6, "duracion": 12, "invoca": {"tipo": "gato_callejero", "n": 2, "pct": 40, "cada": 1}},
+    "Esquive": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 3}, "duracion": 3, "mejora": {"esquivar_proximo": 1}},
+    "Bocadillo": {"forma": "propio", "duracion": 3, "cura_s": 10},
+    "Gato con suerte": {"forma": "propio", "duracion": 10, "mejora": {"velocidad": 30, "esquivar": 30, "botin": 1}},
+}
+
 PASIVAS_EFECTO = "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza."
 
 
@@ -467,6 +569,8 @@ def _con_efectos():
                 if h["tipo"] == "activa":
                     assert h["nombre"] in EFECTOS, h["nombre"]
                     h["efecto"] = EFECTOS[h["nombre"]]
+                    if h["nombre"] in MECANICA:
+                        h["mecanica"] = MECANICA[h["nombre"]]
 
 
 _con_efectos()
