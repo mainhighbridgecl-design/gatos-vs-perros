@@ -1687,6 +1687,15 @@
        "texto": "Golpe con el escudo (120%) que aturde 1 s.",
        "nivel": 1,
        "efecto": "Destello cuadrado blanco al frente del escudo y estrellitas sobre el enemigo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 120,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1
+        }
+       },
        "id": "mastin_tibetano__golpe_de_escudo"
       },
       {
@@ -1698,6 +1707,15 @@
        "texto": "Los enemigos cercanos te atacan a ti 5 s.",
        "nivel": 10,
        "efecto": "Ondas rojas del mastín y una flecha roja apuntándolo sobre cada enemigo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "pct": 0,
+        "estado": {
+         "tipo": "provocado",
+         "s": 5
+        }
+       },
        "id": "mastin_tibetano__provocar"
       },
       {
@@ -1718,6 +1736,13 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "bloqueo": 50
+        }
+       },
        "id": "mastin_tibetano__bastion"
       }
      ]
@@ -1735,6 +1760,11 @@
        "texto": "Golpe pesado (180%).",
        "nivel": 1,
        "efecto": "La maza baja con estela gris y deja una grieta en el suelo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 180
+       },
        "id": "mastin_tibetano__mazazo"
       },
       {
@@ -1746,6 +1776,17 @@
        "texto": "Golpea el suelo: área (110%) y frena 40% por 3 s.",
        "nivel": 10,
        "efecto": "Anillo de bloques de tierra que se levantan y caen en ola.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 110,
+        "retraso": 0.25,
+        "estado": {
+         "tipo": "frenado",
+         "s": 3,
+         "valor": 40
+        }
+       },
        "id": "mastin_tibetano__temblor"
       },
       {
@@ -1766,6 +1807,17 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo.",
+       "mecanica": {
+        "forma": "carga",
+        "alcance": 6,
+        "pct": 300,
+        "arrastra": true,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.4,
+         "valor": 2
+        }
+       },
        "id": "mastin_tibetano__avalancha"
       }
      ]
@@ -1783,6 +1835,11 @@
        "texto": "Escudo que absorbe 25% de tu vida máxima por 6 s.",
        "nivel": 1,
        "efecto": "El pelaje se cubre de escarcha blanca y copos que caen alrededor.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "escudo": 25
+       },
        "id": "mastin_tibetano__pelaje_de_nieve"
       },
       {
@@ -1794,6 +1851,17 @@
        "texto": "Los enemigos cercanos pegan 20% menos por 5 s.",
        "nivel": 10,
        "efecto": "Onda celeste con copos que sale de la boca en cono.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 4,
+        "angulo": 90,
+        "pct": 0,
+        "estado": {
+         "tipo": "debilitado",
+         "s": 5,
+         "valor": 20
+        }
+       },
        "id": "mastin_tibetano__aullido_helado"
       },
       {
@@ -1814,6 +1882,13 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "sin_ko": 1
+        }
+       },
        "id": "mastin_tibetano__guardian_del_himalaya"
       }
      ]
@@ -1846,6 +1921,14 @@
        "texto": "Pone un tótem que cura 4% por segundo a los aliados cerca, 8 s.",
        "nivel": 1,
        "efecto": "Tótem de madera tallada que brota del suelo; sus ojos brillan verdes y sueltan hojas.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 1.5,
+        "radio": 4,
+        "duracion": 8,
+        "cura_s": 4,
+        "aliados": true
+       },
        "id": "golden_retriever__totem_de_vida"
       },
       {
@@ -1857,6 +1940,11 @@
        "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
        "nivel": 10,
        "efecto": "Patita verde brillante que toca al aliado y deja hojas que giran.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "cura": 25
+       },
        "id": "golden_retriever__toque_sanador"
       },
       {
@@ -1877,6 +1965,12 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Espíritu de perro gigante verde y translúcido que aúlla al cielo.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "revive": 30,
+        "todos": true
+       },
        "id": "golden_retriever__gran_espiritu"
       }
      ]
@@ -1894,6 +1988,16 @@
        "texto": "Ola de agua al enemigo (130%) que lo empuja.",
        "nivel": 1,
        "efecto": "Ola de cubitos azules con forma de pez que choca al enemigo.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 7,
+        "pct": 130,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.4,
+         "valor": 2
+        }
+       },
        "id": "golden_retriever__espiritu_del_rio"
       },
       {
@@ -1905,6 +2009,21 @@
        "texto": "Lluvia 5 s: cura a aliados y moja a los enemigos (frena 20%).",
        "nivel": 10,
        "efecto": "Nube azul pequeña con gotas cuadradas; las gotas son verdes sobre los aliados.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 4,
+        "radio": 3,
+        "duracion": 5,
+        "cada": 1,
+        "pct": 0,
+        "cura_s": 3,
+        "aliados": true,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.2,
+         "valor": 20
+        }
+       },
        "id": "golden_retriever__lluvia_sanadora"
       },
       {
@@ -1925,6 +2044,15 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Remolino de agua en el área que se levanta como ola y cae.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 3,
+        "pct": 350,
+        "retraso": 0.6,
+        "cura": 10,
+        "aliados": true
+       },
        "id": "golden_retriever__tormenta_del_espiritu"
       }
      ]
@@ -1942,6 +2070,17 @@
        "texto": "Enreda a los enemigos de un área 2 s (80%).",
        "nivel": 1,
        "efecto": "Raíces cafés de vóxeles que salen del suelo y amarran.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 2.5,
+        "pct": 80,
+        "retraso": 0.3,
+        "estado": {
+         "tipo": "enredado",
+         "s": 2
+        }
+       },
        "id": "golden_retriever__raices_atrapantes"
       },
       {
@@ -1953,6 +2092,13 @@
        "texto": "Tú o un aliado: +30% defensa por 6 s.",
        "nivel": 10,
        "efecto": "Corteza café cubre el cuerpo en placas y salen hojitas.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "defensa": 30
+        }
+       },
        "id": "golden_retriever__piel_de_roble"
       },
       {
@@ -1973,6 +2119,15 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Brotan 3 arbolitos de vóxeles que mueven las ramas golpeando.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 4,
+        "radio": 3,
+        "pct": 100,
+        "cada": 1,
+        "duracion": 6,
+        "retraso": 0.6
+       },
        "id": "golden_retriever__bosque_vivo"
       }
      ]
@@ -2005,6 +2160,15 @@
        "texto": "Lanza un hueso que va y vuelve (2 × 100%).",
        "nivel": 1,
        "efecto": "Hueso blanco que gira en arco y vuelve, dejando estela blanca curva.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 7,
+        "pct": 100,
+        "perfora": true,
+        "golpes": 2,
+        "cada": 0.7,
+        "retraso": 0.25
+       },
        "id": "labrador__hueso_bumeran"
       },
       {
@@ -2016,6 +2180,14 @@
        "texto": "Tres huesos en abanico (3 × 90%).",
        "nivel": 10,
        "efecto": "Tres huesos girando en abanico.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 7,
+        "angulo": 45,
+        "pct": 90,
+        "flechas": 3,
+        "retraso": 0.25
+       },
        "id": "labrador__triple_hueso"
       },
       {
@@ -2036,6 +2208,15 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Huesos que caen del cielo rebotando en el suelo.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3,
+        "pct": 90,
+        "cada": 1,
+        "duracion": 5,
+        "retraso": 0.5
+       },
        "id": "labrador__lluvia_de_huesos"
       }
      ]
@@ -2053,6 +2234,11 @@
        "texto": "Corre 6 bloques; el primer enemigo que toca recibe 150%.",
        "nivel": 1,
        "efecto": "Nubecitas de polvo y orejas al viento; signo de exclamación al chocar.",
+       "mecanica": {
+        "forma": "carga",
+        "alcance": 6,
+        "pct": 150
+       },
        "id": "labrador__a_buscar"
       },
       {
@@ -2064,6 +2250,12 @@
        "texto": "Una pelota rebota entre 4 enemigos (80%).",
        "nivel": 10,
        "efecto": "Pelota roja de vóxeles que rebota dejando estrellitas en cada bote.",
+       "mecanica": {
+        "forma": "cadena",
+        "alcance": 6,
+        "rebotes": 3,
+        "pct": 80
+       },
        "id": "labrador__pelota_saltarina"
       },
       {
@@ -2084,6 +2276,14 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Cola que se mueve rapidísimo, notas musicales y aura amarilla.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "velocidad_ataque": 40,
+         "velocidad": 40
+        }
+       },
        "id": "labrador__hora_de_jugar"
       }
      ]
@@ -2101,6 +2301,16 @@
        "texto": "Se sacude y moja a los enemigos cerca (100%) y los frena 30%.",
        "nivel": 1,
        "efecto": "Se sacude y salpican gotas cuadradas celestes en círculo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.5,
+        "pct": 100,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
        "id": "labrador__chapuzon"
       },
       {
@@ -2112,6 +2322,14 @@
        "texto": "6 s: te mueves +40% y cada golpe te cura 2%.",
        "nivel": 10,
        "efecto": "Burbujas que suben y estela de agua al caminar.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "velocidad": 40,
+         "cura_golpe": 2
+        }
+       },
        "id": "labrador__nadador"
       },
       {
@@ -2132,6 +2350,19 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Ola alta de cubos azules con espuma blanca que avanza en línea.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 9,
+        "ancho": 2.5,
+        "pct": 320,
+        "perfora": true,
+        "retraso": 0.3,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.5,
+         "valor": 3
+        }
+       },
        "id": "labrador__ola_gigante"
       }
      ]
@@ -2164,6 +2395,11 @@
        "texto": "Disparo rápido y fuerte (150%).",
        "nivel": 1,
        "efecto": "Virote con estela café y anillo de viento al salir.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 9,
+        "pct": 150
+       },
        "id": "beagle__virote_certero"
       },
       {
@@ -2175,6 +2411,14 @@
        "texto": "4 virotes seguidos (4 × 60%).",
        "nivel": 10,
        "efecto": "Cuatro virotes en fila rápida con chasquidos de la ballesta.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 9,
+        "pct": 60,
+        "golpes": 4,
+        "cada": 0.15,
+        "retraso": 0.15
+       },
        "id": "beagle__rafaga"
       },
       {
@@ -2195,6 +2439,13 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Virote gigante que brilla naranja y deja surco en el suelo.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 12,
+        "pct": 400,
+        "perfora": true,
+        "retraso": 0.3
+       },
        "id": "beagle__disparo_de_caceria"
       }
      ]
@@ -2212,6 +2463,16 @@
        "texto": "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño.",
        "nivel": 1,
        "efecto": "Mira roja de cubitos girando sobre la cabeza del enemigo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 9,
+        "pct": 0,
+        "estado": {
+         "tipo": "marcado",
+         "s": 8,
+         "valor": 10
+        }
+       },
        "id": "beagle__marcar_presa"
       },
       {
@@ -2223,6 +2484,15 @@
        "texto": "Tú y los aliados cerca: +20% velocidad por 6 s.",
        "nivel": 10,
        "efecto": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "duracion": 6,
+        "aliados": true,
+        "mejora": {
+         "velocidad": 20
+        }
+       },
        "id": "beagle__aullido_de_caceria"
       },
       {
@@ -2243,6 +2513,17 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
+       "mecanica": {
+        "forma": "invocar",
+        "alcance": 8,
+        "duracion": 12,
+        "invoca": {
+         "tipo": "sabueso",
+         "n": 3,
+         "pct": 40,
+         "cada": 1
+        }
+       },
        "id": "beagle__jauria"
       }
      ]
@@ -2260,6 +2541,17 @@
        "texto": "Pone una trampa: el que la pisa queda atrapado 3 s (120%).",
        "nivel": 1,
        "efecto": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas.",
+       "mecanica": {
+        "forma": "trampa",
+        "alcance": 2,
+        "radio": 1,
+        "pct": 120,
+        "duracion": 30,
+        "estado": {
+         "tipo": "enredado",
+         "s": 3
+        }
+       },
        "id": "beagle__cepo"
       },
       {
@@ -2271,6 +2563,18 @@
        "texto": "Lanza una red que frena 60% a los enemigos de un área 3 s.",
        "nivel": 10,
        "efecto": "Red de cuerda cuadriculada que cae desde arriba.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 5,
+        "radio": 2.5,
+        "pct": 0,
+        "retraso": 0.5,
+        "estado": {
+         "tipo": "frenado",
+         "s": 3,
+         "valor": 60
+        }
+       },
        "id": "beagle__red"
       },
       {
@@ -2291,6 +2595,18 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
+       "mecanica": {
+        "forma": "trampa",
+        "alcance": 0,
+        "radio": 1,
+        "pct": 120,
+        "duracion": 30,
+        "trampas": 6,
+        "estado": {
+         "tipo": "enredado",
+         "s": 3
+        }
+       },
        "id": "beagle__campo_minado"
       }
      ]
@@ -2323,6 +2639,13 @@
        "texto": "Dos hachazos rápidos (2 × 100%).",
        "nivel": 1,
        "efecto": "Dos cortes rojos oscuros en V.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 100,
+        "golpes": 2,
+        "cada": 0.2
+       },
        "id": "rottweiler__doble_hachazo"
       },
       {
@@ -2334,6 +2657,13 @@
        "texto": "Gira con las hachas golpeando alrededor (3 × 70%).",
        "nivel": 10,
        "efecto": "Remolino de hachas con chispas naranjas.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 2.3,
+        "pct": 70,
+        "golpes": 3,
+        "cada": 0.25
+       },
        "id": "rottweiler__torbellino_de_hachas"
       },
       {
@@ -2354,6 +2684,13 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Las hachas se ponen rojas brillantes y bajan juntas con destello rojo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 300,
+        "ejecuta": 30,
+        "retraso": 0.25
+       },
        "id": "rottweiler__ejecutar"
       }
      ]
@@ -2371,6 +2708,14 @@
        "texto": "+30% daño por 8 s, pero recibes 10% más daño.",
        "nivel": 1,
        "efecto": "Ojos rojos brillantes, vapor rojo saliendo de las orejas y aura roja.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 8,
+        "mejora": {
+         "danio": 30,
+         "defensa": -20
+        }
+       },
        "id": "rottweiler__rabia"
       },
       {
@@ -2382,6 +2727,20 @@
        "texto": "Salta sobre el enemigo (150%) y lo derriba.",
        "nivel": 10,
        "efecto": "Salto con estela roja y cráter de cubitos al caer.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 5,
+        "pct": 150,
+        "mov": {
+         "tipo": "al_objetivo",
+         "dist": 5
+        },
+        "retraso": 0.45,
+        "estado": {
+         "tipo": "derribado",
+         "s": 1
+        }
+       },
        "id": "rottweiler__salto_furioso"
       },
       {
@@ -2402,6 +2761,14 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Aura roja que late como corazón y huellas rojas al caminar.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 10,
+        "mejora": {
+         "velocidad_ataque": 50,
+         "cura_golpe": 3
+        }
+       },
        "id": "rottweiler__frenesi"
       }
      ]
@@ -2419,6 +2786,16 @@
        "texto": "Los enemigos cercanos pegan 20% menos 5 s.",
        "nivel": 1,
        "efecto": "Ondas oscuras desde la boca y los enemigos se encogen un poco.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 4,
+        "pct": 0,
+        "estado": {
+         "tipo": "debilitado",
+         "s": 5,
+         "valor": 20
+        }
+       },
        "id": "rottweiler__grunido"
       },
       {
@@ -2430,6 +2807,10 @@
        "texto": "Recuperas 25% de vida al instante.",
        "nivel": 10,
        "efecto": "Gran respiro: aire blanco que entra y destello verde.",
+       "mecanica": {
+        "forma": "propio",
+        "cura": 25
+       },
        "id": "rottweiler__segundo_aire"
       },
       {
@@ -2450,6 +2831,15 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Armadura de cubos de hierro aparece sobre el cuerpo y pisadas que hacen temblar.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 6,
+        "mejora": {
+         "defensa": 30,
+         "inderribable": 1,
+         "inmune": 1
+        }
+       },
        "id": "rottweiler__imparable"
       }
      ]
@@ -2482,6 +2872,12 @@
        "texto": "Lanzazo largo de 3 bloques (140%).",
        "nivel": 1,
        "efecto": "Estela recta azul de la lanza con destello en la punta.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 3,
+        "pct": 140,
+        "perfora": true
+       },
        "id": "pastor_aleman__estocada"
       },
       {
@@ -2493,6 +2889,17 @@
        "texto": "Barre en semicírculo (120%) y empuja.",
        "nivel": 10,
        "efecto": "Media luna azul en el suelo con polvo.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 2.5,
+        "angulo": 180,
+        "pct": 120,
+        "estado": {
+         "tipo": "empujado",
+         "s": 0.3,
+         "valor": 2
+        }
+       },
        "id": "pastor_aleman__barrido"
       },
       {
@@ -2513,6 +2920,13 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "La lanza brilla blanca, vuela en línea y vuelve girando a la mano.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 10,
+        "pct": 350,
+        "perfora": true,
+        "retraso": 0.2
+       },
        "id": "pastor_aleman__lanza_del_guardian"
       }
      ]
@@ -2530,6 +2944,16 @@
        "texto": "Salta junto a un aliado: recibes tú la mitad de su daño 5 s.",
        "nivel": 1,
        "efecto": "Escudo azul translúcido une al pastor con el aliado con una línea de luz.",
+       "mecanica": {
+        "forma": "aliado",
+        "alcance": 6,
+        "duracion": 5,
+        "cubre": 50,
+        "mov": {
+         "tipo": "al_aliado",
+         "dist": 6
+        }
+       },
        "id": "pastor_aleman__cubrir_aliado"
       },
       {
@@ -2541,6 +2965,13 @@
        "texto": "Bloquea todos los proyectiles de frente por 4 s.",
        "nivel": 10,
        "efecto": "Pared de escudos azules translúcidos al frente; las flechas rebotan.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 4,
+        "mejora": {
+         "bloqueo": 50
+        }
+       },
        "id": "pastor_aleman__muro_de_escudos"
       },
       {
@@ -2561,6 +2992,17 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Bandera roja con huella de perro que se clava con un destello y ondea.",
+       "mecanica": {
+        "forma": "area",
+        "alcance": 1.5,
+        "radio": 4,
+        "duracion": 10,
+        "aliados": true,
+        "mejora": {
+         "defensa": 20,
+         "danio": 20
+        }
+       },
        "id": "pastor_aleman__bandera_del_bando"
       }
      ]
@@ -2578,6 +3020,15 @@
        "texto": "Aturde 1,5 s al enemigo de enfrente.",
        "nivel": 1,
        "efecto": "Silbato con notas musicales azules y estrellitas sobre el enemigo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 3,
+        "pct": 0,
+        "estado": {
+         "tipo": "aturdido",
+         "s": 1.5
+        }
+       },
        "id": "pastor_aleman__silbato"
       },
       {
@@ -2589,6 +3040,16 @@
        "texto": "Corre hacia un enemigo y lo frena 40% por 3 s (110%).",
        "nivel": 10,
        "efecto": "Luces azul y roja intermitentes y líneas de velocidad.",
+       "mecanica": {
+        "forma": "carga",
+        "alcance": 6,
+        "pct": 110,
+        "estado": {
+         "tipo": "frenado",
+         "s": 3,
+         "valor": 40
+        }
+       },
        "id": "pastor_aleman__persecucion"
       },
       {
@@ -2609,6 +3070,20 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 6,
+        "pct": 0,
+        "estado": {
+         "tipo": "enredado",
+         "s": 3
+        },
+        "estado2": {
+         "tipo": "marcado",
+         "s": 3,
+         "valor": 25
+        }
+       },
        "id": "pastor_aleman__orden_de_arresto"
       }
      ]
@@ -2641,6 +3116,11 @@
        "texto": "Golpe con el piolet (150%).",
        "nivel": 1,
        "efecto": "Golpe con chispas de hielo y trocitos de escarcha que saltan.",
+       "mecanica": {
+        "forma": "objetivo",
+        "alcance": 2,
+        "pct": 150
+       },
        "id": "husky_siberiano__piolet"
       },
       {
@@ -2652,6 +3132,14 @@
        "texto": "Salta 3 bloques hacia arriba o hacia adelante.",
        "nivel": 10,
        "efecto": "Arco de salto con estela blanca y nieve que cae al aterrizar.",
+       "mecanica": {
+        "forma": "propio",
+        "mov": {
+         "tipo": "salto",
+         "dist": 3
+        },
+        "duracion": 0.6
+       },
        "id": "husky_siberiano__escalada"
       },
       {
@@ -2672,6 +3160,17 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo.",
+       "mecanica": {
+        "forma": "linea",
+        "alcance": 8,
+        "pct": 300,
+        "perfora": true,
+        "retraso": 0.4,
+        "estado": {
+         "tipo": "congelado",
+         "s": 2
+        }
+       },
        "id": "husky_siberiano__grieta_de_hielo"
       }
      ]
@@ -2689,6 +3188,17 @@
        "texto": "Sopla frío en cono (110%) y frena 30%.",
        "nivel": 1,
        "efecto": "Cono de vapor celeste con copos cuadrados.",
+       "mecanica": {
+        "forma": "cono",
+        "alcance": 3.5,
+        "angulo": 70,
+        "pct": 110,
+        "estado": {
+         "tipo": "frenado",
+         "s": 2,
+         "valor": 30
+        }
+       },
        "id": "husky_siberiano__aliento_helado"
       },
       {
@@ -2700,6 +3210,12 @@
        "texto": "Lanza una bola de nieve que crece (100% a 200%).",
        "nivel": 10,
        "efecto": "Bola blanca que crece al rodar y estalla en nieve.",
+       "mecanica": {
+        "forma": "proyectil",
+        "alcance": 8,
+        "pct": 150,
+        "radio": 1.2
+       },
        "id": "husky_siberiano__bola_de_nieve"
       },
       {
@@ -2720,6 +3236,18 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 3.5,
+        "pct": 70,
+        "cada": 1,
+        "duracion": 6,
+        "estado": {
+         "tipo": "frenado",
+         "s": 1.2,
+         "valor": 50
+        }
+       },
        "id": "husky_siberiano__tormenta_del_norte"
       }
      ]
@@ -2737,6 +3265,13 @@
        "texto": "+50% velocidad por 4 s.",
        "nivel": 1,
        "efecto": "Líneas de velocidad y huellas en la nieve detrás.",
+       "mecanica": {
+        "forma": "propio",
+        "duracion": 4,
+        "mejora": {
+         "velocidad": 50
+        }
+       },
        "id": "husky_siberiano__carrera"
       },
       {
@@ -2748,6 +3283,15 @@
        "texto": "Tú y los aliados cerca: +15% daño por 6 s.",
        "nivel": 10,
        "efecto": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 5,
+        "duracion": 6,
+        "aliados": true,
+        "mejora": {
+         "danio": 15
+        }
+       },
        "id": "husky_siberiano__aullido_de_manada"
       },
       {
@@ -2768,6 +3312,17 @@
        "nivel": 30,
        "definitiva": true,
        "efecto": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
+       "mecanica": {
+        "forma": "circulo",
+        "radio": 1.4,
+        "pct": 200,
+        "golpes": 10,
+        "cada": 0.5,
+        "duracion": 5,
+        "mejora": {
+         "velocidad": 40
+        }
+       },
        "id": "husky_siberiano__trineo"
       }
      ]
