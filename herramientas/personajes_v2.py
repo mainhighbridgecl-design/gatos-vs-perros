@@ -358,6 +358,8 @@ def arma(m, p, W, paso):
 
 # ----------------------------------------------------------------------------- render y hojas
 DIRS = ["frente_izq", "frente_der", "espalda_der", "espalda_izq"]
+# Razas aprobadas por el dueño en su versión anterior (commit bff6c82): no se vuelven a generar.
+CONGELADAS = {"gato_esfinge", "gato_gato_negro", "gato_siames", "perro_beagle", "perro_husky_siberiano"}
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
 
 
@@ -372,6 +374,10 @@ def main():
     for lado, raza, p in RAZAS:
         nombre = f"{lado}_{raza}"
         carpeta = os.path.join(RAIZ, "arte", "personajes", nombre)
+        if nombre in CONGELADAS:
+            previews[nombre] = Image.open(os.path.join(carpeta, f"{nombre}_frente_izq_quieto.png")).convert("RGBA")
+            print("congelada", nombre)
+            continue
         os.makedirs(carpeta, exist_ok=True)
         cuadros = {}
         for di, d in enumerate(DIRS):
