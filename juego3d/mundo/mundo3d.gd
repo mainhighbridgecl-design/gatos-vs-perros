@@ -1,15 +1,24 @@
 extends Node3D
-## Mundo 3D: lee juego/datos/pantano_pulga.json y arma el mapa con cubos de 1×1×1
-## (texturas = caras del arte de arte/terreno, ver herramientas/exportar_3d.py), con colisión.
+## Mundo 3D por trozos (chunks): lee un mapa JSON (juego/datos/mundo.json o pantano_pulga.json) y arma
+## alrededor del jugador solo los trozos de TROZO×TROZO celdas que se ven; los lejanos se descargan.
+## Cubos de 1×1×1 con las caras del arte de arte/terreno (ver herramientas/exportar_3d.py), objetos como
+## cubos 3D (herramientas/objetos_bloques.json) y colisión por trozo.
 ##
 ## Coordenadas: la celda (x, z) ocupa X en [x, x+1] y Z en [z, z+1]; la cara de arriba de
 ## una columna de altura h está en Y = h. Mismas reglas de bloques que juego/mundo/mundo.gd.
 
-const RUTA_DATOS := "res://juego/datos/pantano_pulga.json"
+signal region_cambiada(nombre: String, nivel: String, bando: String)
+
 const RUTA_OBJETOS := "res://herramientas/objetos_bloques.json"
-const ALTO_MURO := 4.0               # muros invisibles: agua, objetos y bordes del mapa
-## Un objeto bloquea las celdas donde tiene cubos por debajo de esta altura (el jugador mide 1.6).
+const ALTO_MURO := 4.0               # muros invisibles: agua, lava y objetos
+## Un objeto bloquea las celdas donde tiene cubos por debajo de esta altura (el jugador mide ~1.8).
 const ALTO_CHOQUE_OBJETO := 2
+const TROZO := 16                    # celdas por lado de cada trozo
+const RADIO := 2                     # trozos cargados alrededor del jugador (5×5)
+const RADIO_DESCARGA := 3            # se descargan los que quedan más lejos que esto
+const TROZOS_POR_CUADRO := 1         # trozos que se arman por cuadro (evita tirones)
+
+@export_file("*.json") var ruta_datos := "res://juego/datos/mundo.json"
 
 var ancho := 0
 var largo := 0
@@ -18,18 +27,49 @@ var pos_muneco := Vector2i.ZERO
 var alturas: Array = []
 var tipos: Array = []
 var objetos: Array = []
+var regiones: Array = []
+var region_celdas: Array = []        # [x][z] -> índice en regiones, -1 = mar
+var objetivo: Node3D = null          # el jugador: los trozos se cargan a su alrededor
+var region_actual := -2
+
 var _bloqueadas := {}                 # Vector2i -> true
 var _materiales := {}
 var _defs_objetos := {}               # tipo -> {"huella": n, "cubos": [...]}
 var _mallas_objetos := {}             # tipo -> ArrayMesh
 var _material_cubo: ShaderMaterial = null
+var _objetos_por_trozo := {}          # Vector2i -> [objeto]
+var _trozos := {}                     # Vector2i -> Node3D
+var _pendientes: Array[Vector2i] = []
 
 
 func _ready() -> void:
 	_cargar()
-	_armar_terreno()
-	_armar_objetos()
-	_armar_muros()
+	_material_cubo = ShaderMaterial.new()
+	_material_cubo.shader = load("res://juego3d/materiales/cubo.gdshader")
+	for cara in ["arriba", "x", "z"]:
+		_material_cubo.set_shader_parameter("patron_" + cara, load("res://arte3d/objetos/patron_%s.png" % cara))
+	_armar_bordes()
+
+
+## Arma de inmediato los trozos alrededor de una celda (al aparecer) y deja el resto en cola.
+func preparar(c: Vector2i) -> void:
+	var t := _trozo_de(c)
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			_armar_trozo(t + Vector2i(dx, dz))
+	_actualizar_cola(t)
+
+
+func _process(_delta: float) -> void:
+	if objetivo == null:
+		return
+	var c := celda_de(objetivo.global_position)
+	_actualizar_cola(_trozo_de(c))
+	var n := 0
+	while n < TROZOS_POR_CUADRO and not _pendientes.is_empty():
+		_armar_trozo(_pendientes.pop_front())
+		n += 1
+	_revisar_region(c)
 
 
 # ------------------------------------------------------------------ consultas
@@ -55,10 +95,20 @@ func celda_de(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x), floori(p.z))
 
 
-# ------------------------------------------------------------------ carga
+func region_de(c: Vector2i) -> int:
+	if region_celdas.is_empty() or not dentro(c.x, c.y):
+		return -1
+	return int(region_celdas[c.x][c.y])
+
+
+func trozos_cargados() -> int:
+	return _trozos.size()
+
+
+# ------------------------------------------------------------------ carga de datos
 
 func _cargar() -> void:
-	var f := FileAccess.open(RUTA_DATOS, FileAccess.READ)
+	var f := FileAccess.open(ruta_datos, FileAccess.READ)
 	var d: Dictionary = JSON.parse_string(f.get_as_text())
 	ancho = int(d["ancho"])
 	largo = int(d["largo"])
@@ -66,6 +116,8 @@ func _cargar() -> void:
 	alturas = d["alturas"]
 	tipos = d["tipos"]
 	objetos = d["objetos"]
+	regiones = d.get("regiones", [])
+	region_celdas = d.get("region", [])
 	var fo := FileAccess.open(RUTA_OBJETOS, FileAccess.READ)
 	_defs_objetos = JSON.parse_string(fo.get_as_text())
 	for o in objetos:
@@ -75,13 +127,22 @@ func _cargar() -> void:
 			pos_muneco = c
 			_bloqueadas[c] = true
 			continue
+		var tr := _trozo_de(c)
+		if not _objetos_por_trozo.has(tr):
+			_objetos_por_trozo[tr] = []
+		_objetos_por_trozo[tr].append(o)
 		# bloquea las celdas donde el objeto tiene cubos a la altura del jugador
-		# (troncos, rocas, cofre, faroles, arbustos: su celda; torre y casas: sus muros)
+		# (troncos, rocas, faroles, arbustos: su celda; torre y casas: sus muros)
 		var def: Dictionary = _defs_objetos.get(t, {})
 		var r := int(def.get("huella", 1)) / 2
 		for cubo in def.get("cubos", []):
 			if int(cubo[1]) < ALTO_CHOQUE_OBJETO:
 				_bloqueadas[c + Vector2i(int(cubo[0]) - r, int(cubo[2]) - r)] = true
+
+
+func _no_se_pisa(x: int, z: int) -> bool:
+	var t := tipo(x, z)
+	return t == "agua" or t == "lava"
 
 
 func _bloque_para(t: String, y: int, h: int) -> String:
@@ -105,13 +166,56 @@ func _material(clave: String) -> StandardMaterial3D:
 	return _materiales[clave]
 
 
+# ------------------------------------------------------------------ trozos
+
+func _trozo_de(c: Vector2i) -> Vector2i:
+	return Vector2i(floori(float(c.x) / TROZO), floori(float(c.y) / TROZO))
+
+
+func _trozo_valido(t: Vector2i) -> bool:
+	return t.x >= 0 and t.y >= 0 and t.x * TROZO < ancho and t.y * TROZO < largo
+
+
+func _actualizar_cola(centro: Vector2i) -> void:
+	# descarga los lejanos
+	for t in _trozos.keys():
+		if maxi(absi(t.x - centro.x), absi(t.y - centro.y)) > RADIO_DESCARGA:
+			_trozos[t].queue_free()
+			_trozos.erase(t)
+	# encola los que faltan, los más cercanos primero
+	_pendientes.clear()
+	for dx in range(-RADIO, RADIO + 1):
+		for dz in range(-RADIO, RADIO + 1):
+			var t := centro + Vector2i(dx, dz)
+			if _trozo_valido(t) and not _trozos.has(t):
+				_pendientes.append(t)
+	_pendientes.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return (a - centro).length_squared() < (b - centro).length_squared())
+
+
+func _armar_trozo(t: Vector2i) -> void:
+	if _trozos.has(t) or not _trozo_valido(t):
+		return
+	var nodo := Node3D.new()
+	nodo.name = "Trozo_%d_%d" % [t.x, t.y]
+	add_child(nodo)
+	_trozos[t] = nodo
+	var x0 := t.x * TROZO
+	var z0 := t.y * TROZO
+	var x1 := mini(x0 + TROZO, ancho)
+	var z1 := mini(z0 + TROZO, largo)
+	_armar_terreno(nodo, x0, z0, x1, z1)
+	_armar_muros(nodo, x0, z0, x1, z1)
+	_armar_objetos(nodo, _objetos_por_trozo.get(t, []))
+
+
 # ------------------------------------------------------------------ terreno
 
-func _armar_terreno() -> void:
+func _armar_terreno(padre: Node3D, x0: int, z0: int, x1: int, z1: int) -> void:
 	var superficies := {}             # clave de textura -> SurfaceTool
 	var choque := PackedVector3Array()
-	for x in ancho:
-		for z in largo:
+	for x in range(x0, x1):
+		for z in range(z0, z1):
 			var h := altura(x, z)
 			var t := tipo(x, z)
 			# cara de arriba
@@ -147,7 +251,7 @@ func _armar_terreno() -> void:
 	mi.name = "Terreno"
 	mi.mesh = malla
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	padre.add_child(mi)
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "ColisionTerreno"
 	var forma := ConcavePolygonShape3D.new()
@@ -156,7 +260,7 @@ func _armar_terreno() -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = forma
 	cuerpo.add_child(cs)
-	add_child(cuerpo)
+	padre.add_child(cuerpo)
 
 
 ## Agrega un cuadrilátero a la malla y a la colisión. `n` es la normal hacia fuera; el orden de
@@ -181,18 +285,9 @@ func _cara(superficies: Dictionary, choque: PackedVector3Array, clave: String, n
 
 # ------------------------------------------------------------------ objetos (cubos 3D)
 
-func _armar_objetos() -> void:
-	var nodo := Node3D.new()
-	nodo.name = "Objetos"
-	add_child(nodo)
-	_material_cubo = ShaderMaterial.new()
-	_material_cubo.shader = load("res://juego3d/materiales/cubo.gdshader")
-	for cara in ["arriba", "x", "z"]:
-		_material_cubo.set_shader_parameter("patron_" + cara, load("res://arte3d/objetos/patron_%s.png" % cara))
-	for o in objetos:
+func _armar_objetos(padre: Node3D, lista: Array) -> void:
+	for o in lista:
 		var t := str(o["tipo"])
-		if t == "muneco_entrenamiento":
-			continue   # lo pone el combate (Parte B)
 		var malla := _malla_objeto(t)
 		if malla == null:
 			push_warning("objeto sin cubos en objetos_bloques.json: " + t)
@@ -205,7 +300,7 @@ func _armar_objetos() -> void:
 		mi.mesh = malla
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(x - r, altura(x, z), z - r)
-		nodo.add_child(mi)
+		padre.add_child(mi)
 
 
 ## Malla de un objeto: un cubo de 1×1×1 por entrada [x, y, z, color_lado, color_arriba],
@@ -259,17 +354,29 @@ func _malla_objeto(t: String) -> ArrayMesh:
 
 # ------------------------------------------------------------------ muros invisibles
 
-func _armar_muros() -> void:
+## Muros en las celdas de agua o lava que tocan tierra pisable (el mar adentro no hace falta)
+## y en las celdas ocupadas por objetos.
+func _armar_muros(padre: Node3D, x0: int, z0: int, x1: int, z1: int) -> void:
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "Muros"
-	add_child(cuerpo)
-	for x in ancho:
-		for z in largo:
-			var c := Vector2i(x, z)
-			if tipo(x, z) == "agua" or _bloqueadas.has(c):
+	padre.add_child(cuerpo)
+	for x in range(x0, x1):
+		for z in range(z0, z1):
+			var muro := _bloqueadas.has(Vector2i(x, z))
+			if not muro and _no_se_pisa(x, z):
+				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					if dentro(x + d.x, z + d.y) and not _no_se_pisa(x + d.x, z + d.y):
+						muro = true
+						break
+			if muro:
 				_muro(cuerpo, Vector3(x, altura(x, z), z), Vector3(1, ALTO_MURO, 1))
-	# bordes del mapa
-	var alto := 20.0
+
+
+func _armar_bordes() -> void:
+	var cuerpo := StaticBody3D.new()
+	cuerpo.name = "Bordes"
+	add_child(cuerpo)
+	var alto := 40.0
 	_muro(cuerpo, Vector3(-1, 0, -1), Vector3(1, alto, largo + 2))
 	_muro(cuerpo, Vector3(ancho, 0, -1), Vector3(1, alto, largo + 2))
 	_muro(cuerpo, Vector3(0, 0, -1), Vector3(ancho, alto, 1))
@@ -283,3 +390,15 @@ func _muro(cuerpo: StaticBody3D, esquina: Vector3, tam: Vector3) -> void:
 	cs.shape = b
 	cs.position = esquina + tam * 0.5
 	cuerpo.add_child(cs)
+
+
+# ------------------------------------------------------------------ regiones
+
+func _revisar_region(c: Vector2i) -> void:
+	var r := region_de(c)
+	if r == region_actual:
+		return
+	region_actual = r
+	if r >= 0 and r < regiones.size():
+		var g: Dictionary = regiones[r]
+		region_cambiada.emit(str(g["nombre"]), str(g.get("nivel", "")), str(g.get("bando", "")))
