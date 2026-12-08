@@ -145,6 +145,15 @@ def tree(x, z, kind):
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1): cube(x + dx, g + 4, z + dz, (120, 180, 70), (150, 204, 90))
         cube(x, g + 5, z, (130, 190, 76), (160, 214, 100))
+# los árboles se anotan (TREES, TREE_KEYS, TREE_DECOR) para que el juego los cambie por árboles chicos
+TREES, TREE_KEYS, TREE_DECOR = [], set(), set()
+_tree_orig = tree
+def tree(x, z, kind):
+    antes, nd = set(BLK), len(DECOR)
+    _tree_orig(x, z, kind)
+    TREE_KEYS.update(set(BLK) - antes)
+    TREE_DECOR.update(range(nd, len(DECOR)))
+    TREES.append((x, z, kind))
 placed = []
 for _ in range(6000):
     x, z = rnd.randrange(1, GX - 1), rnd.randrange(1, GZ - 1)
