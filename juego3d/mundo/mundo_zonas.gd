@@ -67,7 +67,6 @@ func _process(_delta: float) -> void:
 	if objetivo == null:
 		return
 	var c := celda_de(objetivo.global_position)
-	_material.set_shader_parameter("jugador", objetivo.global_position)
 	_actualizar_cola(_trozo_de(c))
 	var n := 0
 	while n < TROZOS_POR_CUADRO and not _pendientes.is_empty():
