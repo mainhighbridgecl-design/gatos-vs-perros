@@ -6,8 +6,12 @@ config_version=5
 [application]
 
 config/name="Gatos vs Perros"
-run/main_scene="res://juego3d/escenas/principal3d.tscn"
+run/main_scene="res://juego3d/escenas/entrada.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+
+Red="*res://juego3d/red/red.gd"
 
 [display]
 
