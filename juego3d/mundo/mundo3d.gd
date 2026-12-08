@@ -1,5 +1,5 @@
 extends Node3D
-## Mundo 3D por trozos (chunks): lee un mapa JSON (juego/datos/mundo.json o pantano_pulga.json) y arma
+## Mapa de prueba 3D por trozos (juego/datos/pantano_pulga.json; el mundo real va por zonas en mundo_zonas.gd). Arma
 ## alrededor del jugador solo los trozos de TROZO×TROZO celdas que se ven; los lejanos se descargan.
 ## Cubos de 1×1×1 con las caras del arte de arte/terreno (ver herramientas/exportar_3d.py), objetos como
 ## cubos 3D (herramientas/objetos_bloques.json) y colisión por trozo.
@@ -18,7 +18,7 @@ const RADIO := 2                     # trozos cargados alrededor del jugador (5�
 const RADIO_DESCARGA := 3            # se descargan los que quedan más lejos que esto
 const TROZOS_POR_CUADRO := 1         # trozos que se arman por cuadro (evita tirones)
 
-@export_file("*.json") var ruta_datos := "res://juego/datos/mundo.json"
+@export_file("*.json") var ruta_datos := "res://juego/datos/pantano_pulga.json"
 
 var ancho := 0
 var largo := 0
