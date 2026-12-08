@@ -812,6 +812,10 @@ ZONAS = {
     "fort": (36, 0, 36, 28), "puerto": (36, 28, 36, 15), "pantano": (36, 43, 36, 29),
 }
 DATOS = {k: dict(nombre=n, nivel=nv, bando={"cat": "gatos", "war": "disputa", "dog": "perros"}[o]) for k, ((_c), n, nv, o) in REG.items()}
+# niveles de las zonas con el nivel máximo actual (15); van con los monstruos de juego/datos/monstruos.json
+NIVELES = {"bosque": "Nv 1–4", "pueblo": "Nv 4–7", "pantano": "Nv 6–9", "puerto": "Nv 8–11", "montana": "Nv 11–15", "fort": "Nv 12–15"}
+for _k, _nv in NIVELES.items():
+    DATOS[_k]["nivel"] = _nv
 
 
 def zona_de_celda(x, z):
@@ -889,7 +893,56 @@ def validar():
                 vis.add(n_)
                 cola.append(n_)
     faltan = [k for k, c in NODOS.items() if c not in vis]
+    VISIBLES.clear()
+    VISIBLES.update(vis)
     return len(vis), faltan, APAR_P in vis
+
+
+VISIBLES = set()            # celdas a las que se llega caminando desde la base gatuna (las llena validar)
+
+
+def monstruos():
+    """Puntos de aparición: campamentos de 3 monstruos comunes por zona y los jefes en sus lugares."""
+    with open(os.path.join(RAIZ, "juego", "datos", "monstruos.json"), encoding="utf-8") as f:
+        lista = json.load(f)["monstruos"]
+    r = random.Random(77)
+    lejos_de = [APAR_G, APAR_P, MUNECO, PUEBLO]
+    salida = []
+
+    def punto(c, tipo):
+        return {"tipo": tipo, "x": round(c[0] * E + r.uniform(0.6, 2.4), 2), "z": round(c[1] * E + r.uniform(0.6, 2.4), 2)}
+
+    for k in ZONAS:
+        comunes = [m for m in lista if m["zona"] == k and m["rango"] == "normal"]
+        if not comunes:
+            continue
+        cand = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]]
+                and min(abs(c[0] - a) + abs(c[1] - b) for (a, b) in lejos_de) > 12]
+        cand.sort()
+        r.shuffle(cand)
+        campos = []
+        for c in cand:
+            if len(campos) >= max(6, len(cand) // 160):
+                break
+            if all(abs(c[0] - a) + abs(c[1] - b) >= 14 for (a, b) in campos):
+                campos.append(c)
+        for i, c in enumerate(campos):
+            m = comunes[i % len(comunes)]
+            vecinas = [v for v in ((c[0] + dx, c[1] + dz) for dx in range(-2, 3) for dz in range(-2, 3)) if v in VISIBLES]
+            for v in r.sample(vecinas, min(3, len(vecinas))):
+                salida.append(punto(v, m["id"]))
+    lugares = {"buho": (44, 160), "gallo_bravo": (PUEBLO[0] - 19, PUEBLO[1] - 2), "cocodrilo": W(22, 38),
+               "pulpo": (FARO[0] - 3, FARO[1] + 2) if FARO else None, "dragon_esmeralda": (CUMBRE[0], CUMBRE[1] + 2),
+               "dragon_fuego": (VOLCAN[0] + 7, VOLCAN[1] + 7)}
+    for m in lista:
+        if m["rango"] == "normal" or not lugares.get(m["id"]):
+            continue
+        obj = lugares[m["id"]]
+        cerca = min((c for c in VISIBLES if zona_de_celda(*c) == m["zona"]), key=lambda c: abs(c[0] - obj[0]) + abs(c[1] - obj[1]))
+        d = punto(cerca, m["id"])
+        d["x"], d["z"] = cerca[0] * E + 1.5, cerca[1] * E + 1.5
+        salida.append(d)
+    return salida
 
 
 def main():
@@ -898,12 +951,14 @@ def main():
     for k, d in zonas.items():
         with open(os.path.join(SALIDA, k + ".json"), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    n, faltan, perros = validar()
     indice = {"nombre": "Mundo", "inicio": zonas[zona_de_celda(*APAR_G)]["aparicion"]["gatos"],
               "zonas": [{"id": k, "archivo": k + ".json", "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
-                         "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for k, d in zonas.items()]}
+                         "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for k, d in zonas.items()],
+              "monstruos": monstruos()}
     with open(os.path.join(SALIDA, "indice.json"), "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, indent=1)
-    n, faltan, perros = validar()
+    print("monstruos:", len(indice["monstruos"]))
     tam = sum(os.path.getsize(os.path.join(SALIDA, k + ".json")) for k in zonas) / 1e6
     print(f"cubos grandes {len(col)}  decoración {len(deco)}  luces {len(luces)}  archivos {tam:.1f} MB")
     print(f"celdas alcanzables desde los gatos: {n}; nodos sin llegar: {faltan or 'ninguno'}; base perros alcanzable: {perros}")

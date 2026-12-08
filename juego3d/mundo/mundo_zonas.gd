@@ -347,3 +347,14 @@ func _revisar_region(c: Vector2i) -> void:
 	if r >= 0:
 		var g: Dictionary = zonas[r]
 		region_cambiada.emit(str(g["nombre"]), str(g.get("nivel", "")), str(g.get("bando", "")))
+
+
+## ¿La columna termina en agua o lava? (los monstruos no la pisan)
+func es_agua_o_lava(c: Vector2i) -> bool:
+	var h := superficie(c)
+	for lado in _lados:
+		var o := Vector2i(floori(float(c.x) / lado) * lado, floori(float(c.y) / lado) * lado)
+		var cl = _ocupado.get(Vector4i(o.x, int(h) - int(lado), o.y, int(lado)), -1)
+		if cl == 1 or cl == 2:
+			return true
+	return false

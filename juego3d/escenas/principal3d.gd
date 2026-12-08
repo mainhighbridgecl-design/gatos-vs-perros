@@ -8,6 +8,8 @@ extends Node3D
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
+const Monstruos := preload("res://juego3d/combate/monstruos.gd")
+const REAPARECER_EN := 4.0        # segundos tumbado tras perder contra un monstruo
 const GUARDAR_LOCAL_CADA := 10.0
 const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
 const NIVEL_MAX_MUNECO := 3       # ...solo mientras el personaje aprende (hasta nivel 3)
@@ -43,6 +45,8 @@ func _ready() -> void:
 	Red.progreso.cambio.connect(_al_cambiar_progreso)
 	Red.progreso.nivel_subido.connect(_al_subir_nivel)
 	muneco.derribado.connect(_al_derribar_muneco)
+	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
+	jugador.derrotado.connect(_al_perder)
 	Red.progreso.cambio.connect(_marcar_progreso)
 	Red.exp_ganada.connect(_al_ganar_exp)
 	Red.progreso_servidor.connect(_al_corregir_progreso)
@@ -73,6 +77,21 @@ func _ready() -> void:
 	hud.poner_monedas(0)
 	hud.poner_dia(true)
 
+	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
+	var capa_l := CanvasLayer.new()
+	capa_l.layer = 0
+	add_child(capa_l)
+	var capa := Control.new()
+	capa.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.set_anchors_preset(Control.PRESET_FULL_RECT)
+	capa_l.add_child(capa)
+	var monstruos := Monstruos.new()
+	monstruos.name = "Monstruos"
+	monstruos.mundo = mundo
+	monstruos.jugador = jugador
+	monstruos.capa = capa
+	add_child(monstruos)
+
 	if _local:
 		var t := Timer.new()
 		t.wait_time = GUARDAR_LOCAL_CADA
@@ -97,7 +116,9 @@ func _al_cambiar_progreso() -> void:
 	var p := Red.progreso
 	var v := p.valores()
 	hud.poner_jugador("%s  Nv %d" % [_nombre, p.nivel], "%s · %s" % [Razas.nombre(_raza), Razas.clase(_raza)])
-	hud.poner_vida(int(v["vida_max"]), int(v["vida_max"]))
+	if jugador.vida < 0.0 or jugador.vida > float(v["vida_max"]):
+		jugador.vida = float(v["vida_max"])
+	hud.poner_vida(int(jugador.vida), int(v["vida_max"]))
 	hud.poner_mana(int(v["mana_max"]), int(v["mana_max"]))
 	if p.en_nivel_max():
 		hud.poner_exp(1, 1)
@@ -110,6 +131,19 @@ func _al_cambiar_progreso() -> void:
 func _al_subir_nivel(n: int) -> void:
 	aviso_region.mostrar("¡Nivel %d!" % n, "+1 punto de stat y +1 de habilidad")
 	_guardar_local()
+
+
+## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.
+func _al_perder() -> void:
+	await get_tree().create_timer(REAPARECER_EN).timeout
+	if not is_instance_valid(jugador):
+		return
+	var b := Bases.base(str(Red.personaje.get("bando", "gatos")))
+	var c := Vector2i(floori(b.x), floori(b.z))
+	mundo.preparar(c)
+	jugador.colocar(mundo.centro_celda(c))
+	jugador.poner_ko(false)
+	jugador.curar_todo()
 
 
 func _al_derribar_muneco() -> void:

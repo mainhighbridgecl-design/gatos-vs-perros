@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## Salto base = 1 bloque del mapa (3 bloques del juego); algunas profesiones saltarán 2 (bloques_salto).
 
 signal golpe_dado(objetivo: Node, danio: int)
+signal vida_cambiada(actual: int, maximo: int)
+signal derrotado                   # la vida llegó a 0 por un monstruo
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
@@ -34,6 +36,10 @@ var _enfriamiento := 0.0
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
 var progreso: Progresion = null   # stats del personaje (juego3d/progresion/progresion.gd)
+var vida := -1.0                  # vida actual contra monstruos (-1 = llena al empezar)
+var _sin_danio := 0.0
+const REGENERA_TRAS := 6.0        # segundos sin recibir daño para empezar a recuperarse
+const REGENERA := 0.03            # fracción de la vida máxima por segundo
 
 @onready var modelo: Node3D = $Modelo
 
@@ -81,6 +87,7 @@ func colocar(punto: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	_regenerar(delta)
 	var dir := Vector3.ZERO if ko else _direccion_mundo()
 	_moviendo = dir != Vector3.ZERO
 	var rapidez := VELOCIDAD * _mult_velocidad()
@@ -164,7 +171,7 @@ func atacar() -> void:
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
-		var d := v.length()
+		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
 		if d <= mejor_d:
 			mejor = o
 			mejor_d = d
@@ -186,3 +193,42 @@ func atacar() -> void:
 
 func _mult_velocidad() -> float:
 	return 1.0 if progreso == null else float(progreso.valores()["velocidad"])
+
+
+# ------------------------------------------------------------------ vida contra monstruos
+
+func vida_max() -> int:
+	if progreso == null:
+		return 600
+	var v := int(progreso.valores()["vida_max"])
+	return v
+
+
+func recibir_danio(danio: int) -> void:
+	if ko:
+		return
+	if vida < 0.0:
+		vida = vida_max()
+	var red := 0.0 if progreso == null else float(progreso.valores()["reduccion_golpes"])
+	var final := maxi(1, int(round(danio * (1.0 - red))))
+	vida = maxf(0.0, vida - final)
+	_sin_danio = 0.0
+	vida_cambiada.emit(int(vida), vida_max())
+	if vida <= 0.0:
+		poner_ko(true)
+		derrotado.emit()
+
+
+func curar_todo() -> void:
+	vida = vida_max()
+	vida_cambiada.emit(int(vida), vida_max())
+
+
+func _regenerar(delta: float) -> void:
+	if ko or vida < 0.0:
+		return
+	_sin_danio += delta
+	var m := vida_max()
+	if _sin_danio >= REGENERA_TRAS and vida < m:
+		vida = minf(m, vida + m * REGENERA * delta)
+		vida_cambiada.emit(int(vida), m)
