@@ -107,8 +107,60 @@ H = np.where(isla & ~rio, np.minimum(H, np.maximum(valle, 2)), H)
 pozas = isla & (region == "pantano") & (nD > 0.74) & (H <= 2) & ~rio
 H[pozas] = 1
 
+# ------------------------------------------------------------------ Pantano Pulga: el mapa de referencia, tal cual
+# Se estampa el mismo mapa de la imagen aprobada (herramientas/mapa_pantano_pulga.py): mismas alturas, río, puentes,
+# caminos, torre, casas, carpas, árboles y adornos. Cada cubo de la referencia es un cubo grande del juego (3 bloques).
+PP = {}
+exec(compile(open(os.path.join(RAIZ, "herramientas", "mapa_pantano_pulga.py"), encoding="utf-8").read(), "pantano_pulga", "exec"), PP)
+RX, RZ = 116, 134                                   # esquina de la referencia en celdas del mundo
+# la imagen aprobada mira la referencia con x y z intercambiados (torre al centro, casas a la derecha, carpas a la
+# izquierda, montaña arriba): se estampa traspuesta para que en el juego se vea igual que en la imagen
+def W(x, z):
+    return RX + z, RZ + x
+
+
+REFM = np.zeros((N, N), bool)                       # celdas de tierra de la referencia
+REF_AGUA = np.zeros((N, N), bool)                   # su río (sin los puentes)
+for _x in range(PP["GX"]):
+    for _z in range(PP["GZ"]):
+        if not PP["isl"][_x, _z]:
+            continue
+        wx, wz = W(_x, _z)
+        REFM[wz, wx] = True
+        _p = PP["pathset"].get((_x, _z))
+        if _p == "bridge":
+            H[wz, wx] = 2
+        else:
+            H[wz, wx] = int(PP["hm"][_x, _z])
+            REF_AGUA[wz, wx] = (_x, _z) in PP["river"]
+isla |= REFM
+rio &= ~REFM
+pozas &= ~REFM
+# borde: el terreno vecino baja o sube de a poco hasta las alturas de la referencia
+_d, _idx = ndimage.distance_transform_edt(~REFM, return_indices=True)
+_t = np.clip(_d / 9.0, 0, 1)
+_borde = isla & ~REFM & (_d < 9)
+H[_borde] = np.clip(np.round(H[_idx[0], _idx[1]] * (1 - _t) + H * _t), 1, 16).astype(int)[_borde]
+# el río de la referencia sigue hacia el norte hasta juntarse con el río del mundo
+_ini = W(*PP["RP"][0])
+_cand = np.argwhere(rio & (zz < _ini[1]))
+_fin = tuple(_cand[np.argmin(np.hypot(_cand[:, 1] - _ini[0], _cand[:, 0] - _ini[1]))][::-1])
+_canal = np.zeros((N, N), bool)
+for _t in np.linspace(0, 1, 200):
+    _cx = _ini[0] + (_fin[0] - _ini[0]) * _t + 2.5 * math.sin(_t * math.pi * 2)
+    _cz = _ini[1] + (_fin[1] - _ini[1]) * _t
+    _canal |= np.hypot(xx - _cx, zz - _cz) <= 1.6
+_canal &= ~REFM
+_dc = ndimage.distance_transform_edt(~_canal)
+_v = isla & ~REFM & ~_canal & (_dc < 4)
+H[_v] = np.minimum(H[_v], (1 + np.ceil(_dc[_v])).astype(int))
+rio |= _canal
+isla |= _canal
+H[_canal] = 1
+REFZ = ndimage.binary_dilation(REFM, iterations=3)  # sin árboles ni casas del mundo pegados a la referencia
+
 # ------------------------------------------------------------------ hitos (centros en celdas finas)
-TORRE_P = (CENT["pantano"][0], CENT["pantano"][1] + 4)
+TORRE_P = W(PP["TOWER"][0] + 1, PP["TOWER"][1] + 1)               # la Torre del Puente de la referencia
 CAST = (CENT["fort"][0], CENT["fort"][1] - 2)
 PUEBLO = CENT["pueblo"]
 FARO = None
@@ -130,8 +182,6 @@ def meseta(c, r1, h1, r2=None, h2=None):
         H[m2] = np.minimum(np.maximum(H[m2], h2), h2)
 
 
-meseta(TORRE_P, 5.5, 5, 8.5, 4)
-meseta(TORRE_P, 5.5, 5, 11.5, 3) if False else None
 meseta(CAST, 13, 5, 16, 4)
 meseta(PUEBLO, 9, 3)
 meseta(TORRE_PU, 3.5, 3)
@@ -142,7 +192,9 @@ lava = isla & (region == "fort") & ~rio & ((np.abs(nC - 0.5) < 0.035) | (nD > 0.
 # ------------------------------------------------------------------ caminos (A*, escalones de 1 cubo)
 APAR_G = (CENT["bosque"][0], CENT["bosque"][1] - 4)
 APAR_P = (CAST[0], CAST[1] + 19)
-NODOS = {"bosque": APAR_G, "pueblo": PUEBLO, "pantano": (TORRE_P[0] - 6, TORRE_P[1] + 6), "puerto": (TORRE_PU[0], TORRE_PU[1] + 5),
+_cam_ref = [c for c, v in PP["pathset"].items() if v == "path"]
+_c = min(_cam_ref, key=lambda c: abs(c[0] - 31) + abs(c[1] - 40))   # camino que sube a la torre
+NODOS = {"bosque": APAR_G, "pueblo": PUEBLO, "pantano": W(*_c), "puerto": (TORRE_PU[0], TORRE_PU[1] + 5),
          "fort": APAR_P, "montana": CENT["montana"]}
 ARISTAS = [("bosque", "pueblo"), ("bosque", "pantano"), ("pueblo", "montana"), ("pueblo", "pantano"),
            ("pantano", "puerto"), ("puerto", "fort"), ("montana", "fort")]
@@ -177,8 +229,10 @@ def astar(a, b):
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n_ = (c[0] + dx, c[1] + dz)
             x, z = n_
-            if not (0 <= x < N and 0 <= z < N) or not isla[z, x] or lava[z, x]:
+            if not (0 <= x < N and 0 <= z < N) or not isla[z, x] or lava[z, x] or REF_AGUA[z, x]:
                 continue
+            if (REFM[z, x] or REFM[c[1], c[0]]) and abs(int(H[z, x]) - int(H[c[1], c[0]])) > 1:
+                continue                            # dentro de la referencia se camina por su propio terreno
             if prohibido[z, x] and np.hypot(x - CAST[0], z - CAST[1]) > 3 and not (abs(x - CAST[0]) <= 1 and z > CAST[1]):
                 continue
             costo = 1 + 2.5 * abs(int(H[z, x]) - int(H[c[1], c[0]])) + (3 if rio[z, x] else 0) + (2 if pozas[z, x] else 0)
@@ -196,17 +250,23 @@ def astar(a, b):
 for (u, v) in ARISTAS:
     ruta = astar(NODOS[u], NODOS[v])
     hs = [int(H[z, x]) if not rio[z, x] else 2 for (x, z) in ruta]
-    for i in range(1, len(hs)):                     # escalones de máximo 1 cubo
-        hs[i] = max(min(hs[i], hs[i - 1] + 1), hs[i - 1] - 1)
-    for i in range(len(hs) - 2, -1, -1):
-        hs[i] = max(min(hs[i], hs[i + 1] + 1), hs[i + 1] - 1)
+    fijo = [bool(REFM[z, x]) for (x, z) in ruta]    # la referencia no se toca
+    for _ in range(4):
+        for i in range(1, len(hs)):                 # escalones de máximo 1 cubo
+            if not fijo[i]:
+                hs[i] = max(min(hs[i], hs[i - 1] + 1), hs[i - 1] - 1)
+        for i in range(len(hs) - 2, -1, -1):
+            if not fijo[i]:
+                hs[i] = max(min(hs[i], hs[i + 1] + 1), hs[i + 1] - 1)
     for (x, z), h in zip(ruta, hs):
+        if REFM[z, x]:
+            continue
         if rio[z, x]:
             puente[z, x] = True
             continue
         for dx, dz in ((0, 0), (1, 0), (0, 1)):
             a, b = x + dx, z + dz
-            if 0 <= a < N and 0 <= b < N and isla[b, a] and not rio[b, a] and not lava[b, a] and (dx == 0 and dz == 0 or not camino[b, a]):
+            if 0 <= a < N and 0 <= b < N and isla[b, a] and not REFM[b, a] and not rio[b, a] and not lava[b, a] and (dx == 0 and dz == 0 or not camino[b, a]):
                 H[b, a] = max(h, 1)
                 camino[b, a] = True
                 pozas[b, a] = False
@@ -227,17 +287,19 @@ def var(c, k=0.035):
 
 
 # ------------------------------------------------------------------ armado de columnas (cubos grandes)
-col = {}                    # (cx, cy, cz) -> (color, clase)   en celdas
-deco = []                   # (bx, by, bz, color)  cubos de 1 bloque sin colisión (clase 3)
+col = {}                    # (cx, cy, cz) -> (color, clase, color_arriba o None)   en celdas
+deco = []                   # (bx, by, bz, color[, lado])  adornos sin colisión (clase 3), lado 1 si no se dice
 luces = []                  # (bx, by, bz, r, g, b, alcance)
 
 
-def poner(cx, cy, cz, c, cl=0):
-    col[(cx, cy, cz)] = (c, cl)
+def poner(cx, cy, cz, c, cl=0, top=None):
+    col[(cx, cy, cz)] = (c, cl, top)
 
 
 for z in range(N):
     for x in range(N):
+        if REFM[z, x]:
+            continue                # la referencia se estampa al final
         if not isla[z, x]:
             poner(x, 0, z, AGUA_C if (x * 3 + z * 7) % 11 == 0 else AGUA, 1)
             continue
@@ -269,14 +331,18 @@ for z in range(N):
             top = PASTO[k][(x * 7 + z * 3) % 5 == 0]
         lado = PIEDRA if k in ("montana", "fort") else TIERRA
         for y in range(h):
-            if y == h - 1:
-                poner(x, y, z, var(top), 2 if lava[z, x] else 0)
+            costado = PIEDRA if (h - y) > 3 else lado
+            if y == h - 1:          # como en la referencia: pasto (o camino, arena...) arriba y tierra o piedra a los lados
+                if lava[z, x]:
+                    poner(x, y, z, var(top), 2)
+                else:
+                    poner(x, y, z, var(costado), 0, var(top))
             else:
-                poner(x, y, z, var(PIEDRA if (h - y) > 3 else lado))
+                poner(x, y, z, var(costado))
         if lava[z, x] and rnd.random() < 0.08:
             luces.append((x * E + 1.5, h * E + 1, z * E + 1.5, 255, 150, 60, 3.0))
 
-ocupado_obj = np.zeros((N, N), bool)
+ocupado_obj = REFZ.copy()
 
 
 def suelo(x, z):
@@ -442,7 +508,7 @@ def carpa(cx, cz):
 
 
 # ------------------------------------------------------------------ colocar hitos
-torre(*TORRE_P)
+# (la torre del pantano viene en la referencia)
 torre(*TORRE_PU)
 castillo(*CAST)
 if FARO:
@@ -526,6 +592,28 @@ for (x, z) in celdas:
         elif r < 0.25:
             deco.append(b + ((64, 140, 64),))
 
+# ------------------------------------------------------------------ estampar el Pantano Pulga
+for k_ in [k_ for k_ in col if REFM[k_[2], k_[0]]]:
+    del col[k_]
+deco[:] = [d_ for d_ in deco if not REFM[int(d_[2]) // E, int(d_[0]) // E]]
+AGUA_REF = PP["WATER"]
+for (x, y, z), (lados, arriba) in PP["BLK"].items():
+    cl = 1 if (y == 0 and arriba == AGUA_REF) else 0
+    wx, wz = W(x, z)
+    poner(wx, y, wz, lados, cl, arriba if arriba != lados else None)
+for _x in range(PP["GX"]):                          # la referencia no dibujaba los cubos ocultos: se rellenan
+    for _z in range(PP["GZ"]):
+        if not PP["isl"][_x, _z] or (_x, _z) in PP["river"]:
+            continue
+        h = int(PP["hm"][_x, _z])
+        wx, wz = W(_x, _z)
+        for y in range(h):
+            if (wx, y, wz) not in col:
+                poner(wx, y, wz, PP["STONE"] if (h >= 8 or (h - y) > 3) else PP["DIRT"])
+for (dx_, dy_, dz_, tam, c_) in PP["DECOR"]:        # adornos: 9 unidades por cubo grande = 3 por bloque
+    deco.append((RX * E + dz_ / 3.0, dy_ / 3.0, RZ * E + dx_ / 3.0, c_, tam / 3.0))
+luces.append(((TORRE_P[0] + 2) * E + 0.5, 8 * E, TORRE_P[1] * E + 1.5, 255, 200, 120, 4.0))   # farol en la puerta de la torre
+
 # ------------------------------------------------------------------ apariciones y muñeco
 def centro(c):
     return {"x": c[0] * E + 1, "z": c[1] * E + 1, "y": suelo(*c) * E}
@@ -564,14 +652,20 @@ def zona_de_celda(x, z):
 
 def armar():
     salida = {k: {"cubos": [], "luces": []} for k in ZONAS}
-    for (x, y, z), (c, cl) in col.items():
+    for (x, y, z), (c, cl, top) in col.items():
         k = zona_de_celda(x, z)
         if k:
-            salida[k]["cubos"] += [x * E, y * E, z * E, E, int(c[0]), int(c[1]), int(c[2]), cl]
-    for (bx, by, bz, c) in deco:
+            cod = cl
+            if top is not None and tuple(top) != tuple(c):
+                cod += 4 * (int(top[0]) << 16 | int(top[1]) << 8 | int(top[2]))
+            salida[k]["cubos"] += [x * E, y * E, z * E, E, int(c[0]), int(c[1]), int(c[2]), cod]
+    for d_ in deco:
+        bx, by, bz, c = d_[:4]
+        lado = d_[4] if len(d_) > 4 else 1
         k = zona_de_celda(int(bx) // E, int(bz) // E)
         if k:
-            salida[k]["cubos"] += [int(bx), int(by), int(bz), 1, int(c[0]), int(c[1]), int(c[2]), 3]
+            n_ = (lambda v: int(v) if float(v).is_integer() else round(float(v), 3))
+            salida[k]["cubos"] += [n_(bx), n_(by), n_(bz), n_(lado), int(c[0]), int(c[1]), int(c[2]), 3]
     for l in luces:
         k = zona_de_celda(int(l[0]) // E, int(l[2]) // E)
         if k:
@@ -600,21 +694,16 @@ def armar():
 
 def validar():
     """Celdas pisables (no agua, lava, poza ni edificio/tronco); se pasa a una vecina si el desnivel es <= 1 cubo."""
-    alto = {}
     bloque = set()
-    for (x, y, z), (c, cl) in col.items():
-        if cl in (1, 2):
-            bloque.add((x, z))
     tope = {}
-    for (x, y, z) in col:
-        if y == 0 or (x, y - 1, z) in col:
-            pass
     for z in range(N):
         for x in range(N):
             y = 0
             while (x, y, z) in col:
                 y += 1
             tope[(x, z)] = y
+            if y > 0 and col[(x, y - 1, z)][1] in (1, 2):     # arriba hay agua o lava
+                bloque.add((x, z))
     def pisable(c):
         x, z = c
         return 0 <= x < N and 0 <= z < N and c not in bloque and (tope[c] == suelo(x, z) or camino[z, x] or puente[z, x]) and tope[c] > 0

@@ -60,9 +60,11 @@ def dibujar(cubos, U, rejilla, fondo=(52, 92, 160)):
         return (x // 3 + dx, y // 3 + dy, z // 3 + dz) in occ
     for (x, y, z, s, r, g, b, cl) in sorted(cubos, key=lambda q: (q[0] + q[2] + q[1] + 1.5 * q[3], q[1])):
         col = (r, g, b)
+        t = cl >> 2
+        arriba = col if t == 0 else ((t >> 16) & 255, (t >> 8) & 255, t & 255)
         if not tapado(x, y, z, s, 0, 1, 0):
             p0 = Q(x, y + s, z); p1 = Q(x + s, y + s, z); p2 = Q(x, y + s, z + s)
-            cara(p0, (p1[0] - p0[0], p1[1] - p0[1]), (p2[0] - p0[0], p2[1] - p0[1]), col, 1.0, (x, y, z, 0))
+            cara(p0, (p1[0] - p0[0], p1[1] - p0[1]), (p2[0] - p0[0], p2[1] - p0[1]), arriba, 1.0, (x, y, z, 0))
         if not tapado(x, y, z, s, 1, 0, 0):
             p0 = Q(x + s, y + s, z); p1 = Q(x + s, y + s, z + s)
             cara(p0, (p1[0] - p0[0], p1[1] - p0[1]), (0, s * U), col, 0.64, (x, y, z, 1))
