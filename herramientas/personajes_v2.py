@@ -150,8 +150,8 @@ def personaje(lado, p, paso=0):
     cabeza(m, lado, p, W)
     # ---- cola
     cola(m, lado, p, W)
-    # ---- arma
-    arma(m, p, W, paso)
+    # ---- arma (la mano que la empuña se adelanta para tomarla sin cruzar brazo ni hombro)
+    arma(m, p, W, paso, pata)
     pelaje_cuerpo(m, p)
     return m
 
@@ -314,19 +314,37 @@ def cola(m, lado, p, W):
         m.box(cx, 12, -1, 3, 2, 2, PEL)
 
 
-def arma(m, p, W, paso):
-    b = m.box
+def arma(m, p, W, paso, pata):
+    """El arma va en el puño y se balancea con él (brazo der. dz=+paso, izq. dz=-paso).
+    Las armas largas se toman por delante del brazo: el mango queda en z 11-12 (+dz), delante de
+    hombreras y mangas (z <= 9 aun con el brazo atrás), y el puño se adelanta (z 8-13) para envolverlo."""
     a = p["arma"]
     xr = W + 2              # mano derecha
     xl = -4                 # mano izquierda
+    dr, dl = paso, -paso    # balanceo de cada brazo
+
+    def br(x, y, z, *r):    # caja en la mano derecha: z del mango original 8 -> 11 (+ balanceo)
+        m.box(x, y, z + 3 + dr, *r)
+
+    def bl(x, y, z, *r):
+        m.box(x, y, z + 3 + dl, *r)
+
+    def puno(x, d):         # puño adelantado que envuelve el mango
+        m.box(x, 7, 8 + d, 5, 3, 6, pata)
+
+    b = m.box
     if a == "mandoble":
-        b(xr, 7, 7, 2, 4, 2, LEATHER); b(xr - 1, 11, 6, 4, 1, 4, GOLD); b(xr, 12, 7, 2, 24, 1, BLADE); b(xr, 12, 8, 2, 24, 1, BLADE_E); b(xr, 5, 7, 2, 2, 2, GOLD)
+        br(xr, 5, 8, 2, 2, 2, GOLD); br(xr, 7, 8, 2, 4, 2, LEATHER); br(xr - 1, 11, 7, 4, 1, 4, GOLD)
+        br(xr, 12, 8, 2, 24, 1, BLADE); br(xr, 12, 9, 2, 24, 1, BLADE_E)
+        puno(W, dr)
     elif a == "baston":
-        b(xr, 2, 8, 2, 30, 2, WOOD); b(xr - 1, 31, 7, 4, 1, 4, GOLD); b(xr - 1, 32, 7, 4, 4, 4, p.get("orbe", (255, 200, 80)))
+        br(xr, 2, 8, 2, 30, 2, WOOD); br(xr - 1, 31, 7, 4, 1, 4, GOLD); br(xr - 1, 32, 7, 4, 4, 4, p.get("orbe", (255, 200, 80)))
+        puno(W, dr)
     elif a == "totem":
-        b(xr, 2, 8, 2, 28, 2, WOOD); b(xr - 1, 28, 7, 4, 5, 4, (150, 100, 60)); b(xr, 33, 8, 2, 2, 2, p.get("orbe", (120, 240, 140)))
+        br(xr, 2, 8, 2, 28, 2, WOOD); br(xr - 1, 28, 7, 4, 5, 4, (150, 100, 60)); br(xr, 33, 8, 2, 2, 2, p.get("orbe", (120, 240, 140)))
         for (dx, dy) in [(-2, 30), (4, 31)]:
-            b(xr + dx, dy, 8, 1, 3, 1, (220, 70, 60))       # plumas
+            br(xr + dx, dy, 8, 1, 3, 1, (220, 70, 60))      # plumas
+        puno(W, dr)
     elif a == "arco":
         for i in range(-10, 11):
             dz = 3 - abs(i) // 3
@@ -334,30 +352,37 @@ def arma(m, p, W, paso):
         b(xl, 4, 10, 1, 21, 1, (240, 240, 230))              # cuerda
         b(W - 1, 14, -1, 3, 10, 3, LEATHER); b(W - 1, 24, 0, 3, 2, 1, (220, 80, 60))   # carcaj
     elif a == "dagas":
-        for x in (xl, xr):
+        for x in (xl, xr):                                  # sin cambios: no cruzaban el cuerpo
             b(x, 9, 8, 2, 1, 2, GOLD); b(x, 6, 9, 2, 3, 1, LEATHER); b(x, 10, 9, 2, 6, 1, BLADE)
     elif a == "punos":
         for x in (xl - 1, xr - 1):
-            b(x, 7, 2, 6, 4, 7, (236, 230, 214))             # puños vendados grandes
+            b(x, 7, 2, 6, 4, 7, (236, 230, 214))         # puños vendados grandes
     elif a == "garrote":
-        b(xr, 7, 8, 2, 6, 2, WOOD); b(xr - 1, 13, 7, 4, 10, 4, (150, 100, 56)); b(xr - 1, 20, 7, 4, 1, 4, (200, 200, 210))
+        br(xr, 7, 8, 2, 6, 2, WOOD); br(xr - 1, 13, 7, 4, 10, 4, (150, 100, 56)); br(xr - 1, 20, 7, 4, 1, 4, (200, 200, 210))
+        puno(W, dr)
     elif a == "maza_escudo":
-        b(xr, 7, 8, 2, 10, 2, WOOD); b(xr - 1, 17, 7, 4, 4, 4, (170, 176, 190))
-        b(xl - 2, 3, 2, 1, 22, 10, p["ropa"]); b(xl - 3, 8, 5, 1, 10, 4, p["ribete"]); b(xl - 4, 12, 6, 1, 2, 2, GOLD)
+        br(xr, 7, 8, 2, 10, 2, WOOD); br(xr - 1, 16, 7, 4, 4, 4, (170, 176, 190))
+        puno(W, dr)
+        # escudo en el brazo izquierdo, por fuera de la hombrera (x -6)
+        b(xl - 3, 3, 2 + dl, 1, 22, 10, p["ropa"]); b(xl - 4, 8, 5 + dl, 1, 10, 4, p["ribete"]); b(xl - 5, 12, 6 + dl, 1, 2, 2, GOLD)
     elif a == "hueso":
-        b(xr, 9, 7, 2, 12, 2, (240, 236, 220)); b(xr - 1, 20, 6, 4, 2, 4, (240, 236, 220)); b(xr - 1, 7, 6, 4, 2, 4, (240, 236, 220))
+        br(xr, 9, 8, 2, 12, 2, (240, 236, 220)); br(xr - 1, 20, 7, 4, 2, 4, (240, 236, 220)); br(xr - 1, 5, 7, 4, 2, 4, (240, 236, 220))
+        puno(W, dr)
         for y in (15, 18, 21):
             b(1, y, 9, 3, 1, 1, (240, 236, 220))             # huesos en la bandolera
     elif a == "ballesta":
         b(xr - 2, 12, 6, 6, 2, 8, WOOD); b(xr - 4, 13, 12, 10, 1, 1, (90, 90, 96)); b(xr, 12, 13, 2, 1, 2, BLADE)
     elif a == "hachas":
-        for x in (xl, xr):
-            b(x, 7, 8, 2, 12, 2, WOOD); b(x, 15, 10, 2, 5, 3, (190, 196, 210)); b(x, 15, 13, 2, 5, 1, BLADE_E)
+        br(xr, 7, 8, 2, 12, 2, WOOD); br(xr, 15, 10, 2, 5, 3, (190, 196, 210)); br(xr, 15, 13, 2, 5, 1, BLADE_E)
+        bl(xl, 7, 8, 2, 12, 2, WOOD); bl(xl, 15, 10, 2, 5, 3, (190, 196, 210)); bl(xl, 15, 13, 2, 5, 1, BLADE_E)
+        puno(W, dr); puno(-5, dl)
     elif a == "lanza_escudo":
-        b(xr, 2, 8, 2, 32, 2, WOOD); b(xr - 1, 34, 7, 4, 1, 4, GOLD); b(xr, 35, 8, 2, 5, 2, BLADE)
-        b(xl - 2, 7, 3, 1, 14, 9, p["ropa"]); b(xl - 3, 10, 5, 1, 8, 5, p["ribete"]); b(xl - 4, 13, 7, 1, 2, 1, GOLD)
+        br(xr, 2, 8, 2, 32, 2, WOOD); br(xr - 1, 34, 7, 4, 1, 4, GOLD); br(xr, 35, 8, 2, 5, 2, BLADE)
+        puno(W, dr)
+        b(xl - 3, 7, 3 + dl, 1, 14, 9, p["ropa"]); b(xl - 4, 10, 5 + dl, 1, 8, 5, p["ribete"]); b(xl - 5, 13, 7 + dl, 1, 2, 1, GOLD)
     elif a == "piolet":
-        b(xr, 7, 8, 2, 16, 2, WOOD); b(xr, 22, 6, 2, 2, 7, (190, 196, 210)); b(xr, 21, 12, 2, 1, 1, BLADE_E)
+        br(xr, 7, 8, 2, 16, 2, WOOD); br(xr, 22, 7, 2, 2, 6, (190, 196, 210)); br(xr, 21, 12, 2, 1, 1, BLADE_E)
+        puno(W, dr)
 
 
 # ----------------------------------------------------------------------------- render y hojas
