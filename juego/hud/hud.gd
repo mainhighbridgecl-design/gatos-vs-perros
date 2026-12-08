@@ -7,6 +7,10 @@ signal ataque
 signal girar_camara(pasos: int)     # +1 / -1: botones de flecha (solo celular)
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
+const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
+const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
+const TEX_SLOT_VACIO := preload("res://arte/hud/slot_habilidad_vacio.png")
+const TEX_PASIVA_VACIA := preload("res://arte/hud/slot_pasiva_vacio.png")
 ## Los botones de girar la cámara son solo para pantallas táctiles (en PC se usa Q / E).
 static var forzar_botones_celular := false
 
@@ -32,6 +36,7 @@ func _ready() -> void:
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
 	if forzar_botones_celular or DisplayServer.is_touchscreen_available():
 		_armar_botones_girar()
+	_armar_progreso()
 
 
 ## Dos botones redondos bajo el minimapa: girar a la izquierda y a la derecha.
@@ -50,6 +55,119 @@ func _armar_botones_girar() -> void:
 		var pasos := 1 if i == 0 else -1
 		b.presionado.connect(func() -> void: girar_camara.emit(pasos))
 		$Raiz.add_child(b)
+
+
+# ------------------------------------------------------------------ progreso: botón, panel y slots
+
+var progreso: Progresion = null
+var _retrato_tex: Texture2D = null
+var _raza_clase := ""
+var boton_progreso: Control
+var panel_progreso: Control = null
+const CAPA_PANEL := 20
+var slots_activas: Array = []        # Slot1..Slot4 (alrededor del ataque)
+var slots_pasivas: Array = []        # 2 hexágonos
+
+
+func _armar_progreso() -> void:
+	# insignia con el nivel sobre la esquina del retrato; el retrato también abre el panel
+	boton_progreso = Control.new()
+	boton_progreso.set_script(BotonProgreso)
+	boton_progreso.name = "BotonProgreso"
+	boton_progreso.position = Vector2(-8, 84)
+	boton_progreso.size = Vector2(76, 76)
+	boton_progreso.presionado.connect(abrir_progreso)
+	$Raiz/PanelJugador.add_child(boton_progreso)
+	var ret: TextureRect = $Raiz/PanelJugador/Retrato
+	ret.mouse_filter = Control.MOUSE_FILTER_STOP
+	ret.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+			abrir_progreso())
+	slots_activas = [$Raiz/Slot1, $Raiz/Slot2, $Raiz/Slot3, $Raiz/Slot4]
+	# 2 slots hexagonales de pasivas, a la izquierda de los de habilidades
+	for i in 2:
+		var h := TextureRect.new()
+		h.name = "Pasiva%d" % (i + 1)
+		h.texture = TEX_PASIVA_VACIA
+		h.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		h.anchor_left = 1.0
+		h.anchor_top = 1.0
+		h.anchor_right = 1.0
+		h.anchor_bottom = 1.0
+		h.offset_left = [-580.0, -560.0][i]
+		h.offset_top = [-160.0, -268.0][i]
+		h.offset_right = h.offset_left + 96.0
+		h.offset_bottom = h.offset_top + 101.0
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		$Raiz.add_child(h)
+		slots_pasivas.append(h)
+
+
+## La UI de progreso usa este objeto (Red.progreso). retrato y raza_clase son para la pestaña de habilidades.
+func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String) -> void:
+	progreso = p
+	_retrato_tex = retrato
+	_raza_clase = raza_clase
+	p.cambio.connect(_al_cambiar_progreso)
+	_al_cambiar_progreso()
+
+
+func _al_cambiar_progreso() -> void:
+	if progreso == null:
+		return
+	boton_progreso.nivel = progreso.nivel
+	boton_progreso.aviso = progreso.puntos_stat > 0 or progreso.puntos_habilidad > 0
+	# lo equipado en los slots (todavía no se lanzan: el lanzamiento y los efectos vienen después)
+	for i in slots_activas.size():
+		var id: String = progreso.activas[i]
+		var tex: Texture2D = TEX_SLOT_VACIO
+		if id != "":
+			tex = PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "activa")
+		slots_activas[i].textura_normal = tex
+		slots_activas[i].texture = tex
+	for i in slots_pasivas.size():
+		var id: String = progreso.pasivas[i]
+		slots_pasivas[i].texture = TEX_PASIVA_VACIA if id == "" else \
+				PanelProgreso.icono(str(progreso.habilidad(id).get("icono", "")), "pasiva")
+
+
+## Abre el panel (0 = stats, 1 = habilidades). Mientras está abierto, los controles del HUD no leen toques.
+func abrir_progreso(pestana: int = -1) -> void:
+	if progreso == null:
+		return
+	if is_instance_valid(panel_progreso):
+		if pestana >= 0:
+			panel_progreso.abrir(pestana)
+		return
+	panel_progreso = Control.new()
+	panel_progreso.set_script(PanelProgreso)
+	panel_progreso.name = "PanelProgreso"
+	panel_progreso.progreso = progreso
+	panel_progreso.retrato = _retrato_tex
+	panel_progreso.raza_clase = _raza_clase
+	if pestana < 0:
+		pestana = 1 if progreso.puntos_stat == 0 and progreso.puntos_habilidad > 0 else 0
+	panel_progreso.abrir(pestana)
+	panel_progreso.cerrado.connect(_controles_activos.bind(true))
+	_controles_activos(false)
+	movimiento.emit(Vector2.ZERO)
+	# capa propia, por encima del HUD y de los avisos de región
+	var capa := CanvasLayer.new()
+	capa.name = "CapaProgreso"
+	capa.layer = CAPA_PANEL
+	add_child(capa)
+	capa.add_child(panel_progreso)
+	panel_progreso.cerrado.connect(capa.queue_free)
+
+
+func _controles_activos(si: bool) -> void:
+	for n in $Raiz.get_children():
+		if n == panel_progreso:
+			continue
+		n.set_process_input(si)
+	joystick.set_process_input(si)
+	if not si and joystick.has_method("_soltar"):
+		joystick._soltar()
 
 
 ## Nombre y "Raza · Clase" en el panel. Si no caben juntos en la fila, achica la letra y, si aún no cabe,
