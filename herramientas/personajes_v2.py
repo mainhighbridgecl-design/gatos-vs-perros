@@ -33,33 +33,33 @@ def cla(c, f=1.25):
 # orejas: mechon|grandes|normal|caidas|largas|erguidas|chicas
 # equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|arco|dagas|punos|garrote|maza_escudo|totem|hueso|ballesta|hachas|lanza_escudo|piolet
 RAZAS = [
-    ("gato", "maine_coon", dict(pelo=(204, 120, 52), pelo2=(150, 78, 34), claro=(244, 222, 186), ojo=(255, 206, 60), patron="rayas", orejas="mechon",
+    ("gato", "maine_coon", dict(cola="esponjosa", cuerpo="rayas", pelo=(204, 120, 52), pelo2=(150, 78, 34), claro=(244, 222, 186), ojo=(255, 206, 60), patron="rayas", orejas="mechon",
                                 equipo="armadura", ropa=(70, 76, 96), ribete=GOLD, capa=(178, 38, 46), arma="mandoble", melena=True)),
-    ("gato", "esfinge", dict(pelo=(226, 178, 166), pelo2=(198, 146, 140), claro=(240, 200, 190), ojo=(110, 210, 220), patron="liso", orejas="grandes",
+    ("gato", "esfinge", dict(cola="fina", arrugas=True, pelo=(226, 178, 166), pelo2=(198, 146, 140), claro=(240, 200, 190), ojo=(110, 210, 220), patron="liso", orejas="grandes",
                              equipo="tunica", ropa=(104, 58, 160), ribete=GOLD, capa=None, arma="baston", orbe=(255, 120, 40), capucha=False)),
-    ("gato", "mau_egipcio", dict(pelo=(200, 198, 186), pelo2=(84, 80, 76), claro=(232, 228, 214), ojo=(140, 210, 80), patron="manchas", orejas="normal",
+    ("gato", "mau_egipcio", dict(cola="anillada", cuerpo="manchas", pelo=(200, 198, 186), pelo2=(84, 80, 76), claro=(232, 228, 214), ojo=(140, 210, 80), patron="manchas", orejas="normal",
                                  equipo="ligera", ropa=(70, 118, 62), ribete=(180, 150, 90), capa=(52, 92, 48), arma="arco")),
-    ("gato", "angora", dict(pelo=(246, 246, 240), pelo2=(222, 222, 216), claro=(255, 255, 252), ojo=(90, 160, 240), patron="liso", orejas="normal",
+    ("gato", "angora", dict(cola="esponjosa", ojo2=(240, 180, 60), pelo=(246, 246, 240), pelo2=(222, 222, 216), claro=(255, 255, 252), ojo=(90, 160, 240), patron="liso", orejas="normal",
                             equipo="tunica", ropa=(240, 236, 224), ribete=GOLD, capa=(80, 130, 220), arma="baston", orbe=(255, 236, 120), melena=True)),
-    ("gato", "gato_negro", dict(pelo=(44, 40, 50), pelo2=(30, 28, 34), claro=(70, 64, 78), ojo=(250, 214, 60), patron="liso", orejas="normal",
+    ("gato", "gato_negro", dict(cola="fina_larga", capucha=True, pelo=(44, 40, 50), pelo2=(30, 28, 34), claro=(70, 64, 78), ojo=(250, 214, 60), patron="liso", orejas="normal",
                                 equipo="ligera", ropa=(62, 54, 80), ribete=(150, 150, 170), capa=(170, 34, 44), arma="dagas", bufanda=(170, 34, 44))),
-    ("gato", "siames", dict(pelo=(238, 224, 198), pelo2=(92, 62, 48), claro=(246, 236, 216), ojo=(90, 150, 240), patron="puntos", orejas="grandes",
+    ("gato", "siames", dict(cola="normal", pelo=(238, 224, 198), pelo2=(92, 62, 48), claro=(246, 236, 216), ojo=(90, 150, 240), patron="puntos", orejas="grandes",
                             equipo="gi", ropa=(230, 132, 40), ribete=(110, 66, 36), capa=None, arma="punos")),
-    ("gato", "gato_rubio", dict(pelo=(238, 176, 80), pelo2=(204, 130, 52), claro=(250, 226, 180), ojo=(130, 200, 90), patron="rayas", orejas="normal",
+    ("gato", "gato_rubio", dict(cola="normal", cuerpo="rayas", pecho_blanco=True, pelo=(238, 176, 80), pelo2=(204, 130, 52), claro=(250, 226, 180), ojo=(130, 200, 90), patron="rayas", orejas="normal",
                                 equipo="ligera", ropa=(62, 92, 150), ribete=(200, 200, 210), capa=None, arma="garrote", bufanda=(206, 50, 50))),
-    ("perro", "mastin_tibetano", dict(pelo=(62, 42, 34), pelo2=(186, 116, 56), claro=(196, 130, 70), ojo=(200, 140, 60), patron="mascara", orejas="chicas",
+    ("perro", "mastin_tibetano", dict(cola="rizada", melena_grande=True, puntos_cejas=(186, 116, 56), pelo=(62, 42, 34), pelo2=(186, 116, 56), claro=(196, 130, 70), ojo=(200, 140, 60), patron="mascara", orejas="chicas",
                                       equipo="armadura", ropa=(110, 116, 128), ribete=(200, 160, 80), capa=(120, 40, 40), arma="maza_escudo", melena=True, ancho=2)),
-    ("perro", "golden_retriever", dict(pelo=(222, 168, 88), pelo2=(196, 140, 66), claro=(240, 206, 148), ojo=(120, 80, 40), patron="liso", orejas="caidas",
+    ("perro", "golden_retriever", dict(cola="plumosa", flecos=True, pelo=(222, 168, 88), pelo2=(196, 140, 66), claro=(240, 206, 148), ojo=(120, 80, 40), patron="liso", orejas="caidas",
                                        equipo="tunica", ropa=(92, 128, 70), ribete=(170, 120, 70), capa=None, arma="totem", orbe=(120, 240, 140))),
-    ("perro", "labrador", dict(pelo=(122, 76, 46), pelo2=(98, 60, 36), claro=(150, 100, 64), ojo=(170, 120, 60), patron="liso", orejas="caidas",
+    ("perro", "labrador", dict(cola="nutria", pelo=(122, 76, 46), pelo2=(98, 60, 36), claro=(150, 100, 64), ojo=(170, 120, 60), patron="liso", orejas="caidas",
                                equipo="ligera", ropa=(150, 110, 70), ribete=(230, 226, 210), capa=None, arma="hueso")),
-    ("perro", "beagle", dict(pelo=(178, 104, 50), pelo2=(44, 36, 34), claro=(248, 244, 236), ojo=(120, 70, 36), patron="tricolor", orejas="largas",
+    ("perro", "beagle", dict(cola="bandera", pelo=(178, 104, 50), pelo2=(44, 36, 34), claro=(248, 244, 236), ojo=(120, 70, 36), patron="tricolor", orejas="largas",
                              equipo="ligera", ropa=(74, 110, 60), ribete=(170, 130, 80), capa=(60, 90, 48), arma="ballesta")),
-    ("perro", "rottweiler", dict(pelo=(36, 32, 34), pelo2=(168, 96, 44), claro=(168, 96, 44), ojo=(150, 90, 40), patron="mascara", orejas="chicas",
+    ("perro", "rottweiler", dict(cola="corta", puntos_cejas=(168, 96, 44), pelo=(36, 32, 34), pelo2=(168, 96, 44), claro=(168, 96, 44), ojo=(150, 90, 40), patron="mascara", orejas="chicas",
                                  equipo="armadura", ropa=(120, 36, 36), ribete=(60, 56, 60), capa=None, arma="hachas", ancho=1, pinchos=True)),
-    ("perro", "pastor_aleman", dict(pelo=(188, 128, 66), pelo2=(46, 38, 34), claro=(214, 166, 104), ojo=(140, 90, 40), patron="silla", orejas="erguidas",
+    ("perro", "pastor_aleman", dict(cola="plumosa", hocico_oscuro=True, pelo=(188, 128, 66), pelo2=(46, 38, 34), claro=(214, 166, 104), ojo=(140, 90, 40), patron="silla", orejas="erguidas",
                                     equipo="armadura", ropa=(70, 100, 160), ribete=(220, 220, 230), capa=(44, 66, 120), arma="lanza_escudo")),
-    ("perro", "husky_siberiano", dict(pelo=(122, 128, 140), pelo2=(70, 74, 84), claro=(244, 246, 250), ojo=(110, 190, 250), patron="mascara", orejas="erguidas",
+    ("perro", "husky_siberiano", dict(cola="rizada", mascara_husky=True, ojo2=(150, 90, 40), pelo=(122, 128, 140), pelo2=(70, 74, 84), claro=(244, 246, 250), ojo=(110, 190, 250), patron="mascara", orejas="erguidas",
                                       equipo="ligera", ropa=(130, 86, 54), ribete=(244, 246, 250), capa=None, arma="piolet", mochila=True)),
 ]
 
@@ -108,6 +108,8 @@ def personaje(lado, p, paso=0):
         b(0, 14, 2, W, 9, 7, PEL); b(0, 14, 9, W, 9, 1, CLA)
         b(1, 14, 2, W - 2, 9, 7, ROPA); b(1, 14, 9, W - 2, 9, 1, ROPA)
         b(W // 2 - 2, 15, 10, 5, 7, 1, CLA)                   # pecho que asoma por el chaleco abierto
+        if p.get("pecho_blanco") or p["patron"] == "tricolor":
+            b(W // 2 - 2, 15, 10, 5, 7, 1, (250, 248, 240))
         for y in (16, 19): b(W // 2 - 3, y, 10, 1, 1, 1, RIB); b(W // 2 + 3, y, 10, 1, 1, 1, RIB)
         b(0, 20, 9, 2, 1, 2, RIB); b(W - 2, 20, 9, 2, 1, 2, RIB)   # correa en diagonal
     # ---- capa
@@ -150,7 +152,24 @@ def personaje(lado, p, paso=0):
     cola(m, lado, p, W)
     # ---- arma
     arma(m, p, W, paso)
+    pelaje_cuerpo(m, p)
     return m
+
+
+def pelaje_cuerpo(m, p):
+    """Rayas o manchas en el pelo visible del cuerpo (brazos, muslos, cola)."""
+    PEL, PEL2 = p["pelo"], p["pelo2"]
+    tipo = p.get("cuerpo")
+    if not tipo:
+        return
+    for k, c in list(m.v.items()):
+        x, y, z = k
+        if c != PEL or y >= 25:
+            continue
+        if tipo == "rayas" and y % 3 == 0:
+            m.v[k] = PEL2
+        elif tipo == "manchas" and (x * 7 + y * 13 + z * 5) % 9 == 0:
+            m.v[k] = PEL2
 
 
 def cabeza(m, lado, p, W):
@@ -190,11 +209,48 @@ def cabeza(m, lado, p, W):
         for ex in (2, 10):
             b(x0 + ex, 31, 11, 3, 2, 1, WHITE); b(x0 + ex + 1, 31, 11, 2, 2, 1, OJO); put(x0 + ex + 1, 31, 11, BLACK)
     b(x0 + 1, 32, 11, 4, 1, 1, osc(PEL, 0.6)); b(x0 + 10, 32, 11, 4, 1, 1, osc(PEL, 0.6))   # cejas
+    if p.get("ojo2"):                                      # heterocromía: ojo derecho de otro color
+        if lado == "gato":
+            b(x0 + 10, 30, 11, 3, 2, 1, p["ojo2"]); b(x0 + 11, 30, 11, 1, 2, 1, BLACK)
+        else:
+            b(x0 + 11, 31, 11, 2, 2, 1, p["ojo2"]); put(x0 + 11, 31, 11, BLACK)
+    if p.get("arrugas"):                                   # esfinge: arrugas en la frente y mejillas
+        for y in (33, 34):
+            m.paint(x0 + 3, y, 10, 9, 1, 1, osc(PEL, 0.8))
+        m.paint(x0 + 5, 35, 10, 5, 1, 1, osc(PEL, 0.8))
+        b(x0 + 2, 27, 11, 1, 2, 1, osc(PEL, 0.85)); b(x0 + 12, 27, 11, 1, 2, 1, osc(PEL, 0.85))
+    if p.get("puntos_cejas"):                              # rottweiler / mastín: puntos fuego sobre los ojos
+        b(x0 + 2, 33, 11, 2, 1, 1, p["puntos_cejas"]); b(x0 + 11, 33, 11, 2, 1, 1, p["puntos_cejas"])
+        b(x0 + 3, 25, 11, 1, 3, 3, p["puntos_cejas"]); b(x0 + 11, 25, 11, 1, 3, 3, p["puntos_cejas"])
+    if p.get("mascara_husky"):                             # cara blanca, gorro oscuro y raya central
+        m.paint(x0, 25, 10, 15, 8, 1, CLA)
+        m.paint(x0, 33, 1, 15, 3, 10, PEL2)
+        b(x0 + 7, 32, 11, 1, 4, 1, PEL2)
+        b(x0 + 1, 32, 11, 4, 1, 1, CLA); b(x0 + 10, 32, 11, 4, 1, 1, CLA)
+    if p.get("hocico_oscuro"):                             # pastor alemán: hocico y máscara negra
+        m.paint(x0 + 4, 25, 11, 7, 5, 3, PEL2)
+        b(x0 + 6, 29, 13, 3, 2, 1, BLACK)
+    if p.get("melena_grande"):                             # mastín: melena de león que enmarca la cara
+        MN = cla(PEL, 1.45)
+        b(x0 - 2, 23, 2, 2, 12, 8, MN); b(x0 + 15, 23, 2, 2, 12, 8, MN)
+        b(x0 - 1, 35, 2, 17, 2, 8, MN)
+        b(x0 - 1, 22, 2, 17, 2, 9, MN)
+        for i, y in enumerate(range(23, 36, 2)):
+            put(x0 - 3, y, 5 + i % 3, MN); put(x0 + 17, y, 5 + i % 3, MN)
+        for x in range(x0, x0 + 15, 2):
+            put(x, 37, 4 + (x % 3), MN)
+    if p.get("flecos"):                                    # golden: flecos de pelo en orejas
+        for ex in (-3, 17):
+            b(x0 + ex, 24, 4, 1, 3, 4, p["claro"])
     o = p["orejas"]
     OI = PINK if lado == "gato" else osc(PEL, 0.8)
     EP = PEL2 if p["patron"] in ("puntos", "silla") else PEL
-    if o in ("mechon", "normal", "grandes"):
-        alto = {"mechon": 6, "normal": 4, "grandes": 7}[o]
+    if o == "grandes":
+        for ex in (-1, 9):
+            b(x0 + ex, 36, 2, 7, 2, 5, EP); b(x0 + ex + 1, 38, 3, 5, 3, 4, EP); b(x0 + ex + 2, 41, 3, 3, 2, 3, EP); b(x0 + ex + 3, 43, 4, 1, 2, 1, EP)
+            b(x0 + ex + 2, 36, 7, 3, 5, 1, OI)
+    elif o in ("mechon", "normal"):
+        alto = {"mechon": 6, "normal": 4}[o]
         for ex in (0, 10):
             b(x0 + ex, 36, 3, 5, 2, 4, EP); b(x0 + ex + 1, 38, 3, 3, max(1, alto - 4), 3, EP); b(x0 + ex + 2, 38 + max(1, alto - 4), 4, 1, 2, 1, EP)
             b(x0 + ex + 1, 36, 7, 3, 2, 1, OI)
@@ -209,24 +265,49 @@ def cabeza(m, lado, p, W):
     elif o in ("caidas", "largas"):
         largo = 9 if o == "caidas" else 12
         for ex in (-2, 15):
-            b(x0 + ex, 35 - largo, 3, 2, largo, 6, osc(PEL2 if p["patron"] == "tricolor" else PEL, 0.85))
+            b(x0 + ex, 35 - largo, 3, 2, largo, 6, osc(PEL, 0.85))
     # capucha opcional
     if p.get("capucha"):
         b(x0 - 1, 33, 0, 17, 4, 11, p["ropa"])
 
 
 def cola(m, lado, p, W):
-    PEL, PEL2 = p["pelo"], p["pelo2"]
+    PEL, PEL2, CLA = p["pelo"], p["pelo2"], p["claro"]
     cx = W // 2 - 1
-    if lado == "gato":
+    t = p.get("cola", "normal")
+    raya = p["patron"] in ("rayas",) or p.get("cuerpo") == "rayas"
+    if t in ("normal", "esponjosa", "fina", "fina_larga", "anillada"):
         seg = [(9, -1), (10, -2), (11, -3), (12, -4), (13, -5), (15, -6), (17, -6), (19, -6), (21, -5)]
+        if t == "fina_larga":
+            seg += [(23, -4), (24, -3)]
+        ancho = {"esponjosa": 5, "fina": 1, "fina_larga": 2}.get(t, 3)
         for i, (ty, tz) in enumerate(seg):
-            col = PEL2 if (p["patron"] in ("rayas", "puntos") and i % 2 == 0) or (p["patron"] == "puntos") else PEL
-            m.box(cx, ty, tz, 3, 2, 2, col)
-    else:
-        seg = [(12, -1), (13, -2), (15, -3), (17, -3), (19, -2)]
-        for i, (ty, tz) in enumerate(seg):
-            m.box(cx, ty, tz, 3, 2, 3, PEL if i < 4 else p["claro"])
+            col = PEL
+            if p["patron"] == "puntos":
+                col = PEL2
+            elif raya and i % 2 == 0:
+                col = PEL2
+            elif t == "anillada":
+                col = PEL2 if i % 2 == 0 or i == len(seg) - 1 else PEL
+            if t == "esponjosa" and p["patron"] == "liso" and i == len(seg) - 1:
+                col = CLA
+            g = ancho if t != "esponjosa" else (3 if i < 2 else 5)
+            m.box(cx + 1 - g // 2, ty, tz - (1 if g >= 5 else 0), g, 2, 2 + (1 if g >= 5 else 0), col)
+    elif t == "rizada":                                    # husky / mastín: cola enrollada sobre la espalda
+        for (ty, tz) in [(12, -1), (13, -2), (15, -3), (17, -3), (19, -2), (20, 0), (20, 2), (19, 3)]:
+            m.box(cx, ty, tz, 4, 2, 2, PEL)
+        m.box(cx, 18, 3, 4, 2, 2, CLA)
+    elif t == "plumosa":                                   # golden / pastor: cola tupida colgando
+        for i, (ty, tz) in enumerate([(13, -1), (12, -2), (11, -3), (9, -4), (7, -4)]):
+            m.box(cx - 1, ty, tz, 5, 2, 2, PEL if i < 2 else (CLA if p.get("flecos") else PEL2))
+    elif t == "nutria":                                    # labrador: cola gruesa que se afina
+        for i, (ty, tz, g) in enumerate([(12, -1, 4), (12, -2, 4), (13, -3, 3), (14, -4, 3), (15, -5, 2), (16, -6, 1)]):
+            m.box(cx + 2 - (g + 1) // 2, ty, tz, g, 2, 2, PEL)
+    elif t == "bandera":                                   # beagle: cola en alto con punta blanca
+        for i, (ty, tz) in enumerate([(12, -1), (13, -2), (15, -2), (17, -2), (19, -2), (21, -2)]):
+            m.box(cx, ty, tz, 3, 2, 2, CLA if i >= 4 else PEL)
+    elif t == "corta":                                     # rottweiler: cola corta
+        m.box(cx, 12, -1, 3, 2, 2, PEL)
 
 
 def arma(m, p, W, paso):
