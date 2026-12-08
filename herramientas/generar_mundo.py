@@ -346,6 +346,9 @@ inicio = aparicion["gatos"]
 # muñeco de entrenamiento junto a la aparición de los gatos
 pm = cerca_libre((inicio["x"] + 4, inicio["z"] + 1), 0, 8)
 poner("muneco_entrenamiento", pm)
+for dx in range(-5, 6):                 # claro alrededor del muñeco: que ninguna copa lo tape
+    for dz in range(-5, 6):
+        ocupado.add((pm[0] + dx, pm[1] + dz))
 
 # torres de captura: una por región en disputa, junto a su centro
 for rg in ("puerto", "pantano"):
