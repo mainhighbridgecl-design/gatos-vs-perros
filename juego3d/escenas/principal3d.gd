@@ -1,6 +1,12 @@
 extends Node3D
 ## Escena principal 3D: mundo por zonas (juego/datos/mundo/indice.json, cargado por trozos) + jugador +
 ## muñeco + cámara + HUD. El Pantano Pulga de prueba sigue en el repo con juego3d/mundo/mundo3d.gd.
+## Con sesión online (Red, desde juego3d/escenas/entrada.tscn) usa el personaje del servidor (raza, bando,
+## última posición o la base de su bando) y muestra a los demás jugadores; sin sesión funciona solo.
+
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const Bases := preload("res://juego3d/red/bases.gd")
+const Sincronia := preload("res://juego3d/red/sincronia.gd")
 
 @onready var mundo = $Mundo3D
 @onready var jugador = $Jugador3D
@@ -11,24 +17,50 @@ extends Node3D
 
 
 func _ready() -> void:
-	mundo.preparar(mundo.inicio)      # trozos alrededor de la aparición antes de poner al jugador
+	var nombre := "Mishi"
+	var raza := "gato_maine_coon"
+	var inicio: Vector2i = mundo.inicio
+	var online: bool = Red.en_mundo
+	if online:
+		nombre = Red.nombre
+		raza = str(Red.personaje.get("raza", raza))
+		var p: Dictionary = Red.personaje
+		if p.has("x") and p.get("x") != null:
+			inicio = Vector2i(floori(float(p["x"])), floori(float(p["z"])))
+		else:
+			var b := Bases.base(str(p.get("bando", "gatos")))
+			inicio = Vector2i(floori(b.x), floori(b.z))
+		jugador.poner_raza(raza)
+
+	var celda_muneco := Bases.muneco()
+	mundo.preparar(celda_muneco)
+	muneco.mundo = mundo
+	muneco.colocar(celda_muneco)
+	mundo.preparar(inicio)      # trozos alrededor de la aparición antes de poner al jugador
 	mundo.objetivo = jugador
 	mundo.region_cambiada.connect(aviso_region.mostrar)
-	muneco.mundo = mundo
-	muneco.colocar(mundo.pos_muneco)
 	jugador.camara = camara
-	jugador.colocar(mundo.centro_celda(mundo.inicio))
+	jugador.colocar(mundo.centro_celda(inicio))
 	camara.objetivo = jugador
 	camara.global_position = camara._destino()
 
-	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = v)
+	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
 
 	# Valores de la Fase 1 (aún no hay stats, energía ni ciclo día/noche reales).
-	hud.poner_jugador("Mishi", "Maine Coon · Guerrero")
+	hud.poner_jugador(nombre, "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
+	hud.poner_retrato(Razas.retrato(raza))
 	hud.poner_vida(2000, 2000)
 	hud.poner_mana(500, 500)
 	hud.poner_exp(0, 1000)
 	hud.poner_energia(30, 30)
 	hud.poner_monedas(0)
 	hud.poner_dia(true)
+
+	if online:
+		var s := Sincronia.new()
+		s.name = "Sincronia"
+		s.jugador = jugador
+		s.mundo = mundo
+		s.hud = hud
+		add_child(s)
