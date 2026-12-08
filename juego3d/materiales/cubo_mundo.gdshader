@@ -47,7 +47,7 @@ void fragment() {
 	vec3 c = clamp(COLOR.rgb * f * PATRON_MAX, 0.0, 1.0);
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
-	if (clase > 1.5) {
+	if (clase > 1.5 && clase < 2.5) {
 		EMISSION = c * brillo_lava;
 	}
 }

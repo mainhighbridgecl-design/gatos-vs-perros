@@ -5,7 +5,7 @@ extends Node3D
 ## de TROZO×TROZO bloques alrededor del jugador, cruzando zonas sin pantallas de carga.
 ## Agregar una zona = agregar su archivo y una línea en el índice; este código no cambia.
 ##
-## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava)
+## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava, 3 decoración sin colisión)
 ## y "luces" (x, y, z, r, g, b, alcance), en bloques y coordenadas globales.
 
 signal region_cambiada(nombre: String, nivel: String, bando: String)
@@ -281,7 +281,8 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 				st.set_uv(uv[i])
 				st.set_uv2(Vector2(cl, 0))
 				st.add_vertex(q[i])
-			choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
+			if cl != 3:                     # clase 3 = decoración (flores, piedritas, frutos): sin colisión
+				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 			if d.y == 1 and cl != 0:
 				# agua y lava no se pisan: muro invisible sobre su cara de arriba
 				var cs := CollisionShape3D.new()
