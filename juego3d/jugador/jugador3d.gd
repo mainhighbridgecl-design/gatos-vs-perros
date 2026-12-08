@@ -1,0 +1,148 @@
+extends CharacterBody3D
+## Jugador 3D: modelos de vóxeles de arte3d/personajes/<raza>/{quieto,camina1,camina2}.glb.
+## Se mueve con el joystick del HUD (relativo a la cámara), gira suave hacia donde camina
+## (8 direcciones), sube solo escalones de 1 bloque y choca con paredes de 2 o más.
+
+signal golpe_dado(objetivo: Node, danio: int)
+
+const VELOCIDAD := 3.0            # bloques por segundo
+const GRAVEDAD := 30.0
+const ALTO_ESCALON := 1.05        # sube escalones de hasta 1 bloque
+const GIRO := 14.0                # rapidez del giro suave
+const SUAVIZADO_SUBIDA := 14.0    # el modelo sube el escalón suave aunque el cuerpo salte
+const TIEMPO_PASO := 0.16
+const ALCANCE_ATAQUE := 1.6
+const ENFRIAMIENTO_ATAQUE := 0.45
+const DANIO_MIN := 60
+const DANIO_MAX := 80
+
+@export var raza := "gato_maine_coon"
+
+var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
+var camara: Camera3D = null
+var _modelos: Array[Node3D] = []
+var _angulo := 0.0
+var _moviendo := false
+var _t_paso := 0.0
+var _paso := 0
+var _enfriamiento := 0.0
+
+@onready var modelo: Node3D = $Modelo
+
+
+func _ready() -> void:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+	for cuadro in ["quieto", "camina1", "camina2"]:
+		var escena: PackedScene = load("res://arte3d/personajes/%s/%s.glb" % [raza, cuadro])
+		var n: Node3D = escena.instantiate()
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = material
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		n.visible = cuadro == "quieto"
+		modelo.add_child(n)
+		_modelos.append(n)
+	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
+	_angulo = 0.0
+	modelo.rotation.y = _angulo
+
+
+func colocar(punto: Vector3) -> void:
+	global_position = punto + Vector3(0, 0.05, 0)
+	velocity = Vector3.ZERO
+
+
+func _physics_process(delta: float) -> void:
+	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	var dir := _direccion_mundo()
+	_moviendo = dir != Vector3.ZERO
+	velocity.x = dir.x * VELOCIDAD
+	velocity.z = dir.z * VELOCIDAD
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= GRAVEDAD * delta
+	if _moviendo:
+		_mirar_hacia(dir)
+		if is_on_floor():
+			_intentar_subir(Vector3(velocity.x, 0, velocity.z) * delta)
+	var y_antes := global_position.y
+	move_and_slide()
+	# el cuerpo puede saltar el escalón de golpe; el modelo lo sigue suave
+	var salto := global_position.y - y_antes
+	if salto > 0.3:
+		modelo.position.y -= salto
+	modelo.position.y = lerpf(modelo.position.y, 0.0, clampf(SUAVIZADO_SUBIDA * delta, 0.0, 1.0))
+	modelo.rotation.y = lerp_angle(modelo.rotation.y, _angulo, clampf(GIRO * delta, 0.0, 1.0))
+	_animar(delta)
+
+
+## Joystick (pantalla) -> dirección en el suelo según la cámara.
+func _direccion_mundo() -> Vector3:
+	var largo: float = minf(entrada.length(), 1.0)
+	if largo < 0.15 or camara == null:
+		return Vector3.ZERO
+	var derecha := camara.global_basis.x
+	derecha.y = 0.0
+	var abajo := camara.global_basis.z     # hacia la cámara = abajo en la pantalla
+	abajo.y = 0.0
+	var d := derecha.normalized() * entrada.x + abajo.normalized() * entrada.y
+	return d.normalized() * largo
+
+
+## 8 direcciones: el modelo mira al frente por +Z.
+func _mirar_hacia(dir: Vector3) -> void:
+	var a := atan2(dir.x, dir.z)
+	_angulo = snappedf(a, PI / 4.0)
+
+
+## Step-up: si al avanzar choca, prueba avanzar desde 1 bloque más arriba.
+func _intentar_subir(mov: Vector3) -> void:
+	if mov.length() < 0.0001 or not test_move(global_transform, mov):
+		return
+	var arriba := Vector3(0, ALTO_ESCALON, 0)
+	if test_move(global_transform, arriba):
+		return
+	var t := global_transform.translated(arriba)
+	if test_move(t, mov):
+		return   # pared de 2 o más bloques
+	global_position += arriba + mov
+
+
+func _animar(delta: float) -> void:
+	if _moviendo:
+		_t_paso += delta
+		if _t_paso >= TIEMPO_PASO:
+			_t_paso = 0.0
+			_paso = 1 - _paso
+	else:
+		_t_paso = 0.0
+		_paso = 0
+	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
+	for i in _modelos.size():
+		_modelos[i].visible = i == activo
+
+
+## Ataque cuerpo a cuerpo: golpea al objetivo más cercano dentro del alcance.
+func atacar() -> void:
+	if _enfriamiento > 0.0:
+		return
+	_enfriamiento = ENFRIAMIENTO_ATAQUE
+	var mejor: Node3D = null
+	var mejor_d := ALCANCE_ATAQUE
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		var v: Vector3 = (o as Node3D).global_position - global_position
+		v.y = 0.0
+		var d := v.length()
+		if d <= mejor_d:
+			mejor = o
+			mejor_d = d
+	if mejor == null:
+		return
+	var hacia := mejor.global_position - global_position
+	hacia.y = 0.0
+	if hacia.length() > 0.01:
+		_mirar_hacia(hacia.normalized())
+	var danio := randi_range(DANIO_MIN, DANIO_MAX)
+	mejor.recibir_golpe(danio)
+	golpe_dado.emit(mejor, danio)
