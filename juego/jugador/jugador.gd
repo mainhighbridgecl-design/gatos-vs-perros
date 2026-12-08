@@ -78,7 +78,14 @@ static func celda_de(p: Vector2) -> Vector2i:
 func _intentar_mover(nueva: Vector2) -> void:
 	var desde := celda_de(pos)
 	var hacia := celda_de(nueva)
-	if desde == hacia or mundo.puede_pasar(desde, hacia):
+	if desde == hacia:
+		pos = nueva
+		return
+	# El muñeco (y otros objetivos) ocupan su celda: Mundo no los conoce.
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if celda_de(o.pos) == hacia:
+			return
+	if mundo.puede_pasar(desde, hacia):
 		pos = nueva
 
 
