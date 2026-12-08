@@ -96,6 +96,19 @@ El mapa mundial actual es un **prototipo**: el mundo final será **gigantesco** 
 ### Parte A — cuenta-a (mínimo, para ahorrar uso)
 - Revisar visualmente, ajustar arte y datos del mapa si hace falta, y unir en `main`.
 
+## REPARTO ACTUALIZADO (decisión del dueño, 8 dic 2026)
+- **Todo lo del mapa y el mundo lo hace cuenta-a** (estilo, terreno, regiones, zonas nuevas, objetos del mapa, `herramientas/mapa_*`,
+  `herramientas/generar_mundo.py`, `juego/datos/mundo/`). Rober no toca el mapa salvo que cuenta-a se lo pida.
+- **Rober (cuenta-b) hace todas las demás tareas** del juego (jugador, combate, HUD, online, sistemas, menús).
+
+## FASE 2 — Online (Rober)  ⟵ PRIORIDAD ACTUAL DE ROBER
+- [ ] Servidor Nakama (docker-compose en `servidor/`) y cliente Godot (`juego3d/red/`), con instrucciones para correrlo en local.
+- [ ] Cuentas: entrar con cuenta (por ahora usuario/contraseña o dispositivo; Google después), guardar en el servidor raza, bando, nivel y posición.
+- [ ] Al crear personaje: elegir bando (gato o perro) y raza de su bando; aparece en el Bosque (gatos) o la Fortaleza (perros).
+- [ ] Ver a otros jugadores moverse en el mundo en tiempo real (posición, dirección, animación) con su nombre encima.
+- [ ] PvP entre bandos: se pueden golpear gatos contra perros (no del mismo bando), con daño flotante y KO con estrellitas (sin sangre); reaparecer en su base.
+- [ ] Probar con 2 clientes en la misma PC y dejar capturas.
+
 ## Fases siguientes (no empezar hasta aprobación del dueño)
 2. Online con Nakama: cuentas, facciones, ver a otros jugadores, PvP.
 3. Party.
