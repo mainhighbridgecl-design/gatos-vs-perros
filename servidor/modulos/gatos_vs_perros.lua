@@ -9,13 +9,14 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m}     posición, ángulo y si camina
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd}  posición, ángulo, si camina, ataques hechos y lo que dura su animación
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd}]  cada tick
+                         (g sube con cada ataque básico: los demás animan el golpe)
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
@@ -63,7 +64,7 @@ local TICKS = 10
 local VIDA_MAX = 2000
 local DANIO_MIN, DANIO_MAX = 60, 80          -- igual que el ataque contra el muñeco
 local ALCANCE = 2.2                          -- 1.6 del cliente + margen por la latencia
-local ENFRIAMIENTO = 4                       -- ticks (0.4 s)
+local ENFRIAMIENTO = 5                       -- ticks (0.5 s): el cliente pega cada 1 s, más rápido con velocidad de ataque (tope ×2)
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
 
@@ -689,6 +690,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
           yo.a = tonumber(datos.a) or 0
+          if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
+          if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           yo.m = datos.m and true or false
         end
       elseif msg.op_code == OP_PROGRESO then
@@ -750,7 +753,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
-                            eq = rarezas_puestas(j.progreso) })
+                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8 })
     end
   end
   if #lista > 0 then

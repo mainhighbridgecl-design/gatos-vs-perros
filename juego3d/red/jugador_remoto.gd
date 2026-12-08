@@ -16,6 +16,9 @@ var bando := ""
 var raza := ""
 var vida := 2000
 var ko := false
+var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
+var _t_ataque := 0.0
+var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
 
 var _modelo := Node3D.new()
@@ -64,6 +67,11 @@ func actualizar(d: Dictionary) -> void:
 	_destino = _pos(d)
 	_angulo = float(d.get("a", 0.0))
 	_caminando = bool(d.get("m", false))
+	var g := int(d.get("g", 0))
+	if _golpes >= 0 and g > _golpes and not ko:
+		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
+		_t_ataque = _dur_ataque
+	_golpes = g
 	vida = int(d.get("vida", vida))
 	poner_ko(bool(d.get("ko", false)))
 
@@ -123,6 +131,10 @@ func _process(delta: float) -> void:
 	else:
 		_paso = 0
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
+	if _t_ataque > 0.0:
+		_t_ataque -= delta
+		if _modelos.size() > Razas.CUADRO_ATAQUE2:
+			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 	var cam := get_viewport().get_camera_3d()
