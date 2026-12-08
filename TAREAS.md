@@ -38,7 +38,7 @@ Orden: `z_index = (floor(x)+floor(z))*16 + alto*2 + 1` para personajes.
 - Debe verse como `referencias/combate.png` y `referencias/controles.png`.
 
 
-## FASE 1b — Paso a 3D (aprobado por el dueño)  ⟵ PRIORIDAD ACTUAL
+## FASE 1b — Paso a 3D (aprobado por el dueño)  ✔ hecho
 Motivo: en 2D el personaje se dibuja encima de bloques y árboles y no sube escalones. En 3D hay profundidad y colisión reales.
 Estilo: idéntico al arte aprobado (cubos con la cuadrícula en cada cara, razas v2), cámara isométrica ortográfica fija.
 Godot 4, renderer `gl_compatibility` (Android). Las escenas 2D actuales quedan en el repo hasta que la 3D funcione.
@@ -65,6 +65,22 @@ Godot 4, renderer `gl_compatibility` (Android). Las escenas 2D actuales quedan e
       `huella` 1 o 3 celdas centradas en la celda del objeto). Usar el mismo cubo con cuadrícula 4×4 y sombreado que el terreno.
 - [ ] Muñeco de entrenamiento en 3D desde `herramientas/muneco_vox.py` (`muneco(0)` normal, `muneco(1)` al recibir golpe), exportado con `exportar_3d.py`.
 - [ ] Revisar que no quede nada plano (Sprite3D) en el mundo salvo el HUD y los números de daño.
+
+### Fase 1d — Mundo completo y escala (Rober)  ⟵ PRIORIDAD ACTUAL
+El dueño eligió como mapa mundial `referencias/mapa_mundial.png` (isla con 6 regiones). Su código de concepto está en
+`herramientas/mapa_mundo_concepto.py` (grilla 72×72: tierra/costa, regiones por cercanía, alturas, río, árboles, casas, carpas).
+- [ ] **Escala de personajes:** el personaje debe medir ~1,8 bloques de alto (hoy ~2,7). Los bloques del mundo deben verse grandes a su lado.
+      Ajustar la escala del vóxel al exportar (o del modelo) y volver a exportar las 14 razas y el muñeco. El escalón de 1 bloque se mantiene.
+- [ ] `herramientas/generar_mundo.py` → `juego/datos/mundo.json` (mismo formato que `pantano_pulga.json` + `regiones`):
+      escalar el concepto ×3 (≈216×216 bloques) respetando la forma de la isla y la ubicación de las 6 regiones:
+      Bosque de los Bigotes (Nv 1–10, gatos), Pueblo Tejado (Nv 5–15, gatos, casas gatunas), Puerto Sardina (Nv 15–25, disputa, arena y muelle),
+      Pantano Pulga (Nv 20–30, disputa, bloques de pantano), Montañas del Hueso (Nv 30–40, perros, nieve/hielo y piedra, picos altos),
+      Fortaleza del Huargo (Nv 40–50, perros, suelo de fortaleza y ríos de lava, carpas y empalizadas).
+      Mar alrededor, río con puentes, caminos entre regiones con escalones de 1 bloque, pocos árboles (densidad parecida al Pantano Pulga con 20 árboles en 40×40).
+      Una torre de captura por región en disputa, aparición de gatos en el Bosque y de perros en la Fortaleza.
+      Validar que todas las regiones estén conectadas caminando (como `generar_mapa.py`). Lava y agua no transitables.
+- [ ] `mundo3d.gd`: cargar `mundo.json` por **trozos (chunks)** para que corra en Android, y mostrar el nombre de la región al entrar.
+- [ ] `principal3d` arranca en `mundo.json` (el Pantano Pulga de prueba queda en el repo).
 
 ### Parte A — cuenta-a (mínimo, para ahorrar uso)
 - Revisar visualmente, ajustar arte y datos del mapa si hace falta, y unir en `main`.
