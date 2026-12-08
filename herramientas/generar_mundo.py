@@ -166,20 +166,31 @@ def libre_cerca(c, radio, condicion):
     return None
 
 
+def suelo(x, z):
+    """Altura del terreno del concepto (sin árboles ni construcciones encima)."""
+    return int(G["ground"](x, z)) if 0 <= x < N and 0 <= z < N else 0
+
+
+def camino_libre(x, z):
+    """Celda de camino del concepto sin nada encima."""
+    return tipo_piso(x, z) == "camino" and COL[(x, z)][-1] == piso(x, z) - 1
+
+
 def despejada(x, z):
-    """Celda de suelo sin nada encima (ni copa de árbol) y con vecinos al mismo piso."""
-    if tipo_piso(x, z) not in ("suelo",) or COL[(x, z)][-1] != piso(x, z) - 1:
-        return False
-    return all(piso(x + dx, z + dz) == piso(x, z) and COL[(x + dx, z + dz)][-1] == piso(x, z) - 1
-               for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    """Celda de terreno sin nada encima (ni tronco ni copa) y con vecinos iguales."""
+    def libre(a, b):
+        g = suelo(a, b)
+        return g >= 2 and COL.get((a, b)) and COL[(a, b)][-1] == g - 1 and tipo_piso(a, b) == "suelo"
+    return libre(x, z) and all(libre(x + dx, z + dz) and suelo(x + dx, z + dz) == suelo(x, z)
+                               for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
 
 
 # ------------------------------------------------------------------ una función por región
 def zona_bosque():
     def extras(d):
-        a = libre_cerca(MARCADOR, 4, despejada)                    # donde el concepto dice "Estás aquí"
+        a = libre_cerca(MARCADOR, 12, camino_libre)                # camino más cercano al "Estás aquí" del concepto
         d["aparicion"]["gatos"] = centro_bloque(*a)
-        m = libre_cerca((a[0] + 2, a[1] + 1), 6, lambda x, z: despejada(x, z) and (x, z) != a)
+        m = libre_cerca((a[0] + 2, a[1] + 1), 10, lambda x, z: despejada(x, z) and (x, z) != a)
         b = centro_bloque(*m)
         d["objetos"].append({"tipo": "muneco_entrenamiento", "x": b["x"], "z": b["z"], "y": b["y"], "huella": 1})
     return armar_zona("bosque", extras)
@@ -204,7 +215,7 @@ def zona_montana():
 def zona_fort():
     def extras(d):
         fx, fz = P_REG["fort"]
-        a = libre_cerca((fx, fz + 8), 5, despejada)                 # frente al portón del castillo
+        a = libre_cerca((fx, fz + 8), 12, camino_libre) or libre_cerca((fx, fz + 8), 10, despejada)   # frente al castillo
         d["aparicion"]["perros"] = centro_bloque(*a)
     return armar_zona("fort", extras)
 
