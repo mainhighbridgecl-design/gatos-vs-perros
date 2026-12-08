@@ -12,12 +12,19 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     cliente -> servidor  OP_MOVER   {x, y, z, a, m}     posición, ángulo y si camina
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
+                         OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
+                         OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
+                         OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
     servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko}]  cada tick
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo}         el cliente lo pone en la base de su bando
     servidor -> uno      OP_PROGRESO_SERVIDOR {progreso, motivo}  si rechazó lo que mandó: vuelve a lo válido
                          OP_EXP     {cantidad, nivel, exp}  experiencia ganada por un KO en PvP
+    servidor -> otros    OP_HABILIDAD_VISTA {lanzador, id, x, z, dx, dz, px, pz}  para dibujar el efecto
+    servidor -> todos    OP_REVIVIR {objetivo}            un aliado lo levantó del KO (sin volver a la base)
+  Habilidades en PvP: el servidor revisa que esté desbloqueada y equipada, su enfriamiento, el alcance y cuántos
+  golpes puede dar; calcula el daño (% x poder x rango, crítico como el ataque) y aplica curas, escudos y revivir.
   PvP solo entre bandos distintos, con alcance y enfriamiento revisados en el servidor.
   Progreso: el servidor manda en nivel y experiencia (la del PvP la da él: 40 x nivel del derrotado). Del cliente
   solo acepta la experiencia del muñeco de práctica (hasta nivel 3) y el gasto de puntos, que valida: nivel 1..15,
@@ -41,6 +48,8 @@ local RAZAS = {
 local OP_MOVER, OP_ATACAR, OP_PROGRESO = 1, 2, 3
 local OP_ESTADO, OP_GOLPE, OP_KO, OP_REAPARECER = 10, 11, 12, 13
 local OP_PROGRESO_SERVIDOR, OP_EXP = 14, 15
+local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
+local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
 
 local TICKS = 10
 local VIDA_MAX = 2000
@@ -68,7 +77,8 @@ do
       for _, rama in ipairs(r.ramas or {}) do
         local previa = nil
         for _, h in ipairs(rama.habilidades or {}) do
-          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, previa = previa }
+          lista[h.id] = { tipo = h.tipo, nivel = h.nivel, previa = previa, mec = h.mecanica,
+                          enfriamiento = h.enfriamiento or 1 }
           previa = h.id
         end
       end
@@ -308,6 +318,207 @@ nk.register_rpc(rpc_personaje_obtener, "personaje_obtener")
 nk.register_rpc(rpc_personaje_crear, "personaje_crear")
 nk.register_rpc(rpc_mundo_unirse, "mundo_unirse")
 
+-- ------------------------------------------------------------------ habilidades en PvP
+
+local valor_guardable                        -- se define con la partida (más abajo)
+
+-- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente).
+local function poder_de(pr)
+  return 40 + 6 * (pr.stats.habilidad or 0) + 2 * (pr.nivel - 1)
+end
+
+local function ataque_medio(pr)
+  return 47.5 + 5 * (pr.stats.fuerza or 0) + 2 * (pr.nivel - 1)
+end
+
+local function prob_critico(pr)
+  return 0.05 + 0.02 * (pr.stats.critico or 0)
+end
+
+local function mejora_rango(pr, id)
+  return 1 + 0.15 * math.max(0, (pr.rangos[id] or 1) - 1)
+end
+
+-- Cuántos golpes puede dar un lanzamiento como máximo (contra jugadores) y por cuánto tiempo (ticks).
+local function limites(mec)
+  local golpes = mec.golpes or 1
+  if mec.duracion and mec.cada and not mec.golpes then
+    golpes = math.floor(mec.duracion / mec.cada + 0.5)
+  end
+  if mec.rebotes then
+    golpes = mec.rebotes + 1
+  end
+  if mec.invoca then
+    golpes = math.floor((mec.duracion or 10) / (mec.invoca.cada or 1)) * (mec.invoca.n or 1)
+  end
+  local objetivos = (mec.forma == "circulo" or mec.forma == "area" or mec.forma == "cono" or mec.forma == "muro"
+                     or mec.perfora) and 8 or 1
+  local dur = (mec.retraso or 0) + (mec.duracion or 0) + 3
+  return golpes * objetivos, math.floor(dur * TICKS)
+end
+
+-- Alcance máximo de un golpe de habilidad desde el que la lanzó (con margen por la latencia).
+local function alcance_de(mec)
+  local a = (mec.alcance or 0) + (mec.radio or 0) + 2.5
+  if mec.mov then
+    a = a + (mec.mov.dist or 0)
+  end
+  if mec.forma == "invocar" or mec.forma == "trampa" then
+    a = a + 6
+  end
+  return a
+end
+
+-- Daño a otro jugador (ataque o habilidad): escudo, KO, experiencia. Lo usan OP_ATACAR y OP_HABILIDAD_GOLPE.
+local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, habilidad)
+  if otro.escudo and otro.escudo > 0 then
+    local usa = math.min(otro.escudo, danio)
+    otro.escudo = otro.escudo - usa
+    danio = danio - usa
+  end
+  if otro.sin_ko_hasta and otro.sin_ko_hasta > state.tick and danio >= otro.vida then
+    danio = math.max(0, otro.vida - 1)
+  end
+  otro.vida = math.max(0, otro.vida - danio)
+  dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
+    atacante = id_atacante, objetivo = id_otro, danio = danio, vida = otro.vida, habilidad = habilidad }))
+  if otro.vida <= 0 then
+    otro.ko = TICKS_KO
+    otro.m = false
+    dispatcher.broadcast_message(OP_KO, nk.json_encode({ atacante = id_atacante, objetivo = id_otro }))
+    local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
+    if yo.progreso.nivel < NIVEL_MAX then
+      sumar_exp(yo.progreso, cantidad)
+      dispatcher.broadcast_message(OP_EXP, nk.json_encode({ cantidad = cantidad, nivel = yo.progreso.nivel,
+        exp = yo.progreso.exp }), { yo.presencia })
+      guardar_personajes({ { user_id = id_atacante, value = valor_guardable(yo) } })
+    end
+  end
+end
+
+local function distancia2(a, b)
+  local dx, dz = a.x - b.x, a.z - b.z
+  return dx * dx + dz * dz
+end
+
+-- Lanzamiento: valida, aplica lo propio (cura, escudo, sin KO) y avisa a los demás para que vean el efecto.
+local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
+  local lista = HABILIDADES[raza_corta(yo.raza)]
+  local h = lista and lista[datos.id]
+  if not h or h.tipo ~= "activa" or not h.mec or not yo.progreso.rangos[datos.id] then
+    return
+  end
+  local equipada = false
+  for _, a in ipairs(yo.progreso.activas) do
+    if a == datos.id then equipada = true end
+  end
+  if not equipada then
+    return
+  end
+  yo.cd = yo.cd or {}
+  if (yo.cd[datos.id] or 0) > state.tick then
+    return
+  end
+  yo.cd[datos.id] = state.tick + math.floor(h.enfriamiento * TICKS * 0.8)     -- margen por la latencia
+  local mec = h.mec
+  local golpes, ventana = limites(mec)
+  yo.lanzamientos = yo.lanzamientos or {}
+  yo.lanzamientos[datos.id] = { hasta = state.tick + ventana, golpes = golpes, mec = mec }
+  local m = mejora_rango(yo.progreso, datos.id)
+  if mec.forma == "propio" or mec.forma == "circulo" then
+    if mec.cura and mec.forma == "propio" then
+      yo.vida = math.min(VIDA_MAX, yo.vida + math.floor(mec.cura / 100 * VIDA_MAX * m))
+    end
+    if mec.cura_s then
+      yo.regen = { por_tick = mec.cura_s / 100 * VIDA_MAX * m / TICKS, hasta = state.tick + (mec.duracion or 1) * TICKS }
+    end
+    if mec.escudo then
+      yo.escudo = mec.escudo / 100 * VIDA_MAX * m
+      yo.escudo_hasta = state.tick + (mec.duracion or 1) * TICKS
+    end
+    if mec.mejora and mec.mejora.sin_ko then
+      yo.sin_ko_hasta = state.tick + (mec.duracion or 1) * TICKS
+    end
+  end
+  local vista = { lanzador = id_yo, id = datos.id }
+  for _, k in ipairs({ "x", "z", "dx", "dz", "px", "pz" }) do
+    vista[k] = tonumber(datos[k]) or 0
+  end
+  local otros = {}
+  for id, j in pairs(state.jugadores) do
+    if id ~= id_yo then table.insert(otros, j.presencia) end
+  end
+  if #otros > 0 then
+    dispatcher.broadcast_message(OP_HABILIDAD_VISTA, nk.json_encode(vista), otros)
+  end
+end
+
+-- Golpe de habilidad a otro jugador: dentro de la ventana del lanzamiento, del otro bando y al alcance.
+local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
+  local l = yo.lanzamientos and yo.lanzamientos[datos.id]
+  local otro = state.jugadores[datos.objetivo]
+  if not l or l.hasta < state.tick or l.golpes <= 0 or not otro or otro.ko > 0 or otro.bando == yo.bando
+      or not otro.x or not yo.x then
+    return
+  end
+  local a = alcance_de(l.mec)
+  if distancia2(yo, otro) > a * a then
+    return
+  end
+  l.golpes = l.golpes - 1
+  local base
+  if l.mec.invoca then
+    base = ataque_medio(yo.progreso) * (l.mec.invoca.pct or 40) / 100
+  else
+    base = poder_de(yo.progreso) * (l.mec.pct or 0) / 100
+  end
+  if base <= 0 then
+    return
+  end
+  local danio = base * mejora_rango(yo.progreso, datos.id)
+  if l.mec.critico or math.random() < prob_critico(yo.progreso) then
+    danio = danio * 1.5
+  end
+  danar(dispatcher, state, id_yo, yo, datos.objetivo, otro, math.max(1, math.floor(danio + 0.5)), datos.id)
+  if l.mec.robo then
+    yo.vida = math.min(VIDA_MAX, yo.vida + math.floor(danio * l.mec.robo / 100))
+  end
+end
+
+-- Apoyo a un aliado: cura, escudo o revivir; mismo bando y al alcance.
+local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
+  local l = yo.lanzamientos and yo.lanzamientos[datos.id]
+  local otro = state.jugadores[datos.objetivo]
+  if not l or l.hasta < state.tick or not otro or otro.bando ~= yo.bando or not otro.x or not yo.x then
+    return
+  end
+  local a = alcance_de(l.mec)
+  if distancia2(yo, otro) > a * a then
+    return
+  end
+  local m = mejora_rango(yo.progreso, datos.id)
+  if l.mec.revive and otro.ko > 0 then
+    otro.ko = 0
+    otro.vida = math.floor(VIDA_MAX * l.mec.revive / 100)
+    dispatcher.broadcast_message(OP_REVIVIR, nk.json_encode({ objetivo = datos.objetivo }))
+  elseif otro.ko == 0 then
+    if l.mec.cura then
+      otro.vida = math.min(VIDA_MAX, otro.vida + math.floor(l.mec.cura / 100 * VIDA_MAX * m))
+    end
+    if l.mec.cura_s then
+      otro.regen = { por_tick = l.mec.cura_s / 100 * VIDA_MAX * m / TICKS, hasta = state.tick + (l.mec.duracion or 1) * TICKS }
+    end
+    if l.mec.escudo then
+      otro.escudo = l.mec.escudo / 100 * VIDA_MAX * m
+      otro.escudo_hasta = state.tick + (l.mec.duracion or 1) * TICKS
+    end
+    if l.mec.mejora and l.mec.mejora.sin_ko then
+      otro.sin_ko_hasta = state.tick + (l.mec.duracion or 1) * TICKS
+    end
+  end
+  l.hasta = math.min(l.hasta, state.tick + TICKS)            -- un apoyo por lanzamiento y aliado cercano
+end
+
 -- ------------------------------------------------------------------ partida del mundo
 
 local M = {}
@@ -338,7 +549,7 @@ function M.match_join(_, _, _, state, presences)
   return state
 end
 
-local function valor_guardable(j)
+valor_guardable = function(j)
   return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = j.x, y = j.y, z = j.z, progreso = j.progreso }
 end
 
@@ -376,6 +587,12 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso, motivo = motivo }),
             { yo.presencia })
         end
+      elseif msg.op_code == OP_HABILIDAD and yo.ko == 0 and type(datos.id) == "string" then
+        lanzar_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == OP_HABILIDAD_GOLPE and type(datos.id) == "string" then
+        golpe_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == OP_HABILIDAD_APOYO and yo.ko == 0 and type(datos.id) == "string" then
+        apoyo_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_ATACAR and yo.ko == 0 and yo.enfriamiento <= 0 and yo.x then
         local otro = state.jugadores[datos.objetivo]
         if otro and otro.ko == 0 and otro.bando ~= yo.bando and otro.x then
@@ -383,28 +600,24 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           if dx * dx + dz * dz <= ALCANCE * ALCANCE then
             yo.enfriamiento = ENFRIAMIENTO
             local danio = math.random(DANIO_MIN, DANIO_MAX)
-            otro.vida = math.max(0, otro.vida - danio)
-            dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
-              atacante = msg.sender.user_id, objetivo = datos.objetivo, danio = danio, vida = otro.vida }))
-            if otro.vida <= 0 then
-              otro.ko = TICKS_KO
-              otro.m = false
-              dispatcher.broadcast_message(OP_KO, nk.json_encode({ atacante = msg.sender.user_id, objetivo = datos.objetivo }))
-              local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
-              if yo.progreso.nivel < NIVEL_MAX then
-                sumar_exp(yo.progreso, cantidad)
-                dispatcher.broadcast_message(OP_EXP, nk.json_encode({ cantidad = cantidad, nivel = yo.progreso.nivel,
-                  exp = yo.progreso.exp }), { yo.presencia })
-                guardar_personajes({ { user_id = msg.sender.user_id, value = valor_guardable(yo) } })
-              end
-            end
+            danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil)
           end
         end
       end
     end
   end
-  -- enfriamientos y KO
+  -- enfriamientos, curas en el tiempo, escudos y KO
   for id, j in pairs(state.jugadores) do
+    if j.regen and j.ko == 0 then
+      if j.regen.hasta < tick then
+        j.regen = nil
+      else
+        j.vida = math.min(VIDA_MAX, j.vida + j.regen.por_tick)
+      end
+    end
+    if j.escudo_hasta and j.escudo_hasta < tick then
+      j.escudo, j.escudo_hasta = 0, nil
+    end
     if j.enfriamiento > 0 then
       j.enfriamiento = j.enfriamiento - 1
     end
@@ -421,7 +634,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   for id, j in pairs(state.jugadores) do
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
-                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = j.vida, ko = j.ko > 0 })
+                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0 })
     end
   end
   if #lista > 0 then

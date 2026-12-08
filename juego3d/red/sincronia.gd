@@ -29,6 +29,8 @@ func _ready() -> void:
 	Red.golpe.connect(_golpe)
 	Red.ko.connect(_ko)
 	Red.reaparecer.connect(_reaparecer)
+	Red.habilidad_vista.connect(_habilidad_vista)
+	Red.revivir.connect(_revivir)
 	_enviar()
 
 
@@ -78,6 +80,60 @@ func _golpe(d: Dictionary) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
 		NumeroFlotante.crear(_capa, cam.unproject_position(cabeza), int(d.get("danio", 0)))
+	_estado_de_habilidad(d, obj)
+
+
+## Si el golpe fue de una habilidad con efecto de estado, se aplica (a mí de verdad; al otro, cómo se ve).
+func _estado_de_habilidad(d: Dictionary, obj: String) -> void:
+	var id = d.get("habilidad")
+	if id == null or not id is String:
+		return
+	var h := _habilidad(id)
+	var est: Dictionary = h.get("mecanica", {}).get("estado", {})
+	if est.is_empty():
+		return
+	var nodo: Node3D = jugador if obj == Red.usuario_id else _remotos.get(obj)
+	var quien: Node3D = _remotos.get(str(d.get("atacante", "")))
+	if nodo == null:
+		return
+	var valor := float(est.get("valor", 0))
+	if str(est["tipo"]) in ["quemado", "veneno"]:
+		valor = 0.0                          # el daño en el tiempo lo calcula el servidor con los golpes
+	Estados.de(nodo).aplicar(str(est["tipo"]), float(est["s"]), valor,
+			quien.global_position if quien else nodo.global_position, quien)
+
+
+## Habilidad por id en cualquier raza (para las de otros jugadores).
+static func _habilidad(id: String) -> Dictionary:
+	for r in Progresion.datos().get("razas", []):
+		for rama in r["ramas"]:
+			for h in rama["habilidades"]:
+				if h["id"] == id:
+					return h
+	return {}
+
+
+## Otro jugador lanzó una habilidad: se dibuja igual que la mía, sin daño (el servidor hace la mecánica).
+func _habilidad_vista(d: Dictionary) -> void:
+	var r: Node3D = _remotos.get(str(d.get("lanzador", "")))
+	var lan = jugador.get("lanzador")
+	if r == null or lan == null:
+		return
+	var h := _habilidad(str(d.get("id", "")))
+	if h.is_empty():
+		return
+	var dir := Vector3(float(d.get("dx", 0)), 0, float(d.get("dz", 1)))
+	var punto := Vector3(float(d.get("px", r.global_position.x)), r.global_position.y, float(d.get("pz", r.global_position.z)))
+	lan.ejecutar(r, str(h["id"]), h.get("mecanica", {}), true, dir, punto)
+
+
+func _revivir(d: Dictionary) -> void:
+	var obj := str(d.get("objetivo", ""))
+	if obj == Red.usuario_id:
+		jugador.poner_ko(false)
+		jugador.curar_todo()
+	elif _remotos.has(obj):
+		_remotos[obj].poner_ko(false)
 
 
 func _ko(d: Dictionary) -> void:
