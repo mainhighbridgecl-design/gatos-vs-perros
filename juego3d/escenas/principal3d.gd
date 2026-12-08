@@ -51,6 +51,7 @@ func _ready() -> void:
 
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
+	hud.girar_camara.connect(camara.girar)
 
 	# Valores de la Fase 1 (aún no hay stats, energía ni ciclo día/noche reales).
 	hud.poner_jugador(nombre, "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])

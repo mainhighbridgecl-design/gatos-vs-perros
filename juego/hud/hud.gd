@@ -4,6 +4,11 @@ extends CanvasLayer
 
 signal movimiento(vector: Vector2)
 signal ataque
+signal girar_camara(pasos: int)     # +1 / -1: botones de flecha (solo celular)
+
+const BotonGirar := preload("res://juego/hud/boton_girar.gd")
+## Los botones de girar la cámara son solo para pantallas táctiles (en PC se usa Q / E).
+static var forzar_botones_celular := false
 
 const TEX_DIA := preload("res://arte/hud/icono_dia.png")
 const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
@@ -25,6 +30,26 @@ const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
 func _ready() -> void:
 	joystick.movido.connect(func(v: Vector2) -> void: movimiento.emit(v))
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
+	if forzar_botones_celular or DisplayServer.is_touchscreen_available():
+		_armar_botones_girar()
+
+
+## Dos botones redondos bajo el minimapa: girar a la izquierda y a la derecha.
+func _armar_botones_girar() -> void:
+	for i in 2:
+		var b := TextureRect.new()
+		b.set_script(BotonGirar)
+		b.name = "GirarIzquierda" if i == 0 else "GirarDerecha"
+		b.sentido = 1 if i == 0 else -1
+		b.anchor_left = 1.0
+		b.anchor_right = 1.0
+		b.offset_left = -238.0 + i * 120.0
+		b.offset_right = b.offset_left + 96.0
+		b.offset_top = 262.0
+		b.offset_bottom = 358.0
+		var pasos := 1 if i == 0 else -1
+		b.presionado.connect(func() -> void: girar_camara.emit(pasos))
+		$Raiz.add_child(b)
 
 
 ## Nombre y "Raza · Clase" en el panel. Si no caben juntos en la fila, achica la letra y, si aún no cabe,
