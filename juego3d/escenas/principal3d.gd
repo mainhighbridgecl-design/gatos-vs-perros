@@ -9,6 +9,8 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const GUARDAR_LOCAL_CADA := 10.0
+const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
+const NIVEL_MAX_MUNECO := 3       # ...solo mientras el personaje aprende (hasta nivel 3)
 
 @onready var mundo = $Mundo3D
 @onready var jugador = $Jugador3D
@@ -36,6 +38,14 @@ func _ready() -> void:
 			var b := Bases.base(str(p.get("bando", "gatos")))
 			inicio = Vector2i(floori(b.x), floori(b.z))
 		jugador.poner_raza(raza)
+	Red.progreso = Progresion.nueva(raza, Red.personaje.get("progreso", {}))
+	jugador.progreso = Red.progreso
+	Red.progreso.cambio.connect(_al_cambiar_progreso)
+	Red.progreso.nivel_subido.connect(_al_subir_nivel)
+	muneco.derribado.connect(_al_derribar_muneco)
+	Red.progreso.cambio.connect(_marcar_progreso)
+	Red.exp_ganada.connect(_al_ganar_exp)
+	Red.progreso_servidor.connect(_al_corregir_progreso)
 
 	var celda_muneco := Bases.muneco()
 	mundo.preparar(celda_muneco)
@@ -53,12 +63,12 @@ func _ready() -> void:
 	hud.ataque.connect(jugador.atacar)
 	hud.girar_camara.connect(camara.girar)
 
-	# Valores de la Fase 1 (aún no hay stats, energía ni ciclo día/noche reales).
-	hud.poner_jugador(nombre, "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
+	# Vida, maná y experiencia salen de la progresión; energía y día/noche aún son de la Fase 1.
+	_nombre = nombre
+	_raza = raza
 	hud.poner_retrato(Razas.retrato(raza))
-	hud.poner_vida(2000, 2000)
-	hud.poner_mana(500, 500)
-	hud.poner_exp(0, 1000)
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
+	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	hud.poner_monedas(0)
 	hud.poner_dia(true)
@@ -77,6 +87,70 @@ func _ready() -> void:
 		s.mundo = mundo
 		s.hud = hud
 		add_child(s)
+
+
+var _nombre := ""
+var _raza := ""
+
+
+func _al_cambiar_progreso() -> void:
+	var p := Red.progreso
+	var v := p.valores()
+	hud.poner_jugador("%s  Nv %d" % [_nombre, p.nivel], "%s · %s" % [Razas.nombre(_raza), Razas.clase(_raza)])
+	hud.poner_vida(int(v["vida_max"]), int(v["vida_max"]))
+	hud.poner_mana(int(v["mana_max"]), int(v["mana_max"]))
+	if p.en_nivel_max():
+		hud.poner_exp(1, 1)
+	else:
+		hud.poner_exp(p.experiencia, p.exp_para_subir())
+	Red.personaje["nivel"] = p.nivel
+	Red.personaje["progreso"] = p.a_diccionario()
+
+
+func _al_subir_nivel(n: int) -> void:
+	aviso_region.mostrar("¡Nivel %d!" % n, "+1 punto de stat y +1 de habilidad")
+	_guardar_local()
+
+
+func _al_derribar_muneco() -> void:
+	if Red.progreso.nivel < NIVEL_MAX_MUNECO:
+		Red.progreso.sumar_exp(EXP_MUNECO)
+
+
+# ---- guardar / enviar el progreso: al subir de nivel, al gastar puntos (agrupado cada medio segundo) y al salir
+const GUARDAR_PROGRESO_TRAS := 0.5
+var _progreso_pendiente := -1.0
+
+
+func _marcar_progreso() -> void:
+	if _progreso_pendiente < 0.0:
+		_progreso_pendiente = GUARDAR_PROGRESO_TRAS
+
+
+func _process(delta: float) -> void:
+	if _progreso_pendiente >= 0.0:
+		_progreso_pendiente -= delta
+		if _progreso_pendiente < 0.0:
+			_guardar_progreso()
+
+
+func _guardar_progreso() -> void:
+	if _local:
+		_guardar_local()
+	elif Red.en_mundo:
+		Red.enviar_progreso()
+
+
+## Experiencia que da el servidor (KO en PvP). Mismas reglas que en el servidor, así que quedan iguales.
+func _al_ganar_exp(cantidad: int) -> void:
+	Red.progreso.sumar_exp(cantidad)
+
+
+## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
+func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
+	push_warning("El servidor corrigió el progreso: " + motivo)
+	Red.progreso.desde_diccionario(d)
+	Red.progreso.cambio.emit()
 
 
 func _guardar_local() -> void:

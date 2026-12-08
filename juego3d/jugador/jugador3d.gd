@@ -17,7 +17,7 @@ const SUAVIZADO_SUBIDA := 14.0    # el modelo sube el escalón suave aunque el c
 const TIEMPO_PASO := 0.16
 const ALCANCE_ATAQUE := 1.6
 const ENFRIAMIENTO_ATAQUE := 0.45
-const DANIO_MIN := 60
+const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
@@ -33,6 +33,7 @@ var _paso := 0
 var _enfriamiento := 0.0
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
+var progreso: Progresion = null   # stats del personaje (juego3d/progresion/progresion.gd)
 
 @onready var modelo: Node3D = $Modelo
 
@@ -82,8 +83,9 @@ func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	var dir := Vector3.ZERO if ko else _direccion_mundo()
 	_moviendo = dir != Vector3.ZERO
-	velocity.x = dir.x * VELOCIDAD
-	velocity.z = dir.z * VELOCIDAD
+	var rapidez := VELOCIDAD * _mult_velocidad()
+	velocity.x = dir.x * rapidez
+	velocity.z = dir.z * rapidez
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
@@ -156,7 +158,7 @@ func _animar(delta: float) -> void:
 func atacar() -> void:
 	if _enfriamiento > 0.0 or ko:
 		return
-	_enfriamiento = ENFRIAMIENTO_ATAQUE
+	_enfriamiento = ENFRIAMIENTO_ATAQUE / _mult_velocidad()
 	var mejor: Node3D = null
 	var mejor_d := ALCANCE_ATAQUE
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
@@ -173,5 +175,14 @@ func atacar() -> void:
 	if hacia.length() > 0.01:
 		_mirar_hacia(hacia.normalized())
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
+	if progreso != null:
+		var v := progreso.valores()
+		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
+		if randf() < float(v["prob_critico"]):
+			danio = int(danio * float(v["danio_critico"]))
 	mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
+
+
+func _mult_velocidad() -> float:
+	return 1.0 if progreso == null else float(progreso.valores()["velocidad"])

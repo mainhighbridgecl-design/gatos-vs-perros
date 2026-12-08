@@ -28,6 +28,7 @@ services:
         --logger.level INFO --session.token_expiry_sec 7200
     volumes:
       - ./modulos:/nakama/data/modules
+      - ../juego/datos/habilidades.json:/nakama/data/modules/habilidades.json:ro   # el servidor valida con estos ids
     ports:
       - "7350:7350"   # API y socket en tiempo real (el juego se conecta aquí)
       - "7351:7351"   # consola web de Nakama (admin / password)
