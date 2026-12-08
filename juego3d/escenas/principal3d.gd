@@ -45,6 +45,8 @@ func _ready() -> void:
 	Red.progreso.cambio.connect(_al_cambiar_progreso)
 	Red.progreso.nivel_subido.connect(_al_subir_nivel)
 	muneco.derribado.connect(_al_derribar_muneco)
+	jugador.poner_equipo(Red.progreso.rarezas_puestas())
+	Red.progreso.equipo_cambiado.connect(func() -> void: jugador.poner_equipo(Red.progreso.rarezas_puestas()))
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
 	Red.progreso.cambio.connect(_marcar_progreso)
@@ -91,6 +93,7 @@ func _ready() -> void:
 	monstruos.jugador = jugador
 	monstruos.capa = capa
 	add_child(monstruos)
+	monstruos.botin.connect(_al_recibir_botin)
 
 	if _local:
 		var t := Timer.new()
@@ -130,6 +133,16 @@ func _al_cambiar_progreso() -> void:
 
 func _al_subir_nivel(n: int) -> void:
 	aviso_region.mostrar("¡Nivel %d!" % n, "+1 punto de stat y +1 de habilidad")
+	_guardar_local()
+
+
+const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "Épico", "legendario": "Legendario"}
+
+
+func _al_recibir_botin(id: String, resultado: String) -> void:
+	var o := Progresion.objeto(id)
+	var que: String = {"equipado": "¡Te lo pusiste!", "guardado": "Guardado en el inventario", "lleno": "Inventario lleno"}[resultado]
+	aviso_region.mostrar(str(o.get("nombre", id)), "%s · %s" % [NOMBRE_RAREZA.get(str(o.get("rareza", "")), ""), que])
 	_guardar_local()
 
 

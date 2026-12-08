@@ -59,6 +59,74 @@ func poner_raza(r: String) -> void:
 	_modelos = Razas.cargar_modelos(raza, modelo)
 
 
+var _efectos: Node3D = null
+
+
+## Viste al personaje con lo que lleva puesto ({slot: rareza}): cuerpo sin arma + piezas de equipo.
+## Épico y legendario además sueltan partículas; el legendario lleva su propia luz.
+func poner_equipo(rarezas: Dictionary) -> void:
+	for m in _modelos:
+		m.queue_free()
+	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
+	if _efectos != null:
+		_efectos.queue_free()
+		_efectos = null
+	var leg := 0
+	var epi := 0
+	for s in rarezas:
+		if rarezas[s] == "legendario":
+			leg += 1
+		elif rarezas[s] == "epico":
+			epi += 1
+	if leg + epi == 0:
+		return
+	_efectos = Node3D.new()
+	modelo.add_child(_efectos)
+	if leg > 0:
+		_efectos.add_child(_particulas([Color8(255, 236, 150), Color8(255, 228, 140), Color.WHITE, Color8(130, 250, 255)], 10 + leg * 6, 0.05))
+		_efectos.add_child(_particulas([Color.WHITE], 1 + leg, 0.09, true))      # plumitas
+		var luz := OmniLight3D.new()
+		luz.light_color = Color8(255, 214, 140)
+		luz.light_energy = 0.6 + 0.3 * leg
+		luz.omni_range = 3.5
+		luz.position = Vector3(0, 1.2, 0)
+		_efectos.add_child(luz)
+	if epi > 0:
+		_efectos.add_child(_particulas([Color8(214, 130, 255), Color8(255, 196, 255), Color8(170, 90, 255)], 6 + epi * 4, 0.045))
+
+
+## Cubitos que suben alrededor del personaje y se apagan (estilo del juego: partículas cuadradas).
+func _particulas(colores: Array, cantidad: int, tam: float, plumas := false) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var caja := BoxMesh.new()
+	caja.size = Vector3(tam, tam * (0.5 if plumas else 1.0), tam * (1.6 if plumas else 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	caja.material = mat
+	p.mesh = caja
+	p.amount = cantidad
+	p.lifetime = 2.2 if plumas else 1.6
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 0.7
+	p.position = Vector3(0, 0.9, 0)
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.gravity = Vector3(0, -0.15 if plumas else 0.0, 0)
+	p.initial_velocity_min = 0.15 if plumas else 0.3
+	p.initial_velocity_max = 0.35 if plumas else 0.7
+	p.angular_velocity_min = -90.0
+	p.angular_velocity_max = 90.0
+	var g := Gradient.new()
+	g.set_color(0, colores[0])
+	g.set_color(1, Color(colores[-1], 0.0))
+	for i in range(1, colores.size() - 1):
+		g.add_point(float(i) / colores.size(), colores[i])
+	p.color_ramp = g
+	return p
+
+
 ## KO: se tumba de espaldas y le salen estrellitas sobre la cabeza (sin sangre).
 func poner_ko(valor: bool) -> void:
 	ko = valor

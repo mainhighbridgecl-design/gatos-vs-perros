@@ -1,0 +1,1917 @@
+{
+ "slots": [
+  "casco",
+  "armadura",
+  "pantalones",
+  "zapatos",
+  "arma"
+ ],
+ "rarezas": [
+  "normal",
+  "superior",
+  "epico",
+  "legendario"
+ ],
+ "objetos": [
+  {
+   "id": "casco_pesado_normal",
+   "nombre": "Yelmo de hierro",
+   "slot": "casco",
+   "rareza": "normal",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "casco_pesado_superior",
+   "nombre": "Yelmo de acero azul",
+   "slot": "casco",
+   "rareza": "superior",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "casco_pesado_epico",
+   "nombre": "Yelmo real",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "casco_pesado_legendario",
+   "nombre": "Yelmo del sol",
+   "slot": "casco",
+   "rareza": "legendario",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "armadura_pesado_normal",
+   "nombre": "Coraza de hierro",
+   "slot": "armadura",
+   "rareza": "normal",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "armadura_pesado_superior",
+   "nombre": "Coraza de acero azul",
+   "slot": "armadura",
+   "rareza": "superior",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   }
+  },
+  {
+   "id": "armadura_pesado_epico",
+   "nombre": "Coraza real",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   }
+  },
+  {
+   "id": "armadura_pesado_legendario",
+   "nombre": "Coraza del sol",
+   "slot": "armadura",
+   "rareza": "legendario",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 10,
+    "defensa": 10
+   }
+  },
+  {
+   "id": "pantalones_pesado_normal",
+   "nombre": "Grebas de hierro",
+   "slot": "pantalones",
+   "rareza": "normal",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "resistencia": 1
+   }
+  },
+  {
+   "id": "pantalones_pesado_superior",
+   "nombre": "Grebas de acero azul",
+   "slot": "pantalones",
+   "rareza": "superior",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   }
+  },
+  {
+   "id": "pantalones_pesado_epico",
+   "nombre": "Grebas real",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   }
+  },
+  {
+   "id": "pantalones_pesado_legendario",
+   "nombre": "Grebas del sol",
+   "slot": "pantalones",
+   "rareza": "legendario",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   }
+  },
+  {
+   "id": "zapatos_pesado_normal",
+   "nombre": "Botas de placas de hierro",
+   "slot": "zapatos",
+   "rareza": "normal",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "velocidad": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "zapatos_pesado_superior",
+   "nombre": "Botas de placas de acero azul",
+   "slot": "zapatos",
+   "rareza": "superior",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "velocidad": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "zapatos_pesado_epico",
+   "nombre": "Botas de placas real",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "velocidad": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "zapatos_pesado_legendario",
+   "nombre": "Botas de placas del sol",
+   "slot": "zapatos",
+   "rareza": "legendario",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "velocidad": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "casco_mago_normal",
+   "nombre": "Capucha de lino",
+   "slot": "casco",
+   "rareza": "normal",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "casco_mago_superior",
+   "nombre": "Capucha del aprendiz",
+   "slot": "casco",
+   "rareza": "superior",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "casco_mago_epico",
+   "nombre": "Capucha del archimago",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "casco_mago_legendario",
+   "nombre": "Capucha celestial",
+   "slot": "casco",
+   "rareza": "legendario",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "armadura_mago_normal",
+   "nombre": "Túnica de lino",
+   "slot": "armadura",
+   "rareza": "normal",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "armadura_mago_superior",
+   "nombre": "Túnica del aprendiz",
+   "slot": "armadura",
+   "rareza": "superior",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   }
+  },
+  {
+   "id": "armadura_mago_epico",
+   "nombre": "Túnica del archimago",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   }
+  },
+  {
+   "id": "armadura_mago_legendario",
+   "nombre": "Túnica celestial",
+   "slot": "armadura",
+   "rareza": "legendario",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 10,
+    "defensa": 10
+   }
+  },
+  {
+   "id": "pantalones_mago_normal",
+   "nombre": "Falda arcana de lino",
+   "slot": "pantalones",
+   "rareza": "normal",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "resistencia": 1
+   }
+  },
+  {
+   "id": "pantalones_mago_superior",
+   "nombre": "Falda arcana del aprendiz",
+   "slot": "pantalones",
+   "rareza": "superior",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   }
+  },
+  {
+   "id": "pantalones_mago_epico",
+   "nombre": "Falda arcana del archimago",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   }
+  },
+  {
+   "id": "pantalones_mago_legendario",
+   "nombre": "Falda arcana celestial",
+   "slot": "pantalones",
+   "rareza": "legendario",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   }
+  },
+  {
+   "id": "zapatos_mago_normal",
+   "nombre": "Sandalias de lino",
+   "slot": "zapatos",
+   "rareza": "normal",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "velocidad": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "zapatos_mago_superior",
+   "nombre": "Sandalias del aprendiz",
+   "slot": "zapatos",
+   "rareza": "superior",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "velocidad": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "zapatos_mago_epico",
+   "nombre": "Sandalias del archimago",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "velocidad": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "zapatos_mago_legendario",
+   "nombre": "Sandalias celestial",
+   "slot": "zapatos",
+   "rareza": "legendario",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "velocidad": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "casco_ligero_normal",
+   "nombre": "Gorro de cuero de hierro",
+   "slot": "casco",
+   "rareza": "normal",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "casco_ligero_superior",
+   "nombre": "Gorro de cuero de acero azul",
+   "slot": "casco",
+   "rareza": "superior",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "casco_ligero_epico",
+   "nombre": "Gorro de cuero real",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "casco_ligero_legendario",
+   "nombre": "Gorro de cuero del sol",
+   "slot": "casco",
+   "rareza": "legendario",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "armadura_ligero_normal",
+   "nombre": "Chaleco de hierro",
+   "slot": "armadura",
+   "rareza": "normal",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "armadura_ligero_superior",
+   "nombre": "Chaleco de acero azul",
+   "slot": "armadura",
+   "rareza": "superior",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   }
+  },
+  {
+   "id": "armadura_ligero_epico",
+   "nombre": "Chaleco real",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   }
+  },
+  {
+   "id": "armadura_ligero_legendario",
+   "nombre": "Chaleco del sol",
+   "slot": "armadura",
+   "rareza": "legendario",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 10,
+    "defensa": 10
+   }
+  },
+  {
+   "id": "pantalones_ligero_normal",
+   "nombre": "Calzas de hierro",
+   "slot": "pantalones",
+   "rareza": "normal",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "resistencia": 1
+   }
+  },
+  {
+   "id": "pantalones_ligero_superior",
+   "nombre": "Calzas de acero azul",
+   "slot": "pantalones",
+   "rareza": "superior",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   }
+  },
+  {
+   "id": "pantalones_ligero_epico",
+   "nombre": "Calzas real",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   }
+  },
+  {
+   "id": "pantalones_ligero_legendario",
+   "nombre": "Calzas del sol",
+   "slot": "pantalones",
+   "rareza": "legendario",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   }
+  },
+  {
+   "id": "zapatos_ligero_normal",
+   "nombre": "Botas ligeras de hierro",
+   "slot": "zapatos",
+   "rareza": "normal",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "velocidad": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "zapatos_ligero_superior",
+   "nombre": "Botas ligeras de acero azul",
+   "slot": "zapatos",
+   "rareza": "superior",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "velocidad": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "zapatos_ligero_epico",
+   "nombre": "Botas ligeras real",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "velocidad": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "zapatos_ligero_legendario",
+   "nombre": "Botas ligeras del sol",
+   "slot": "zapatos",
+   "rareza": "legendario",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "labrador",
+    "mau_egipcio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "velocidad": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "casco_monje_normal",
+   "nombre": "Cinta de hierro",
+   "slot": "casco",
+   "rareza": "normal",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "casco_monje_superior",
+   "nombre": "Cinta de acero azul",
+   "slot": "casco",
+   "rareza": "superior",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "casco_monje_epico",
+   "nombre": "Cinta real",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "casco_monje_legendario",
+   "nombre": "Cinta del sol",
+   "slot": "casco",
+   "rareza": "legendario",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "armadura_monje_normal",
+   "nombre": "Gi de hierro",
+   "slot": "armadura",
+   "rareza": "normal",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "armadura_monje_superior",
+   "nombre": "Gi de acero azul",
+   "slot": "armadura",
+   "rareza": "superior",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   }
+  },
+  {
+   "id": "armadura_monje_epico",
+   "nombre": "Gi real",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   }
+  },
+  {
+   "id": "armadura_monje_legendario",
+   "nombre": "Gi del sol",
+   "slot": "armadura",
+   "rareza": "legendario",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 10,
+    "defensa": 10
+   }
+  },
+  {
+   "id": "pantalones_monje_normal",
+   "nombre": "Pantalón de gi de hierro",
+   "slot": "pantalones",
+   "rareza": "normal",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "vida": 1,
+    "resistencia": 1
+   }
+  },
+  {
+   "id": "pantalones_monje_superior",
+   "nombre": "Pantalón de gi de acero azul",
+   "slot": "pantalones",
+   "rareza": "superior",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   }
+  },
+  {
+   "id": "pantalones_monje_epico",
+   "nombre": "Pantalón de gi real",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   }
+  },
+  {
+   "id": "pantalones_monje_legendario",
+   "nombre": "Pantalón de gi del sol",
+   "slot": "pantalones",
+   "rareza": "legendario",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   }
+  },
+  {
+   "id": "zapatos_monje_normal",
+   "nombre": "Zapatillas de hierro",
+   "slot": "zapatos",
+   "rareza": "normal",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "velocidad": 1,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "zapatos_monje_superior",
+   "nombre": "Zapatillas de acero azul",
+   "slot": "zapatos",
+   "rareza": "superior",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "velocidad": 2,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "zapatos_monje_epico",
+   "nombre": "Zapatillas real",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "velocidad": 3,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "zapatos_monje_legendario",
+   "nombre": "Zapatillas del sol",
+   "slot": "zapatos",
+   "rareza": "legendario",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "velocidad": 5,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "arma_mandoble_normal",
+   "nombre": "Mandoble de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "mandoble",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 1
+   }
+  },
+  {
+   "id": "arma_mandoble_superior",
+   "nombre": "Mandoble de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "mandoble",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   }
+  },
+  {
+   "id": "arma_mandoble_epico",
+   "nombre": "Mandoble real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "mandoble",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   }
+  },
+  {
+   "id": "arma_mandoble_legendario",
+   "nombre": "Mandoble del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "mandoble",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "critico": 5
+   }
+  },
+  {
+   "id": "arma_baston_normal",
+   "nombre": "Bastón de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "baston",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "habilidad": 3
+   }
+  },
+  {
+   "id": "arma_baston_superior",
+   "nombre": "Bastón de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "baston",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "habilidad": 6
+   }
+  },
+  {
+   "id": "arma_baston_epico",
+   "nombre": "Bastón real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "baston",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "habilidad": 9
+   }
+  },
+  {
+   "id": "arma_baston_legendario",
+   "nombre": "Bastón del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "baston",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "habilidad": 15
+   }
+  },
+  {
+   "id": "arma_arco_normal",
+   "nombre": "Arco de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "arco",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 1,
+    "critico": 2
+   }
+  },
+  {
+   "id": "arma_arco_superior",
+   "nombre": "Arco de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "arco",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 4
+   }
+  },
+  {
+   "id": "arma_arco_epico",
+   "nombre": "Arco real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "arco",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 3,
+    "critico": 6
+   }
+  },
+  {
+   "id": "arma_arco_legendario",
+   "nombre": "Arco del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "arco",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 5,
+    "critico": 10
+   }
+  },
+  {
+   "id": "arma_dagas_normal",
+   "nombre": "Dagas de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "dagas",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 1,
+    "critico": 2
+   }
+  },
+  {
+   "id": "arma_dagas_superior",
+   "nombre": "Dagas de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "dagas",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 4
+   }
+  },
+  {
+   "id": "arma_dagas_epico",
+   "nombre": "Dagas real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "dagas",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 3,
+    "critico": 6
+   }
+  },
+  {
+   "id": "arma_dagas_legendario",
+   "nombre": "Dagas del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "dagas",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 5,
+    "critico": 10
+   }
+  },
+  {
+   "id": "arma_punos_normal",
+   "nombre": "Vendas de combate de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "punos",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 1,
+    "velocidad": 2
+   }
+  },
+  {
+   "id": "arma_punos_superior",
+   "nombre": "Vendas de combate de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "punos",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 2,
+    "velocidad": 4
+   }
+  },
+  {
+   "id": "arma_punos_epico",
+   "nombre": "Vendas de combate real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "punos",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 3,
+    "velocidad": 6
+   }
+  },
+  {
+   "id": "arma_punos_legendario",
+   "nombre": "Vendas de combate del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "punos",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 5,
+    "velocidad": 10
+   }
+  },
+  {
+   "id": "arma_garrote_normal",
+   "nombre": "Garrote de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "garrote",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "velocidad": 1
+   }
+  },
+  {
+   "id": "arma_garrote_superior",
+   "nombre": "Garrote de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "garrote",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "velocidad": 2
+   }
+  },
+  {
+   "id": "arma_garrote_epico",
+   "nombre": "Garrote real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "garrote",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "velocidad": 3
+   }
+  },
+  {
+   "id": "arma_garrote_legendario",
+   "nombre": "Garrote del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "garrote",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "velocidad": 5
+   }
+  },
+  {
+   "id": "arma_maza_escudo_normal",
+   "nombre": "Maza y escudo de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "maza_escudo",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "arma_maza_escudo_superior",
+   "nombre": "Maza y escudo de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "maza_escudo",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "arma_maza_escudo_epico",
+   "nombre": "Maza y escudo real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "maza_escudo",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "arma_maza_escudo_legendario",
+   "nombre": "Maza y escudo del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "maza_escudo",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "arma_totem_normal",
+   "nombre": "Tótem de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "totem",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "habilidad": 2,
+    "vida": 1
+   }
+  },
+  {
+   "id": "arma_totem_superior",
+   "nombre": "Tótem de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "totem",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "habilidad": 4,
+    "vida": 2
+   }
+  },
+  {
+   "id": "arma_totem_epico",
+   "nombre": "Tótem real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "totem",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "habilidad": 6,
+    "vida": 3
+   }
+  },
+  {
+   "id": "arma_totem_legendario",
+   "nombre": "Tótem del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "totem",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "habilidad": 10,
+    "vida": 5
+   }
+  },
+  {
+   "id": "arma_hueso_normal",
+   "nombre": "Hueso arrojadizo de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "hueso",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "habilidad": 1
+   }
+  },
+  {
+   "id": "arma_hueso_superior",
+   "nombre": "Hueso arrojadizo de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "hueso",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "habilidad": 2
+   }
+  },
+  {
+   "id": "arma_hueso_epico",
+   "nombre": "Hueso arrojadizo real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "hueso",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "habilidad": 3
+   }
+  },
+  {
+   "id": "arma_hueso_legendario",
+   "nombre": "Hueso arrojadizo del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "hueso",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "habilidad": 5
+   }
+  },
+  {
+   "id": "arma_ballesta_normal",
+   "nombre": "Ballesta de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "ballesta",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 1
+   }
+  },
+  {
+   "id": "arma_ballesta_superior",
+   "nombre": "Ballesta de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "ballesta",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   }
+  },
+  {
+   "id": "arma_ballesta_epico",
+   "nombre": "Ballesta real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "ballesta",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   }
+  },
+  {
+   "id": "arma_ballesta_legendario",
+   "nombre": "Ballesta del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "ballesta",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "critico": 5
+   }
+  },
+  {
+   "id": "arma_hachas_normal",
+   "nombre": "Hachas de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "hachas",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 1
+   }
+  },
+  {
+   "id": "arma_hachas_superior",
+   "nombre": "Hachas de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "hachas",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   }
+  },
+  {
+   "id": "arma_hachas_epico",
+   "nombre": "Hachas real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "hachas",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   }
+  },
+  {
+   "id": "arma_hachas_legendario",
+   "nombre": "Hachas del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "hachas",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "critico": 5
+   }
+  },
+  {
+   "id": "arma_lanza_escudo_normal",
+   "nombre": "Lanza y escudo de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "lanza_escudo",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "defensa": 1
+   }
+  },
+  {
+   "id": "arma_lanza_escudo_superior",
+   "nombre": "Lanza y escudo de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "lanza_escudo",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "defensa": 2
+   }
+  },
+  {
+   "id": "arma_lanza_escudo_epico",
+   "nombre": "Lanza y escudo real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "lanza_escudo",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "defensa": 3
+   }
+  },
+  {
+   "id": "arma_lanza_escudo_legendario",
+   "nombre": "Lanza y escudo del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "lanza_escudo",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "defensa": 5
+   }
+  },
+  {
+   "id": "arma_piolet_normal",
+   "nombre": "Piolet de hierro",
+   "slot": "arma",
+   "rareza": "normal",
+   "arma": "piolet",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 1,
+   "bonos": {
+    "fuerza": 2,
+    "velocidad": 1
+   }
+  },
+  {
+   "id": "arma_piolet_superior",
+   "nombre": "Piolet de acero azul",
+   "slot": "arma",
+   "rareza": "superior",
+   "arma": "piolet",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 4,
+   "bonos": {
+    "fuerza": 4,
+    "velocidad": 2
+   }
+  },
+  {
+   "id": "arma_piolet_epico",
+   "nombre": "Piolet real",
+   "slot": "arma",
+   "rareza": "epico",
+   "arma": "piolet",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 8,
+   "bonos": {
+    "fuerza": 6,
+    "velocidad": 3
+   }
+  },
+  {
+   "id": "arma_piolet_legendario",
+   "nombre": "Piolet del sol",
+   "slot": "arma",
+   "rareza": "legendario",
+   "arma": "piolet",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 12,
+   "bonos": {
+    "fuerza": 10,
+    "velocidad": 5
+   }
+  }
+ ]
+}

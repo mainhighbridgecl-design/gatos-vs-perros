@@ -5,6 +5,13 @@ extends Node3D
 ## Al derrotar uno, el jugador gana su experiencia (Red.progreso).
 ## Por ahora los monstruos son de cada jugador (no se comparten online).
 
+signal botin(id: String, resultado: String)   # objeto que soltó un monstruo y qué pasó con él
+
+## Probabilidad de soltar equipo y pesos de rareza (normal, superior, épico, legendario) según el rango.
+const PROB_BOTIN := {"normal": 0.22, "minijefe": 1.0, "jefe": 1.0}
+const PESOS := {"normal": [70, 24, 5, 1], "minijefe": [30, 45, 20, 5], "jefe": [0, 40, 45, 15]}
+const RAREZAS := ["normal", "superior", "epico", "legendario"]
+
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
 const RUTA_INDICE := "res://juego/datos/mundo/indice.json"
 const RUTA_DATOS := "res://juego/datos/monstruos.json"
@@ -77,3 +84,36 @@ func _al_derrotar(idx: int) -> void:
 	_vuelve_en[idx] = float(d["reaparece"])
 	if Red.progreso != null:
 		Red.progreso.sumar_exp(int(d["exp"]))
+		_soltar_botin(d)
+
+
+## Equipo para la raza del jugador: rareza según el rango del monstruo (las mejores, solo de monstruos de más nivel).
+func _soltar_botin(d: Dictionary) -> void:
+	var rango := str(d.get("rango", "normal"))
+	if randf() > float(PROB_BOTIN.get(rango, 0.2)):
+		return
+	var pesos: Array = PESOS.get(rango, PESOS["normal"]).duplicate()
+	var nv := int(d.get("nivel", 1))
+	if nv < 3: pesos[1] = 0
+	if nv < 7: pesos[2] = 0
+	if nv < 11: pesos[3] = 0
+	var total := 0
+	for w in pesos:
+		total += int(w)
+	if total <= 0:
+		return
+	var tiro := randi() % total
+	var rareza := "normal"
+	for i in pesos.size():
+		tiro -= int(pesos[i])
+		if tiro < 0:
+			rareza = RAREZAS[i]
+			break
+	var opciones := []
+	for id in Red.progreso.objetos_de_mi_raza():
+		if str(Progresion.objeto(id)["rareza"]) == rareza:
+			opciones.append(id)
+	if opciones.is_empty():
+		return
+	var id: String = opciones[randi() % opciones.size()]
+	botin.emit(id, Red.progreso.recibir_objeto(id))

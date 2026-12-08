@@ -50,3 +50,34 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 		padre.add_child(n)
 		lista.append(n)
 	return lista
+
+
+## Igual que cargar_modelos, pero con el cuerpo sin arma y las piezas de equipo encima ({slot: rareza}).
+## Sin arma equipada lleva la de su clase en rareza normal. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary) -> Array[Node3D]:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+	var eq := equipo.duplicate()
+	if not eq.has("arma"):
+		eq["arma"] = "normal"
+	var lista: Array[Node3D] = []
+	for cuadro in ["quieto", "camina1", "camina2"]:
+		var raiz := Node3D.new()
+		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [raza, cuadro]]
+		for slot in eq:
+			if slot == "casco":
+				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [raza, eq[slot]])
+			else:
+				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], cuadro])
+		for ruta in rutas:
+			if not ResourceLoader.exists(ruta):
+				continue
+			var n: Node3D = (load(ruta) as PackedScene).instantiate()
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = material
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raiz.add_child(n)
+		raiz.visible = cuadro == "quieto"
+		padre.add_child(raiz)
+		lista.append(raiz)
+	return lista

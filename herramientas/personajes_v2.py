@@ -65,8 +65,9 @@ RAZAS = [
 
 
 # ----------------------------------------------------------------------------- cuerpo
-def personaje(lado, p, paso=0):
-    """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás)."""
+def personaje(lado, p, paso=0, con_arma=True):
+    """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás).
+    con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py)."""
     m = vx.Model(); b = m.box; put = m.put
     PEL, PEL2, CLA = p["pelo"], p["pelo2"], p["claro"]
     ROPA, RIB = p["ropa"], p["ribete"]
@@ -151,7 +152,8 @@ def personaje(lado, p, paso=0):
     # ---- cola
     cola(m, lado, p, W)
     # ---- arma (la mano que la empuña se adelanta para tomarla sin cruzar brazo ni hombro)
-    arma(m, p, W, paso, pata)
+    if con_arma:
+        arma(m, p, W, paso, pata)
     pelaje_cuerpo(m, p)
     return m
 

@@ -16,8 +16,12 @@ class_name Progresion
 
 signal cambio                       # cualquier cosa cambió (exp, puntos, stats, árbol, equipo)
 signal nivel_subido(nivel: int)
+signal equipo_cambiado              # cambió lo que lleva puesto (para el modelo 3D)
 
 const RUTA_HABILIDADES := "res://juego/datos/habilidades.json"
+const RUTA_EQUIPO := "res://juego/datos/equipo.json"
+const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+const INVENTARIO_MAX := 40
 const NIVEL_MAX := 15
 const RANGO_MAX := 3
 const SLOTS_ACTIVAS := 4
@@ -39,6 +43,7 @@ const TEXTO_STAT := {
 }
 
 static var _datos := {}             # habilidades.json, se lee una vez
+static var _objetos := {}           # equipo.json: id -> objeto
 
 var raza := ""                      # id corto: "maine_coon", "husky_siberiano"...
 var nivel := 1
@@ -49,6 +54,8 @@ var stats := {}                     # stat -> puntos puestos
 var rangos := {}                    # id de habilidad -> rango (1..3)
 var activas: Array = ["", "", "", ""]
 var pasivas: Array = ["", ""]
+var equipo := {}                    # slot -> id de objeto (juego/datos/equipo.json)
+var inventario: Array = []          # ids de objetos guardados
 
 
 ## raza_juego: "gato_maine_coon" o "maine_coon".
@@ -110,13 +117,14 @@ func subir_stat(s: String) -> bool:
 
 ## Valores finales que usa el combate y el HUD.
 func valores() -> Dictionary:
-	var v := int(stats.get("vida", 0))
-	var f := int(stats.get("fuerza", 0))
-	var h := int(stats.get("habilidad", 0))
-	var d := 10 + 6 * int(stats.get("defensa", 0))
-	var r := 10 + 6 * int(stats.get("resistencia", 0))
-	var ve := int(stats.get("velocidad", 0))
-	var c := int(stats.get("critico", 0))
+	var t := stats_totales()
+	var v := int(t.get("vida", 0))
+	var f := int(t.get("fuerza", 0))
+	var h := int(t.get("habilidad", 0))
+	var d := 10 + 6 * int(t.get("defensa", 0))
+	var r := 10 + 6 * int(t.get("resistencia", 0))
+	var ve := int(t.get("velocidad", 0))
+	var c := int(t.get("critico", 0))
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	return {
 		"vida_max": 600 + 60 * v + 20 * nv,
@@ -130,6 +138,112 @@ func valores() -> Dictionary:
 		"prob_critico": 0.05 + 0.02 * c,
 		"danio_critico": 1.5,
 	}
+
+
+## Puntos de stat repartidos + los bonos del equipo puesto.
+func stats_totales() -> Dictionary:
+	var t := stats.duplicate()
+	for slot in equipo:
+		var o := objeto(str(equipo[slot]))
+		var b: Dictionary = o.get("bonos", {})
+		for s in b:
+			t[s] = int(t.get(s, 0)) + int(b[s])
+	return t
+
+
+# ------------------------------------------------------------------ equipo
+
+static func objetos() -> Dictionary:
+	if _objetos.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_EQUIPO))
+		if d is Dictionary:
+			for o in d.get("objetos", []):
+				_objetos[str(o["id"])] = o
+	return _objetos
+
+
+## {id, nombre, slot, rareza, razas, nivel, bonos} o {}.
+static func objeto(id: String) -> Dictionary:
+	return objetos().get(id, {})
+
+
+## Objetos que puede usar esta raza (para botín).
+func objetos_de_mi_raza() -> Array:
+	var r := []
+	for id in objetos():
+		if raza in objetos()[id].get("razas", []):
+			r.append(id)
+	return r
+
+
+## "" si puede ponérselo; si no, el motivo para la UI.
+func motivo_no_equipar(id: String) -> String:
+	var o := objeto(id)
+	if o.is_empty():
+		return "Ese objeto no existe."
+	if not raza in o.get("razas", []):
+		return "Tu raza no puede usarlo."
+	if nivel < int(o.get("nivel", 1)):
+		return "Necesitas nivel %d." % int(o["nivel"])
+	return ""
+
+
+## Se pone un objeto del inventario; lo que tenía en ese slot vuelve al inventario.
+func equipar_objeto(id: String) -> bool:
+	if motivo_no_equipar(id) != "" or not id in inventario:
+		return false
+	var slot := str(objeto(id)["slot"])
+	inventario.erase(id)
+	if equipo.has(slot):
+		inventario.append(equipo[slot])
+	equipo[slot] = id
+	equipo_cambiado.emit()
+	cambio.emit()
+	return true
+
+
+func quitar_objeto(slot: String) -> bool:
+	if not equipo.has(slot) or inventario.size() >= INVENTARIO_MAX:
+		return false
+	inventario.append(equipo[slot])
+	equipo.erase(slot)
+	equipo_cambiado.emit()
+	cambio.emit()
+	return true
+
+
+## Botín: si el slot está vacío o el objeto es de mejor rareza y lo puede usar, se lo pone solo;
+## si no, va al inventario (si hay espacio). Devuelve "equipado", "guardado" o "lleno".
+func recibir_objeto(id: String) -> String:
+	if objeto(id).is_empty():
+		return "lleno"
+	var slot := str(objeto(id)["slot"])
+	var orden := ["normal", "superior", "epico", "legendario"]
+	var actual := objeto(str(equipo.get(slot, "")))
+	var mejor := actual.is_empty() or orden.find(objeto(id)["rareza"]) > orden.find(actual.get("rareza", "normal"))
+	if motivo_no_equipar(id) == "" and mejor:
+		if not actual.is_empty():
+			if inventario.size() < INVENTARIO_MAX:
+				inventario.append(equipo[slot])
+		equipo[slot] = id
+		equipo_cambiado.emit()
+		cambio.emit()
+		return "equipado"
+	if inventario.size() >= INVENTARIO_MAX:
+		return "lleno"
+	inventario.append(id)
+	cambio.emit()
+	return "guardado"
+
+
+## {slot: rareza} de lo que lleva puesto, para el modelo 3D.
+func rarezas_puestas() -> Dictionary:
+	var r := {}
+	for slot in equipo:
+		var o := objeto(str(equipo[slot]))
+		if not o.is_empty():
+			r[slot] = str(o["rareza"])
+	return r
 
 
 # ------------------------------------------------------------------ árbol de habilidades
@@ -243,6 +357,7 @@ func a_diccionario() -> Dictionary:
 		"nivel": nivel, "exp": experiencia, "puntos_stat": puntos_stat, "puntos_habilidad": puntos_habilidad,
 		"stats": stats.duplicate(), "rangos": rangos.duplicate(),
 		"activas": activas.duplicate(), "pasivas": pasivas.duplicate(),
+		"equipo": equipo.duplicate(), "inventario": inventario.duplicate(),
 	}
 
 
@@ -263,6 +378,16 @@ func desde_diccionario(d: Dictionary) -> void:
 			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
 	pasivas = _slots(d.get("pasivas", []), SLOTS_PASIVAS, "pasiva")
+	equipo = {}
+	var eq: Dictionary = d.get("equipo", {})
+	for slot in eq:
+		var o := objeto(str(eq[slot]))
+		if not o.is_empty() and str(o["slot"]) == str(slot) and raza in o.get("razas", []):
+			equipo[str(slot)] = str(eq[slot])
+	inventario = []
+	for id in d.get("inventario", []):
+		if not objeto(str(id)).is_empty() and inventario.size() < INVENTARIO_MAX:
+			inventario.append(str(id))
 
 
 func _slots(guardado: Array, n: int, tipo: String) -> Array:
