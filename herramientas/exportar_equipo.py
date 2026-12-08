@@ -2,7 +2,7 @@
 
 python3 herramientas/exportar_equipo.py
 
-Por raza y por cuadro (quieto, camina1, camina2):
+Por raza y por cuadro (quieto, camina1, camina2, ataque1, ataque2):
   arte3d/personajes/<lado>_<raza>/cuerpo_<cuadro>.glb          el cuerpo sin arma
   arte3d/equipo/<lado>_<raza>/<slot>_<rareza>_<cuadro>.glb       cada pieza (casco, armadura, pantalones, zapatos, arma)
 Las piezas van encima del cuerpo con el mismo centro, así que en el juego se cuelgan del mismo nodo.
@@ -154,7 +154,7 @@ def main():
         os.makedirs(c_equipo, exist_ok=True)
         for f_ in os.listdir(c_equipo):
             os.remove(os.path.join(c_equipo, f_))
-        for tag, paso in pv2.CUADROS:
+        for tag, paso in pv2.CUADROS_3D:      # también ataque1 / ataque2: el equipo sigue al golpe
             cuerpo, pzs = eq.piezas(lado, p, paso)
             P, N, T, C, I = malla_junta(cuerpo, centro)
             ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", P, N, T, C, I)

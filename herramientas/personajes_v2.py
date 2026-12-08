@@ -66,8 +66,19 @@ RAZAS = [
 
 # ----------------------------------------------------------------------------- cuerpo
 def personaje(lado, p, paso=0, con_arma=True):
-    """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás).
+    """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás),
+    "ataque1" / "ataque2": preparación y golpe del ataque básico (POSES_ATAQUE).
     con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py)."""
+    ataque = paso if isinstance(paso, str) else None
+    if ataque:
+        # golpe: la pierna izquierda da un paso adelante; los brazos los mueve _pose_ataque
+        m = _personaje(lado, p, 1 if ataque == "ataque2" else 0, con_arma, brazos=0)
+        _pose_ataque(m, p, ataque, 15 + p.get("ancho", 0))
+        return m
+    return _personaje(lado, p, paso, con_arma, brazos=paso)
+
+
+def _personaje(lado, p, paso, con_arma, brazos):
     m = vx.Model(); b = m.box; put = m.put
     PEL, PEL2, CLA = p["pelo"], p["pelo2"], p["claro"]
     ROPA, RIB = p["ropa"], p["ribete"]
@@ -130,7 +141,7 @@ def personaje(lado, p, paso=0, con_arma=True):
         b(1, 22, 2, W - 2, 2, 8, osc(ROPA, 0.85) if eq != "ligera" else ROPA)
     # ---- hombros y brazos (se balancean al caminar)
     for i, ax in enumerate((-5, W)):
-        dz = -paso if i == 0 else paso
+        dz = -brazos if i == 0 else brazos
         if eq == "armadura":
             b(ax - (1 if i == 0 else 0), 21, 2, 6, 3, 8, ROPA); b(ax - (1 if i == 0 else 0), 24, 3, 6, 1, 6, cla(ROPA)); b(ax - (1 if i == 0 else 0), 20, 2, 6, 1, 8, RIB)
             if p.get("pinchos"):
@@ -152,10 +163,97 @@ def personaje(lado, p, paso=0, con_arma=True):
     # ---- cola
     cola(m, lado, p, W)
     # ---- arma (la mano que la empuña se adelanta para tomarla sin cruzar brazo ni hombro)
+    antes = dict(m.v)
     if con_arma:
-        arma(m, p, W, paso, pata)
+        arma(m, p, W, brazos, pata)
+    # lo que puso el arma (para moverlo aparte en el ataque)
+    m.arma_k = {k for k, c in m.v.items() if antes.get(k) != c}
     pelaje_cuerpo(m, p)
     return m
+
+
+# ----------------------------------------------------------------------------- ataque básico
+# Por arma: {lado: (giro del brazo, giro del arma)} en grados, para "ataque1" (preparación) y "ataque2" (golpe).
+# Giro del brazo: 0 colgando, +90 estirado al frente, -90 atrás, -150 arriba por sobre la cabeza.
+# Giro del arma: hacia dónde apunta lo que en reposo apunta hacia arriba: 0 arriba, -90 al frente,
+# +90 atrás. Si es igual al del brazo, el arma va fija en la mano. "d" = mano derecha, "i" = izquierda.
+POSES_ATAQUE = {
+    "mandoble":     {"ataque1": {"d": (-150, 45)}, "ataque2": {"d": (65, -115)}},           # tajo de arriba abajo
+    "garrote":      {"ataque1": {"d": (-145, 40)}, "ataque2": {"d": (60, -110)}},           # garrotazo
+    "piolet":       {"ataque1": {"d": (-150, 40)}, "ataque2": {"d": (55, -125)}},           # piolet clavado
+    "maza_escudo":  {"ataque1": {"d": (-140, 40), "i": (35, 35)}, "ataque2": {"d": (55, -105), "i": (25, 25)}},
+    "hachas":       {"ataque1": {"d": (-150, 45), "i": (-150, 45)}, "ataque2": {"d": (60, -110), "i": (60, -110)}},
+    "baston":       {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},             # golpe de bastón
+    "totem":        {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},
+    "hueso":        {"ataque1": {"d": (-155, 55)}, "ataque2": {"d": (80, -40)}},            # lanzar hueso
+    "dagas":        {"ataque1": {"d": (-35, -35), "i": (55, -55)}, "ataque2": {"d": (90, -90), "i": (-30, -30)}},   # estocada
+    "punos":        {"ataque1": {"d": (-30, -30), "i": (70, 70)}, "ataque2": {"d": (92, 92), "i": (15, 15)}},     # puñetazo
+    "lanza_escudo": {"ataque1": {"d": (5, -90), "i": (40, 40)}, "ataque2": {"d": (85, -90), "i": (25, 25)}},       # estocada
+    "arco":         {"ataque1": {"i": (80, 0), "d": (60, 60)}, "ataque2": {"i": (80, 0), "d": (-45, -45)}},       # tensar y soltar
+    "ballesta":     {"ataque1": {"d": (80, 0)}, "ataque2": {"d": (72, 14)}},                 # apuntar y disparar
+}
+HOMBRO = (21.5, 5.5)       # (y, z) del eje del hombro
+MANO = (9.0, 11.0)         # (y, z) donde se toma el arma
+
+
+def _rot(y, z, g):
+    """Gira (y, z) g grados: con g = 90, lo que apunta abajo pasa a apuntar al frente (+z)."""
+    import math
+    r = math.radians(g); c, s_ = math.cos(r), math.sin(r)
+    return y * c + z * s_, -y * s_ + z * c
+
+
+def _pose_ataque(m, p, cuadro, W):
+    pose = POSES_ATAQUE.get(p["arma"], {}).get(cuadro, {})
+    for lado_mano, (g_brazo, g_arma) in pose.items():
+        derecha = lado_mano == "d"
+        en_lado = (lambda x: x >= W) if derecha else (lambda x: x < 0)
+        mitad = (lambda x: x >= W / 2) if derecha else (lambda x: x < W / 2)
+        # brazo: bajo la hombrera, del lado de afuera, sin la capa / carcaj de la espalda
+        brazo = {k: c for k, c in m.v.items() if k not in m.arma_k and en_lado(k[0]) and k[1] <= 19 and k[2] >= 2}
+        arma_v = {k: c for k, c in m.v.items() if k in m.arma_k and mitad(k[0])}
+        for k in list(brazo) + list(arma_v):
+            del m.v[k]
+        g_rel = g_arma - g_brazo
+        hy, hz = HOMBRO; my, mz = MANO
+
+        def ida_brazo(y, z):
+            ry, rz = _rot(y - hy, z - hz, g_brazo)
+            return ry + hy, rz + hz
+
+        def vuelta_brazo(y, z):
+            ry, rz = _rot(y - hy, z - hz, -g_brazo)
+            return ry + hy, rz + hz
+
+        def ida_arma(y, z):
+            ry, rz = _rot(y - my, z - mz, g_rel)
+            return ida_brazo(ry + my, rz + mz)
+
+        def vuelta_arma(y, z):
+            y, z = vuelta_brazo(y, z)
+            ry, rz = _rot(y - my, z - mz, -g_rel)
+            return ry + my, rz + mz
+
+        for fuente, ida, vuelta in ((brazo, ida_brazo, vuelta_brazo), (arma_v, ida_arma, vuelta_arma)):
+            _girar(m, fuente, ida, vuelta)
+
+
+def _girar(m, fuente, ida, vuelta):
+    """Pone `fuente` girada (en el plano y-z) sin huecos: recorre las celdas de destino y busca su origen."""
+    if not fuente:
+        return
+    pts = [ida(y + 0.5, z + 0.5) for (_x, y, z) in fuente]
+    y0 = int(min(q[0] for q in pts)) - 2; y1 = int(max(q[0] for q in pts)) + 2
+    z0 = int(min(q[1] for q in pts)) - 2; z1 = int(max(q[1] for q in pts)) + 2
+    xs = {k[0] for k in fuente}
+    for y in range(y0, y1 + 1):
+        for z in range(z0, z1 + 1):
+            oy, oz = vuelta(y + 0.5, z + 0.5)
+            oy, oz = int(oy // 1), int(oz // 1)
+            for x in xs:
+                c = fuente.get((x, oy, oz))
+                if c is not None and y >= 0:
+                    m.v[(x, y, z)] = c
 
 
 def pelaje_cuerpo(m, p):
@@ -392,6 +490,9 @@ DIRS = ["frente_izq", "frente_der", "espalda_der", "espalda_izq"]
 # Razas aprobadas por el dueño en su versión anterior (commit bff6c82): no se vuelven a generar.
 CONGELADAS = {"gato_esfinge", "gato_gato_negro", "gato_siames", "perro_beagle", "perro_husky_siberiano"}
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
+# Solo en 3D (exportar_3d.py, exportar_equipo.py): preparación y golpe del ataque básico.
+CUADROS_ATAQUE = [("ataque1", "ataque1"), ("ataque2", "ataque2")]
+CUADROS_3D = CUADROS + CUADROS_ATAQUE
 
 
 def rot(v, n):
