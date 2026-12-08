@@ -2,9 +2,11 @@
  "reglas": {
   "slots_activas": 4,
   "slots_pasivas": 2,
+  "nivel_max": 15,
   "puntos_por_nivel": 1,
-  "rango_max": 5,
-  "mejora_por_rango": "+10% del efecto por rango (daño, curación, duración o escudo)",
+  "rango_max": 3,
+  "mejora_por_rango": "+15% del efecto por rango (daño, curación, duración o escudo)",
+  "orden_rama": "activa nv 1 -> activa nv 6 -> pasiva nv 10 -> definitiva nv 15; cada una pide la anterior de su rama",
   "niveles_rama": {
    "activa_1": 1,
    "activa_2": 6,
@@ -23,7 +25,8 @@
     "tipo": "pasiva",
     "nombre": "Melena de león",
     "icono": "escudo",
-    "texto": "+8% vida máxima."
+    "texto": "+8% vida máxima.",
+    "id": "maine_coon__melena_de_leon"
    },
    "ramas": [
     {
@@ -38,7 +41,8 @@
        "enfriamiento": 6,
        "texto": "Gira con el mandoble y golpea a todos alrededor (140%).",
        "nivel": 1,
-       "efecto": "Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas."
+       "efecto": "Media luna plateada que da una vuelta completa alrededor del gato, con chispitas blancas.",
+       "id": "maine_coon__tajo_giratorio"
       },
       {
        "tipo": "activa",
@@ -48,14 +52,16 @@
        "enfriamiento": 10,
        "texto": "Corre hasta 5 bloques y golpea al primero (120%); lo derriba 0,5 s.",
        "nivel": 6,
-       "efecto": "Estela de cubitos de polvo detrás y un destello dorado al chocar."
+       "efecto": "Estela de cubitos de polvo detrás y un destello dorado al chocar.",
+       "id": "maine_coon__embestida"
       },
       {
        "tipo": "pasiva",
        "nombre": "Filo del león",
        "icono": "garras",
        "texto": "+12% daño crítico con el mandoble.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "maine_coon__filo_del_leon"
       },
       {
        "tipo": "activa",
@@ -66,7 +72,8 @@
        "texto": "Golpe gigante en cono hacia adelante (350%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza."
+       "efecto": "La espada brilla dorada, deja un abanico de luz gigante y una corona de cubitos dorados sobre la cabeza.",
+       "id": "maine_coon__corte_del_rey"
       }
      ]
     },
@@ -82,7 +89,8 @@
        "enfriamiento": 12,
        "texto": "Los enemigos cercanos te atacan a ti 4 s; tú ganas +20% defensa.",
        "nivel": 1,
-       "efecto": "Onda roja que sale del pecho en anillo y un signo de exclamación rojo sobre cada enemigo."
+       "efecto": "Onda roja que sale del pecho en anillo y un signo de exclamación rojo sobre cada enemigo.",
+       "id": "maine_coon__grito_de_guerra"
       },
       {
        "tipo": "activa",
@@ -92,14 +100,16 @@
        "enfriamiento": 16,
        "texto": "Bloquea el 60% del daño que recibes por 3 s.",
        "nivel": 6,
-       "efecto": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes."
+       "efecto": "Escudo cuadrado de placas grises translúcidas frente al gato; chispas al recibir golpes.",
+       "id": "maine_coon__muro_de_acero"
       },
       {
        "tipo": "pasiva",
        "nombre": "Piel dura",
        "icono": "escudo",
        "texto": "+10% defensa; +5% más si tienes menos de la mitad de vida.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "maine_coon__piel_dura"
       },
       {
        "tipo": "activa",
@@ -110,7 +120,8 @@
        "texto": "6 s sin ser derribado y recuperas 3% de vida por segundo.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura."
+       "efecto": "Cúpula de bloques de piedra transparentes y cubitos verdes que suben mientras cura.",
+       "id": "maine_coon__fortaleza"
       }
      ]
     },
@@ -126,7 +137,8 @@
        "enfriamiento": 14,
        "texto": "+25% velocidad de ataque por 6 s.",
        "nivel": 1,
-       "efecto": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila."
+       "efecto": "Cabeza de león hecha de cubitos naranjas que ruge y se desarma; aura naranja que titila.",
+       "id": "maine_coon__rugido"
       },
       {
        "tipo": "activa",
@@ -136,14 +148,16 @@
        "enfriamiento": 12,
        "texto": "Salta 2 bloques y cae golpeando el área (160%).",
        "nivel": 6,
-       "efecto": "Sombra que crece en el suelo y al caer un anillo de bloques de tierra que saltan y se hunden."
+       "efecto": "Sombra que crece en el suelo y al caer un anillo de bloques de tierra que saltan y se hunden.",
+       "id": "maine_coon__salto_aplastante"
       },
       {
        "tipo": "pasiva",
        "nombre": "Sangre fría",
        "icono": "fuego",
        "texto": "Cada golpe crítico reduce 1 s el enfriamiento de tus habilidades.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "maine_coon__sangre_fria"
       },
       {
        "tipo": "activa",
@@ -154,7 +168,8 @@
        "texto": "10 s con +40% daño y golpes que alcanzan a 2 enemigos.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Melena en llamas naranjas, hojas verdes girando alrededor y el arma con borde de fuego."
+       "efecto": "Melena en llamas naranjas, hojas verdes girando alrededor y el arma con borde de fuego.",
+       "id": "maine_coon__furia_del_bosque"
       }
      ]
     }
@@ -169,7 +184,8 @@
     "tipo": "pasiva",
     "nombre": "Mente antigua",
     "icono": "luz",
-    "texto": "+10% maná máximo y +1 maná por segundo."
+    "texto": "+10% maná máximo y +1 maná por segundo.",
+    "id": "esfinge__mente_antigua"
    },
    "ramas": [
     {
@@ -184,7 +200,8 @@
        "enfriamiento": 3,
        "texto": "Lanza una bola que explota al chocar (150% en área chica).",
        "nivel": 1,
-       "efecto": "Esfera de cubitos naranjas y amarillos con cola de humo; al chocar, estallido de cubos rojos."
+       "efecto": "Esfera de cubitos naranjas y amarillos con cola de humo; al chocar, estallido de cubos rojos.",
+       "id": "esfinge__bola_de_fuego"
       },
       {
        "tipo": "activa",
@@ -194,14 +211,16 @@
        "enfriamiento": 14,
        "texto": "Muro de 5 bloques que quema a quien lo cruza (40% por segundo, 5 s).",
        "nivel": 6,
-       "efecto": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas."
+       "efecto": "Fila de 5 columnas de fuego de vóxeles que suben y bajan como olas.",
+       "id": "esfinge__muro_de_llamas"
       },
       {
        "tipo": "pasiva",
        "nombre": "Brasas",
        "icono": "fuego",
        "texto": "Tus hechizos de fuego dejan al enemigo quemándose (30% en 3 s).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "esfinge__brasas"
       },
       {
        "tipo": "activa",
@@ -212,7 +231,8 @@
        "texto": "Cae un meteoro del cielo tras 1 s (400% en área grande).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga."
+       "efecto": "Círculo rojo de aviso en el suelo; cae una roca de lava con estela y deja un cráter brillante que se apaga.",
+       "id": "esfinge__meteoro"
       }
      ]
     },
@@ -228,7 +248,8 @@
        "enfriamiento": 4,
        "texto": "Atraviesa la fila de enemigos (120%) y los frena 30% por 2 s.",
        "nivel": 1,
-       "efecto": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo."
+       "efecto": "Carámbano celeste largo que atraviesa en línea dejando escarcha blanca en el suelo.",
+       "id": "esfinge__lanza_de_hielo"
       },
       {
        "tipo": "activa",
@@ -238,14 +259,16 @@
        "enfriamiento": 15,
        "texto": "Congela a los enemigos alrededor por 2 s.",
        "nivel": 6,
-       "efecto": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo."
+       "efecto": "Anillo de cristales de hielo que se expande; los enemigos quedan dentro de un cubo de hielo.",
+       "id": "esfinge__nova_helada"
       },
       {
        "tipo": "pasiva",
        "nombre": "Escarcha",
        "icono": "hielo",
        "texto": "+15% daño a enemigos frenados o congelados.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "esfinge__escarcha"
       },
       {
        "tipo": "activa",
@@ -256,7 +279,8 @@
        "texto": "Tormenta de nieve 6 s en un área (60% por segundo y frena 50%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco."
+       "efecto": "Nube gris sobre el área, copos cuadrados que caen en diagonal y el suelo se pinta blanco.",
+       "id": "esfinge__ventisca"
       }
      ]
     },
@@ -272,7 +296,8 @@
        "enfriamiento": 2,
        "texto": "Rayo rápido que salta a 2 enemigos más (90%).",
        "nivel": 1,
-       "efecto": "Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul."
+       "efecto": "Rayo amarillo en zigzag que salta de enemigo en enemigo con un chasquido azul.",
+       "id": "esfinge__chispa"
       },
       {
        "tipo": "activa",
@@ -282,14 +307,16 @@
        "enfriamiento": 10,
        "texto": "Aparece hasta 6 bloques adelante, sin ser golpeado.",
        "nivel": 6,
-       "efecto": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello."
+       "efecto": "El gato se deshace en cubitos violetas y se rearma en el destino con un destello.",
+       "id": "esfinge__teletransporte"
       },
       {
        "tipo": "pasiva",
        "nombre": "Sobrecarga",
        "icono": "electricidad",
        "texto": "Cada 5 hechizos, el siguiente no gasta maná.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "esfinge__sobrecarga"
       },
       {
        "tipo": "activa",
@@ -300,7 +327,8 @@
        "texto": "8 rayos caen sobre los enemigos cercanos (120% cada uno).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco."
+       "efecto": "Nubes negras chicas sobre cada enemigo y rayos verticales amarillos con destello blanco.",
+       "id": "esfinge__tormenta_electrica"
       }
      ]
     }
@@ -315,7 +343,8 @@
     "tipo": "pasiva",
     "nombre": "Ojo de cazador",
     "icono": "flecha",
-    "texto": "+2 bloques de alcance con el arco."
+    "texto": "+2 bloques de alcance con el arco.",
+    "id": "mau_egipcio__ojo_de_cazador"
    },
    "ramas": [
     {
@@ -330,7 +359,8 @@
        "enfriamiento": 6,
        "texto": "Carga 1 s y dispara una flecha fuerte (220%).",
        "nivel": 1,
-       "efecto": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento."
+       "efecto": "Flecha que brilla cada vez más mientras carga; sale con estela verde y anillo de viento.",
+       "id": "mau_egipcio__disparo_cargado"
       },
       {
        "tipo": "activa",
@@ -340,14 +370,16 @@
        "enfriamiento": 8,
        "texto": "Atraviesa a todos los enemigos en línea (140%).",
        "nivel": 6,
-       "efecto": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino."
+       "efecto": "Flecha con punta de luz que deja un túnel de anillos blancos en su camino.",
+       "id": "mau_egipcio__flecha_perforante"
       },
       {
        "tipo": "pasiva",
        "nombre": "Mano firme",
        "icono": "flecha",
        "texto": "+15% probabilidad de crítico si no te mueves 2 s.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mau_egipcio__mano_firme"
       },
       {
        "tipo": "activa",
@@ -358,7 +390,8 @@
        "texto": "8 s: cada flecha es crítica y llega 4 bloques más lejos.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato."
+       "efecto": "Ojo dorado gigante sobre el gato por un instante; flechas con estela dorada todo el rato.",
+       "id": "mau_egipcio__ojo_del_halcon"
       }
      ]
     },
@@ -374,7 +407,8 @@
        "enfriamiento": 6,
        "texto": "Dispara 5 flechas en abanico (70% cada una).",
        "nivel": 1,
-       "efecto": "Abanico de 5 flechas con estelas verdes claras."
+       "efecto": "Abanico de 5 flechas con estelas verdes claras.",
+       "id": "mau_egipcio__flecha_multiple"
       },
       {
        "tipo": "activa",
@@ -384,14 +418,16 @@
        "enfriamiento": 9,
        "texto": "Salta 4 bloques hacia atrás y suelta una flecha (100%).",
        "nivel": 6,
-       "efecto": "Remolino de hojas en el lugar donde estaba y flecha que sale en el aire."
+       "efecto": "Remolino de hojas en el lugar donde estaba y flecha que sale en el aire.",
+       "id": "mau_egipcio__salto_atras"
       },
       {
        "tipo": "pasiva",
        "nombre": "Carcaj ligero",
        "icono": "viento",
        "texto": "+10% velocidad de ataque y de movimiento.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mau_egipcio__carcaj_ligero"
       },
       {
        "tipo": "activa",
@@ -402,7 +438,8 @@
        "texto": "Cae una lluvia de flechas 5 s en un área (80% por segundo).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde."
+       "efecto": "Flechas que suben al cielo y caen como lluvia en un círculo marcado en verde.",
+       "id": "mau_egipcio__lluvia_de_flechas"
       }
      ]
     },
@@ -418,7 +455,8 @@
        "enfriamiento": 10,
        "texto": "La flecha amarra al enemigo al suelo 2 s (100%).",
        "nivel": 1,
-       "efecto": "Flecha con hojas; al pegar brotan enredaderas de cubitos verdes que amarran al enemigo."
+       "efecto": "Flecha con hojas; al pegar brotan enredaderas de cubitos verdes que amarran al enemigo.",
+       "id": "mau_egipcio__flecha_de_enredadera"
       },
       {
        "tipo": "activa",
@@ -428,14 +466,16 @@
        "enfriamiento": 12,
        "texto": "Deja una trampa: el primero que la pisa queda enredado 3 s (150%).",
        "nivel": 6,
-       "efecto": "Flor de espinas escondida en el pasto que se abre de golpe con espinas marrones."
+       "efecto": "Flor de espinas escondida en el pasto que se abre de golpe con espinas marrones.",
+       "id": "mau_egipcio__trampa_de_espinas"
       },
       {
        "tipo": "pasiva",
        "nombre": "Hijo del Nilo",
        "icono": "naturaleza",
        "texto": "Recuperas 2% de vida cada vez que derrotas a un enemigo.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mau_egipcio__hijo_del_nilo"
       },
       {
        "tipo": "activa",
@@ -446,7 +486,8 @@
        "texto": "Llama a un halcón que ataca a tu objetivo 15 s (60% por golpe).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Halcón de vóxeles que baja en picada del cielo y vuela en círculos sobre el objetivo."
+       "efecto": "Halcón de vóxeles que baja en picada del cielo y vuela en círculos sobre el objetivo.",
+       "id": "mau_egipcio__halcon_companero"
       }
      ]
     }
@@ -461,7 +502,8 @@
     "tipo": "pasiva",
     "nombre": "Pelaje sagrado",
     "icono": "luz",
-    "texto": "Tus curaciones son 10% más fuertes."
+    "texto": "Tus curaciones son 10% más fuertes.",
+    "id": "angora__pelaje_sagrado"
    },
    "ramas": [
     {
@@ -476,7 +518,8 @@
        "enfriamiento": 3,
        "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
        "nivel": 1,
-       "efecto": "Columna de luz dorada suave sobre el aliado y cruces doradas chicas que suben."
+       "efecto": "Columna de luz dorada suave sobre el aliado y cruces doradas chicas que suben.",
+       "id": "angora__luz_curativa"
       },
       {
        "tipo": "activa",
@@ -486,14 +529,16 @@
        "enfriamiento": 14,
        "texto": "Área que cura 5% de vida por segundo a los aliados, 6 s.",
        "nivel": 6,
-       "efecto": "Círculo dorado en el suelo con runas cuadradas que giran y chispitas que suben."
+       "efecto": "Círculo dorado en el suelo con runas cuadradas que giran y chispitas que suben.",
+       "id": "angora__circulo_de_luz"
       },
       {
        "tipo": "pasiva",
        "nombre": "Gracia",
        "icono": "luz",
        "texto": "Al curar a alguien con poca vida, la curación es 20% más fuerte.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "angora__gracia"
       },
       {
        "tipo": "activa",
@@ -504,7 +549,8 @@
        "texto": "Levanta a un aliado KO con 50% de vida.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Alas de luz blancas que envuelven al aliado KO; las estrellitas de KO se vuelven doradas y se elevan."
+       "efecto": "Alas de luz blancas que envuelven al aliado KO; las estrellitas de KO se vuelven doradas y se elevan.",
+       "id": "angora__renacer"
       }
      ]
     },
@@ -520,7 +566,8 @@
        "enfriamiento": 10,
        "texto": "Escudo que absorbe daño (20% de tu vida máxima) por 6 s.",
        "nivel": 1,
-       "efecto": "Burbuja dorada transparente con borde de cubitos brillantes que se agrieta al gastarse."
+       "efecto": "Burbuja dorada transparente con borde de cubitos brillantes que se agrieta al gastarse.",
+       "id": "angora__escudo_de_luz"
       },
       {
        "tipo": "activa",
@@ -530,14 +577,16 @@
        "enfriamiento": 12,
        "texto": "Quita frenos, congelados y veneno a ti y a un aliado.",
        "nivel": 6,
-       "efecto": "Gotas de agua celeste que caen y lavan; los efectos malos salen como humito gris."
+       "efecto": "Gotas de agua celeste que caen y lavan; los efectos malos salen como humito gris.",
+       "id": "angora__purificar"
       },
       {
        "tipo": "pasiva",
        "nombre": "Aura serena",
        "icono": "escudo",
        "texto": "Aliados cercanos: +8% defensa.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "angora__aura_serena"
       },
       {
        "tipo": "activa",
@@ -548,7 +597,8 @@
        "texto": "Burbuja 5 s: nadie adentro puede quedar KO.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Gran cúpula blanca con un pilar de luz al centro; plumas blancas cayendo."
+       "efecto": "Gran cúpula blanca con un pilar de luz al centro; plumas blancas cayendo.",
+       "id": "angora__santuario"
       }
      ]
     },
@@ -564,7 +614,8 @@
        "enfriamiento": 3,
        "texto": "Rayo de luz al enemigo (130%); +30% contra jefes.",
        "nivel": 1,
-       "efecto": "Rayo blanco y dorado recto desde el bastón, con destello en forma de estrella al pegar."
+       "efecto": "Rayo blanco y dorado recto desde el bastón, con destello en forma de estrella al pegar.",
+       "id": "angora__rayo_sagrado"
       },
       {
        "tipo": "activa",
@@ -574,14 +625,16 @@
        "enfriamiento": 10,
        "texto": "El bastón golpea el suelo: daño en área (120%) y aturde 1 s.",
        "nivel": 6,
-       "efecto": "Martillo dorado de luz que baja del cielo y golpea el suelo con onda dorada."
+       "efecto": "Martillo dorado de luz que baja del cielo y golpea el suelo con onda dorada.",
+       "id": "angora__martillo_de_luz"
       },
       {
        "tipo": "pasiva",
        "nombre": "Luz que pega",
        "icono": "luz",
        "texto": "Cada vez que haces daño, curas 15% de ese daño a ti.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "angora__luz_que_pega"
       },
       {
        "tipo": "activa",
@@ -592,7 +645,8 @@
        "texto": "Columna de luz del cielo (380%) que también cura a los aliados cerca.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Columna gigante de luz blanca desde el cielo y anillo dorado que sana a los aliados."
+       "efecto": "Columna gigante de luz blanca desde el cielo y anillo dorado que sana a los aliados.",
+       "id": "angora__juicio"
       }
      ]
     }
@@ -607,7 +661,8 @@
     "tipo": "pasiva",
     "nombre": "Siete vidas",
     "icono": "sombra",
-    "texto": "Una vez cada 3 min, un golpe que te dejaría KO te deja con 1 de vida."
+    "texto": "Una vez cada 3 min, un golpe que te dejaría KO te deja con 1 de vida.",
+    "id": "gato_negro__siete_vidas"
    },
    "ramas": [
     {
@@ -622,7 +677,8 @@
        "enfriamiento": 4,
        "texto": "Dos golpes rápidos (2 × 90%).",
        "nivel": 1,
-       "efecto": "Dos cortes cruzados en X de color violeta oscuro."
+       "efecto": "Dos cortes cruzados en X de color violeta oscuro.",
+       "id": "gato_negro__doble_punalada"
       },
       {
        "tipo": "activa",
@@ -632,14 +688,16 @@
        "enfriamiento": 8,
        "texto": "Lanza 6 dagas alrededor (60% cada una).",
        "nivel": 6,
-       "efecto": "Seis dagas plateadas que salen en estrella girando."
+       "efecto": "Seis dagas plateadas que salen en estrella girando.",
+       "id": "gato_negro__abanico_de_dagas"
       },
       {
        "tipo": "pasiva",
        "nombre": "Puntos débiles",
        "icono": "garras",
        "texto": "+20% daño atacando por la espalda.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_negro__puntos_debiles"
       },
       {
        "tipo": "activa",
@@ -650,7 +708,8 @@
        "texto": "3 s girando entre enemigos: 10 golpes de 50%.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "El gato se vuelve una silueta negra que salta entre enemigos dejando cortes violetas."
+       "efecto": "El gato se vuelve una silueta negra que salta entre enemigos dejando cortes violetas.",
+       "id": "gato_negro__danza_de_cuchillas"
       }
      ]
     },
@@ -666,7 +725,8 @@
        "enfriamiento": 8,
        "texto": "Aparece detrás del enemigo y lo golpea (130%).",
        "nivel": 1,
-       "efecto": "Charco negro bajo el gato, desaparece y sale del charco que aparece detrás del enemigo."
+       "efecto": "Charco negro bajo el gato, desaparece y sale del charco que aparece detrás del enemigo.",
+       "id": "gato_negro__paso_sombrio"
       },
       {
        "tipo": "activa",
@@ -676,14 +736,16 @@
        "enfriamiento": 20,
        "texto": "Te vuelves invisible 5 s; el primer golpe hace +100%.",
        "nivel": 6,
-       "efecto": "El gato se vuelve casi transparente con borde violeta; solo se ven sus ojos amarillos."
+       "efecto": "El gato se vuelve casi transparente con borde violeta; solo se ven sus ojos amarillos.",
+       "id": "gato_negro__invisible"
       },
       {
        "tipo": "pasiva",
        "nombre": "Gato de la noche",
        "icono": "sombra",
        "texto": "De noche: +10% velocidad y +10% crítico (además del bonus de los gatos).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_negro__gato_de_la_noche"
       },
       {
        "tipo": "activa",
@@ -694,7 +756,8 @@
        "texto": "3 copias de sombra pelean contigo 8 s (40% de tu daño).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Tres copias negras con ojos amarillos que se despegan de su sombra."
+       "efecto": "Tres copias negras con ojos amarillos que se despegan de su sombra.",
+       "id": "gato_negro__mil_sombras"
       }
      ]
     },
@@ -710,7 +773,8 @@
        "enfriamiento": 12,
        "texto": "8 s: tus golpes dejan veneno (40% en 4 s).",
        "nivel": 1,
-       "efecto": "Las dagas gotean cubitos verdes y dejan burbujas verdes en el enemigo."
+       "efecto": "Las dagas gotean cubitos verdes y dejan burbujas verdes en el enemigo.",
+       "id": "gato_negro__dagas_envenenadas"
       },
       {
        "tipo": "activa",
@@ -720,14 +784,16 @@
        "enfriamiento": 16,
        "texto": "Nube 4 s: los enemigos adentro fallan la mitad de sus golpes.",
        "nivel": 6,
-       "efecto": "Nube gris de cubos que se infla; adentro los enemigos tienen signos de pregunta."
+       "efecto": "Nube gris de cubos que se infla; adentro los enemigos tienen signos de pregunta.",
+       "id": "gato_negro__bomba_de_humo"
       },
       {
        "tipo": "pasiva",
        "nombre": "Manos rápidas",
        "icono": "veneno",
        "texto": "+15% de monedas y de botín al derrotar enemigos.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_negro__manos_rapidas"
       },
       {
        "tipo": "activa",
@@ -738,7 +804,8 @@
        "texto": "Un golpe que siempre es crítico (300%) y roba 10% de vida.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Trébol de cuatro hojas dorado que aparece y estalla en monedas."
+       "efecto": "Trébol de cuatro hojas dorado que aparece y estalla en monedas.",
+       "id": "gato_negro__golpe_de_suerte"
       }
      ]
     }
@@ -753,7 +820,8 @@
     "tipo": "pasiva",
     "nombre": "Equilibrio",
     "icono": "viento",
-    "texto": "+8% esquivar golpes."
+    "texto": "+8% esquivar golpes.",
+    "id": "siames__equilibrio"
    },
    "ramas": [
     {
@@ -768,7 +836,8 @@
        "enfriamiento": 4,
        "texto": "5 golpes muy rápidos (5 × 40%).",
        "nivel": 1,
-       "efecto": "Muchos puños fantasma naranjas al frente, uno tras otro."
+       "efecto": "Muchos puños fantasma naranjas al frente, uno tras otro.",
+       "id": "siames__rafaga_de_punos"
       },
       {
        "tipo": "activa",
@@ -778,14 +847,16 @@
        "enfriamiento": 9,
        "texto": "Salta 4 bloques con una patada (140%) que empuja.",
        "nivel": 6,
-       "efecto": "Estela naranja en arco y círculo de impacto con cubitos blancos."
+       "efecto": "Estela naranja en arco y círculo de impacto con cubitos blancos.",
+       "id": "siames__patada_voladora"
       },
       {
        "tipo": "pasiva",
        "nombre": "Combo",
        "icono": "garras",
        "texto": "Cada golpe seguido suma +3% daño (hasta +30%).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "siames__combo"
       },
       {
        "tipo": "activa",
@@ -796,7 +867,8 @@
        "texto": "Golpe que lanza una onda en línea (400%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Dragón chino de cubitos naranjas que sale del puño y avanza en línea."
+       "efecto": "Dragón chino de cubitos naranjas que sale del puño y avanza en línea.",
+       "id": "siames__puno_del_dragon"
       }
      ]
     },
@@ -812,7 +884,8 @@
        "enfriamiento": 10,
        "texto": "Gira como torbellino 2 s y atrae a los enemigos (50% por golpe).",
        "nivel": 1,
-       "efecto": "Remolino de viento blanco con hojas que gira alrededor del monje."
+       "efecto": "Remolino de viento blanco con hojas que gira alrededor del monje.",
+       "id": "siames__torbellino"
       },
       {
        "tipo": "activa",
@@ -822,14 +895,16 @@
        "enfriamiento": 7,
        "texto": "Corre 6 bloques muy rápido, esquivando todo.",
        "nivel": 6,
-       "efecto": "El monje deja copias transparentes celestes detrás al correr."
+       "efecto": "El monje deja copias transparentes celestes detrás al correr.",
+       "id": "siames__paso_del_viento"
       },
       {
        "tipo": "pasiva",
        "nombre": "Pies ligeros",
        "icono": "viento",
        "texto": "+12% velocidad de movimiento.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "siames__pies_ligeros"
       },
       {
        "tipo": "activa",
@@ -840,7 +915,8 @@
        "texto": "Tornado que avanza y lanza al aire a los enemigos (250%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Tornado alto de cubitos grises y blancos que avanza levantando a los enemigos."
+       "efecto": "Tornado alto de cubitos grises y blancos que avanza levantando a los enemigos.",
+       "id": "siames__tornado"
       }
      ]
     },
@@ -856,7 +932,8 @@
        "enfriamiento": 20,
        "texto": "Quieto 2 s: recuperas 30% de vida y 30% de maná.",
        "nivel": 1,
-       "efecto": "El monje flota en posición de loto con aura celeste y círculos de agua bajo él."
+       "efecto": "El monje flota en posición de loto con aura celeste y círculos de agua bajo él.",
+       "id": "siames__meditacion"
       },
       {
        "tipo": "activa",
@@ -866,14 +943,16 @@
        "enfriamiento": 10,
        "texto": "Golpe que ignora la defensa del enemigo (150%).",
        "nivel": 6,
-       "efecto": "Huella de una palma azul que atraviesa al enemigo y sale por detrás."
+       "efecto": "Huella de una palma azul que atraviesa al enemigo y sale por detrás.",
+       "id": "siames__palma_interior"
       },
       {
        "tipo": "pasiva",
        "nombre": "Cuerpo templado",
        "icono": "agua",
        "texto": "+10% vida y +10% defensa.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "siames__cuerpo_templado"
       },
       {
        "tipo": "activa",
@@ -884,7 +963,8 @@
        "texto": "Lluvia de palmas de energía en área (6 × 80%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Lluvia de palmas azules que caen desde arriba sobre el área."
+       "efecto": "Lluvia de palmas azules que caen desde arriba sobre el área.",
+       "id": "siames__mil_palmas"
       }
      ]
     }
@@ -899,7 +979,8 @@
     "tipo": "pasiva",
     "nombre": "Pillo del barrio",
     "icono": "garras",
-    "texto": "+10% de monedas y +5% de experiencia."
+    "texto": "+10% de monedas y +5% de experiencia.",
+    "id": "gato_rubio__pillo_del_barrio"
    },
    "ramas": [
     {
@@ -914,7 +995,8 @@
        "enfriamiento": 5,
        "texto": "Golpe fuerte (170%) que aturde 0,5 s.",
        "nivel": 1,
-       "efecto": "Estrellitas amarillas girando sobre la cabeza del enemigo aturdido."
+       "efecto": "Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.",
+       "id": "gato_rubio__garrotazo"
       },
       {
        "tipo": "activa",
@@ -924,14 +1006,16 @@
        "enfriamiento": 10,
        "texto": "3 golpes seguidos, el último derriba (3 × 80%).",
        "nivel": 6,
-       "efecto": "Tres golpes con nubecitas de polvo y un \"¡POW!\" de cubitos en el último."
+       "efecto": "Tres golpes con nubecitas de polvo y un \"¡POW!\" de cubitos en el último.",
+       "id": "gato_rubio__golpe_de_pandilla"
       },
       {
        "tipo": "pasiva",
        "nombre": "Brazos fuertes",
        "icono": "tierra",
        "texto": "+10% daño con el garrote.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_rubio__brazos_fuertes"
       },
       {
        "tipo": "activa",
@@ -942,7 +1026,8 @@
        "texto": "Gira con el garrote 4 s golpeando todo alrededor (60% cada 0,5 s).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "El garrote deja un círculo de polvo café y hojas de diario volando."
+       "efecto": "El garrote deja un círculo de polvo café y hojas de diario volando.",
+       "id": "gato_rubio__remolino_callejero"
       }
      ]
     },
@@ -958,7 +1043,8 @@
        "enfriamiento": 12,
        "texto": "El enemigo falla sus golpes 3 s.",
        "nivel": 1,
-       "efecto": "Puñado de arena de cubitos beige que se esparce en la cara del enemigo."
+       "efecto": "Puñado de arena de cubitos beige que se esparce en la cara del enemigo.",
+       "id": "gato_rubio__arena_a_los_ojos"
       },
       {
        "tipo": "activa",
@@ -968,14 +1054,16 @@
        "enfriamiento": 8,
        "texto": "Lanza una lata que rebota entre 3 enemigos (90%).",
        "nivel": 6,
-       "efecto": "Lata plateada que rebota haciendo chispas y suelta sardinitas al final."
+       "efecto": "Lata plateada que rebota haciendo chispas y suelta sardinitas al final.",
+       "id": "gato_rubio__lata_de_sardinas"
       },
       {
        "tipo": "pasiva",
        "nombre": "Sin reglas",
        "icono": "veneno",
        "texto": "+15% daño contra enemigos aturdidos o derribados.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_rubio__sin_reglas"
       },
       {
        "tipo": "activa",
@@ -986,7 +1074,8 @@
        "texto": "Llama a 2 gatos callejeros que pelean contigo 12 s.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Dos gatos callejeros de vóxeles que saltan desde un tarro de basura."
+       "efecto": "Dos gatos callejeros de vóxeles que saltan desde un tarro de basura.",
+       "id": "gato_rubio__pandilla"
       }
      ]
     },
@@ -1002,7 +1091,8 @@
        "enfriamiento": 6,
        "texto": "Rueda 3 bloques y esquiva el próximo golpe.",
        "nivel": 1,
-       "efecto": "Rodada con nubecita de polvo y un brillo blanco en el último momento."
+       "efecto": "Rodada con nubecita de polvo y un brillo blanco en el último momento.",
+       "id": "gato_rubio__esquive"
       },
       {
        "tipo": "activa",
@@ -1012,14 +1102,16 @@
        "enfriamiento": 18,
        "texto": "Come algo rico: recuperas 30% de vida en 3 s.",
        "nivel": 6,
-       "efecto": "Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben."
+       "efecto": "Pescado de vóxeles que se come en tres mordiscos; corazones verdes suben.",
+       "id": "gato_rubio__bocadillo"
       },
       {
        "tipo": "pasiva",
        "nombre": "Siete oficios",
        "icono": "naturaleza",
        "texto": "-10% enfriamiento de todas tus habilidades.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "gato_rubio__siete_oficios"
       },
       {
        "tipo": "activa",
@@ -1030,7 +1122,8 @@
        "texto": "10 s: +30% velocidad, +30% esquivar y el botín es mejor.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor."
+       "efecto": "Gato de la suerte dorado que saluda sobre la cabeza y monedas girando alrededor.",
+       "id": "gato_rubio__gato_con_suerte"
       }
      ]
     }
@@ -1045,7 +1138,8 @@
     "tipo": "pasiva",
     "nombre": "Muralla viva",
     "icono": "escudo",
-    "texto": "+15% vida máxima."
+    "texto": "+15% vida máxima.",
+    "id": "mastin_tibetano__muralla_viva"
    },
    "ramas": [
     {
@@ -1060,7 +1154,8 @@
        "enfriamiento": 6,
        "texto": "Golpe con el escudo (120%) que aturde 1 s.",
        "nivel": 1,
-       "efecto": "Destello cuadrado blanco al frente del escudo y estrellitas sobre el enemigo."
+       "efecto": "Destello cuadrado blanco al frente del escudo y estrellitas sobre el enemigo.",
+       "id": "mastin_tibetano__golpe_de_escudo"
       },
       {
        "tipo": "activa",
@@ -1070,14 +1165,16 @@
        "enfriamiento": 12,
        "texto": "Los enemigos cercanos te atacan a ti 5 s.",
        "nivel": 6,
-       "efecto": "Ondas rojas del mastín y una flecha roja apuntándolo sobre cada enemigo."
+       "efecto": "Ondas rojas del mastín y una flecha roja apuntándolo sobre cada enemigo.",
+       "id": "mastin_tibetano__provocar"
       },
       {
        "tipo": "pasiva",
        "nombre": "Bloqueo",
        "icono": "escudo",
        "texto": "20% de probabilidad de bloquear la mitad de un golpe.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mastin_tibetano__bloqueo"
       },
       {
        "tipo": "activa",
@@ -1088,7 +1185,8 @@
        "texto": "8 s: recibes 50% menos daño y proteges a los aliados detrás de ti.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba."
+       "efecto": "Muralla de bloques de piedra translúcidos detrás del mastín y bandera del bando arriba.",
+       "id": "mastin_tibetano__bastion"
       }
      ]
     },
@@ -1104,7 +1202,8 @@
        "enfriamiento": 5,
        "texto": "Golpe pesado (180%).",
        "nivel": 1,
-       "efecto": "La maza baja con estela gris y deja una grieta en el suelo."
+       "efecto": "La maza baja con estela gris y deja una grieta en el suelo.",
+       "id": "mastin_tibetano__mazazo"
       },
       {
        "tipo": "activa",
@@ -1114,14 +1213,16 @@
        "enfriamiento": 12,
        "texto": "Golpea el suelo: área (110%) y frena 40% por 3 s.",
        "nivel": 6,
-       "efecto": "Anillo de bloques de tierra que se levantan y caen en ola."
+       "efecto": "Anillo de bloques de tierra que se levantan y caen en ola.",
+       "id": "mastin_tibetano__temblor"
       },
       {
        "tipo": "pasiva",
        "nombre": "Peso pesado",
        "icono": "tierra",
        "texto": "Tus golpes no pueden ser esquivados.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mastin_tibetano__peso_pesado"
       },
       {
        "tipo": "activa",
@@ -1132,7 +1233,8 @@
        "texto": "Carga 6 bloques arrastrando a los enemigos (300%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo."
+       "efecto": "Rocas de vóxeles ruedan con el mastín levantando una nube de nieve y polvo.",
+       "id": "mastin_tibetano__avalancha"
       }
      ]
     },
@@ -1148,7 +1250,8 @@
        "enfriamiento": 18,
        "texto": "Escudo que absorbe 25% de tu vida máxima por 6 s.",
        "nivel": 1,
-       "efecto": "El pelaje se cubre de escarcha blanca y copos que caen alrededor."
+       "efecto": "El pelaje se cubre de escarcha blanca y copos que caen alrededor.",
+       "id": "mastin_tibetano__pelaje_de_nieve"
       },
       {
        "tipo": "activa",
@@ -1158,14 +1261,16 @@
        "enfriamiento": 14,
        "texto": "Los enemigos cercanos pegan 20% menos por 5 s.",
        "nivel": 6,
-       "efecto": "Onda celeste con copos que sale de la boca en cono."
+       "efecto": "Onda celeste con copos que sale de la boca en cono.",
+       "id": "mastin_tibetano__aullido_helado"
       },
       {
        "tipo": "pasiva",
        "nombre": "Inamovible",
        "icono": "hielo",
        "texto": "No te pueden empujar ni derribar.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "mastin_tibetano__inamovible"
       },
       {
        "tipo": "activa",
@@ -1176,7 +1281,8 @@
        "texto": "Durante 6 s no puedes quedar KO.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante."
+       "efecto": "Montaña de vóxeles fantasma detrás del mastín y aura blanca muy brillante.",
+       "id": "mastin_tibetano__guardian_del_himalaya"
       }
      ]
     }
@@ -1191,7 +1297,8 @@
     "tipo": "pasiva",
     "nombre": "Buen amigo",
     "icono": "naturaleza",
-    "texto": "Los aliados cerca de ti recuperan 1% de vida por segundo."
+    "texto": "Los aliados cerca de ti recuperan 1% de vida por segundo.",
+    "id": "golden_retriever__buen_amigo"
    },
    "ramas": [
     {
@@ -1206,7 +1313,8 @@
        "enfriamiento": 14,
        "texto": "Pone un tótem que cura 4% por segundo a los aliados cerca, 8 s.",
        "nivel": 1,
-       "efecto": "Tótem de madera tallada que brota del suelo; sus ojos brillan verdes y sueltan hojas."
+       "efecto": "Tótem de madera tallada que brota del suelo; sus ojos brillan verdes y sueltan hojas.",
+       "id": "golden_retriever__totem_de_vida"
       },
       {
        "tipo": "activa",
@@ -1216,14 +1324,16 @@
        "enfriamiento": 3,
        "texto": "Cura a un aliado o a ti (25% de la vida máxima).",
        "nivel": 6,
-       "efecto": "Patita verde brillante que toca al aliado y deja hojas que giran."
+       "efecto": "Patita verde brillante que toca al aliado y deja hojas que giran.",
+       "id": "golden_retriever__toque_sanador"
       },
       {
        "tipo": "pasiva",
        "nombre": "Raíces",
        "icono": "naturaleza",
        "texto": "Tus tótems duran 3 s más.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "golden_retriever__raices"
       },
       {
        "tipo": "activa",
@@ -1234,7 +1344,8 @@
        "texto": "Levanta a todos los aliados KO cercanos con 30% de vida.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Espíritu de perro gigante verde y translúcido que aúlla al cielo."
+       "efecto": "Espíritu de perro gigante verde y translúcido que aúlla al cielo.",
+       "id": "golden_retriever__gran_espiritu"
       }
      ]
     },
@@ -1250,7 +1361,8 @@
        "enfriamiento": 3,
        "texto": "Ola de agua al enemigo (130%) que lo empuja.",
        "nivel": 1,
-       "efecto": "Ola de cubitos azules con forma de pez que choca al enemigo."
+       "efecto": "Ola de cubitos azules con forma de pez que choca al enemigo.",
+       "id": "golden_retriever__espiritu_del_rio"
       },
       {
        "tipo": "activa",
@@ -1260,14 +1372,16 @@
        "enfriamiento": 16,
        "texto": "Lluvia 5 s: cura a aliados y moja a los enemigos (frena 20%).",
        "nivel": 6,
-       "efecto": "Nube azul pequeña con gotas cuadradas; las gotas son verdes sobre los aliados."
+       "efecto": "Nube azul pequeña con gotas cuadradas; las gotas son verdes sobre los aliados.",
+       "id": "golden_retriever__lluvia_sanadora"
       },
       {
        "tipo": "pasiva",
        "nombre": "Corriente",
        "icono": "agua",
        "texto": "Al curar, el aliado gana +10% velocidad 3 s.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "golden_retriever__corriente"
       },
       {
        "tipo": "activa",
@@ -1278,7 +1392,8 @@
        "texto": "Gran ola en área (350%) que cura a los aliados que toca.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Remolino de agua en el área que se levanta como ola y cae."
+       "efecto": "Remolino de agua en el área que se levanta como ola y cae.",
+       "id": "golden_retriever__tormenta_del_espiritu"
       }
      ]
     },
@@ -1294,7 +1409,8 @@
        "enfriamiento": 12,
        "texto": "Enreda a los enemigos de un área 2 s (80%).",
        "nivel": 1,
-       "efecto": "Raíces cafés de vóxeles que salen del suelo y amarran."
+       "efecto": "Raíces cafés de vóxeles que salen del suelo y amarran.",
+       "id": "golden_retriever__raices_atrapantes"
       },
       {
        "tipo": "activa",
@@ -1304,14 +1420,16 @@
        "enfriamiento": 16,
        "texto": "Tú o un aliado: +30% defensa por 6 s.",
        "nivel": 6,
-       "efecto": "Corteza café cubre el cuerpo en placas y salen hojitas."
+       "efecto": "Corteza café cubre el cuerpo en placas y salen hojitas.",
+       "id": "golden_retriever__piel_de_roble"
       },
       {
        "tipo": "pasiva",
        "nombre": "Hermano del bosque",
        "icono": "tierra",
        "texto": "+10% daño de tus hechizos de naturaleza.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "golden_retriever__hermano_del_bosque"
       },
       {
        "tipo": "activa",
@@ -1322,7 +1440,8 @@
        "texto": "Crecen árboles que golpean a los enemigos 6 s (100% por segundo).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Brotan 3 arbolitos de vóxeles que mueven las ramas golpeando."
+       "efecto": "Brotan 3 arbolitos de vóxeles que mueven las ramas golpeando.",
+       "id": "golden_retriever__bosque_vivo"
       }
      ]
     }
@@ -1337,7 +1456,8 @@
     "tipo": "pasiva",
     "nombre": "Buen olfato",
     "icono": "hueso",
-    "texto": "Ves en el minimapa a los enemigos y cofres cercanos."
+    "texto": "Ves en el minimapa a los enemigos y cofres cercanos.",
+    "id": "labrador__buen_olfato"
    },
    "ramas": [
     {
@@ -1352,7 +1472,8 @@
        "enfriamiento": 4,
        "texto": "Lanza un hueso que va y vuelve (2 × 100%).",
        "nivel": 1,
-       "efecto": "Hueso blanco que gira en arco y vuelve, dejando estela blanca curva."
+       "efecto": "Hueso blanco que gira en arco y vuelve, dejando estela blanca curva.",
+       "id": "labrador__hueso_bumeran"
       },
       {
        "tipo": "activa",
@@ -1362,14 +1483,16 @@
        "enfriamiento": 7,
        "texto": "Tres huesos en abanico (3 × 90%).",
        "nivel": 6,
-       "efecto": "Tres huesos girando en abanico."
+       "efecto": "Tres huesos girando en abanico.",
+       "id": "labrador__triple_hueso"
       },
       {
        "tipo": "pasiva",
        "nombre": "Brazo de lanzador",
        "icono": "hueso",
        "texto": "+2 bloques de alcance y +10% daño con huesos.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "labrador__brazo_de_lanzador"
       },
       {
        "tipo": "activa",
@@ -1380,7 +1503,8 @@
        "texto": "Caen huesos 5 s en un área (90% por segundo).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Huesos que caen del cielo rebotando en el suelo."
+       "efecto": "Huesos que caen del cielo rebotando en el suelo.",
+       "id": "labrador__lluvia_de_huesos"
       }
      ]
     },
@@ -1396,7 +1520,8 @@
        "enfriamiento": 10,
        "texto": "Corre 6 bloques; el primer enemigo que toca recibe 150%.",
        "nivel": 1,
-       "efecto": "Nubecitas de polvo y orejas al viento; signo de exclamación al chocar."
+       "efecto": "Nubecitas de polvo y orejas al viento; signo de exclamación al chocar.",
+       "id": "labrador__a_buscar"
       },
       {
        "tipo": "activa",
@@ -1406,14 +1531,16 @@
        "enfriamiento": 8,
        "texto": "Una pelota rebota entre 4 enemigos (80%).",
        "nivel": 6,
-       "efecto": "Pelota roja de vóxeles que rebota dejando estrellitas en cada bote."
+       "efecto": "Pelota roja de vóxeles que rebota dejando estrellitas en cada bote.",
+       "id": "labrador__pelota_saltarina"
       },
       {
        "tipo": "pasiva",
        "nombre": "Energía sin fin",
        "icono": "viento",
        "texto": "+15% recuperación de maná.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "labrador__energia_sin_fin"
       },
       {
        "tipo": "activa",
@@ -1424,7 +1551,8 @@
        "texto": "8 s: +40% velocidad de ataque y de movimiento.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Cola que se mueve rapidísimo, notas musicales y aura amarilla."
+       "efecto": "Cola que se mueve rapidísimo, notas musicales y aura amarilla.",
+       "id": "labrador__hora_de_jugar"
       }
      ]
     },
@@ -1440,7 +1568,8 @@
        "enfriamiento": 10,
        "texto": "Se sacude y moja a los enemigos cerca (100%) y los frena 30%.",
        "nivel": 1,
-       "efecto": "Se sacude y salpican gotas cuadradas celestes en círculo."
+       "efecto": "Se sacude y salpican gotas cuadradas celestes en círculo.",
+       "id": "labrador__chapuzon"
       },
       {
        "tipo": "activa",
@@ -1450,14 +1579,16 @@
        "enfriamiento": 14,
        "texto": "6 s: te mueves +40% y cada golpe te cura 2%.",
        "nivel": 6,
-       "efecto": "Burbujas que suben y estela de agua al caminar."
+       "efecto": "Burbujas que suben y estela de agua al caminar.",
+       "id": "labrador__nadador"
       },
       {
        "tipo": "pasiva",
        "nombre": "Pelaje impermeable",
        "icono": "agua",
        "texto": "+10% defensa y no te afectan los frenos.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "labrador__pelaje_impermeable"
       },
       {
        "tipo": "activa",
@@ -1468,7 +1599,8 @@
        "texto": "Gran ola en línea que arrastra a los enemigos (320%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Ola alta de cubos azules con espuma blanca que avanza en línea."
+       "efecto": "Ola alta de cubos azules con espuma blanca que avanza en línea.",
+       "id": "labrador__ola_gigante"
       }
      ]
     }
@@ -1483,7 +1615,8 @@
     "tipo": "pasiva",
     "nombre": "Nariz de oro",
     "icono": "flecha",
-    "texto": "Ves a los enemigos invisibles cerca de ti."
+    "texto": "Ves a los enemigos invisibles cerca de ti.",
+    "id": "beagle__nariz_de_oro"
    },
    "ramas": [
     {
@@ -1498,7 +1631,8 @@
        "enfriamiento": 4,
        "texto": "Disparo rápido y fuerte (150%).",
        "nivel": 1,
-       "efecto": "Virote con estela café y anillo de viento al salir."
+       "efecto": "Virote con estela café y anillo de viento al salir.",
+       "id": "beagle__virote_certero"
       },
       {
        "tipo": "activa",
@@ -1508,14 +1642,16 @@
        "enfriamiento": 8,
        "texto": "4 virotes seguidos (4 × 60%).",
        "nivel": 6,
-       "efecto": "Cuatro virotes en fila rápida con chasquidos de la ballesta."
+       "efecto": "Cuatro virotes en fila rápida con chasquidos de la ballesta.",
+       "id": "beagle__rafaga"
       },
       {
        "tipo": "pasiva",
        "nombre": "Ojo de rastreador",
        "icono": "flecha",
        "texto": "+15% daño a enemigos marcados.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "beagle__ojo_de_rastreador"
       },
       {
        "tipo": "activa",
@@ -1526,7 +1662,8 @@
        "texto": "Virote gigante que atraviesa todo (400%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Virote gigante que brilla naranja y deja surco en el suelo."
+       "efecto": "Virote gigante que brilla naranja y deja surco en el suelo.",
+       "id": "beagle__disparo_de_caceria"
       }
      ]
     },
@@ -1542,7 +1679,8 @@
        "enfriamiento": 10,
        "texto": "Marca al enemigo 8 s: lo ves siempre y recibe +10% daño.",
        "nivel": 1,
-       "efecto": "Mira roja de cubitos girando sobre la cabeza del enemigo."
+       "efecto": "Mira roja de cubitos girando sobre la cabeza del enemigo.",
+       "id": "beagle__marcar_presa"
       },
       {
        "tipo": "activa",
@@ -1552,14 +1690,16 @@
        "enfriamiento": 16,
        "texto": "Tú y los aliados cerca: +20% velocidad por 6 s.",
        "nivel": 6,
-       "efecto": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo."
+       "efecto": "Ondas naranjas del aullido y huellas de patas que aparecen en el suelo.",
+       "id": "beagle__aullido_de_caceria"
       },
       {
        "tipo": "pasiva",
        "nombre": "Sigue el rastro",
        "icono": "naturaleza",
        "texto": "Al derrotar a un enemigo marcado, se reinicia Marcar presa.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "beagle__sigue_el_rastro"
       },
       {
        "tipo": "activa",
@@ -1570,7 +1710,8 @@
        "texto": "Llama a 3 sabuesos que atacan a tu objetivo 12 s.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos."
+       "efecto": "Tres sabuesos de vóxeles salen corriendo desde detrás de unos arbustos.",
+       "id": "beagle__jauria"
       }
      ]
     },
@@ -1586,7 +1727,8 @@
        "enfriamiento": 12,
        "texto": "Pone una trampa: el que la pisa queda atrapado 3 s (120%).",
        "nivel": 1,
-       "efecto": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas."
+       "efecto": "Trampa metálica escondida que se cierra con un \"¡CLAC!\" y chispas.",
+       "id": "beagle__cepo"
       },
       {
        "tipo": "activa",
@@ -1596,14 +1738,16 @@
        "enfriamiento": 14,
        "texto": "Lanza una red que frena 60% a los enemigos de un área 3 s.",
        "nivel": 6,
-       "efecto": "Red de cuerda cuadriculada que cae desde arriba."
+       "efecto": "Red de cuerda cuadriculada que cae desde arriba.",
+       "id": "beagle__red"
       },
       {
        "tipo": "pasiva",
        "nombre": "Cazador astuto",
        "icono": "tierra",
        "texto": "Puedes tener 3 trampas puestas a la vez.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "beagle__cazador_astuto"
       },
       {
        "tipo": "activa",
@@ -1614,7 +1758,8 @@
        "texto": "Pone 6 trampas a tu alrededor de una vez.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno."
+       "efecto": "Seis cepos aparecen alrededor con una nubecita de tierra cada uno.",
+       "id": "beagle__campo_minado"
       }
      ]
     }
@@ -1629,7 +1774,8 @@
     "tipo": "pasiva",
     "nombre": "Mandíbula de hierro",
     "icono": "garras",
-    "texto": "+10% daño cuerpo a cuerpo."
+    "texto": "+10% daño cuerpo a cuerpo.",
+    "id": "rottweiler__mandibula_de_hierro"
    },
    "ramas": [
     {
@@ -1644,7 +1790,8 @@
        "enfriamiento": 4,
        "texto": "Dos hachazos rápidos (2 × 100%).",
        "nivel": 1,
-       "efecto": "Dos cortes rojos oscuros en V."
+       "efecto": "Dos cortes rojos oscuros en V.",
+       "id": "rottweiler__doble_hachazo"
       },
       {
        "tipo": "activa",
@@ -1654,14 +1801,16 @@
        "enfriamiento": 10,
        "texto": "Gira con las hachas golpeando alrededor (3 × 70%).",
        "nivel": 6,
-       "efecto": "Remolino de hachas con chispas naranjas."
+       "efecto": "Remolino de hachas con chispas naranjas.",
+       "id": "rottweiler__torbellino_de_hachas"
       },
       {
        "tipo": "pasiva",
        "nombre": "Filo dentado",
        "icono": "garras",
        "texto": "Tus golpes dejan al enemigo 10% más débil 3 s.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "rottweiler__filo_dentado"
       },
       {
        "tipo": "activa",
@@ -1672,7 +1821,8 @@
        "texto": "Golpe enorme (300%); el doble a enemigos con menos de 30% de vida.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Las hachas se ponen rojas brillantes y bajan juntas con destello rojo."
+       "efecto": "Las hachas se ponen rojas brillantes y bajan juntas con destello rojo.",
+       "id": "rottweiler__ejecutar"
       }
      ]
     },
@@ -1688,7 +1838,8 @@
        "enfriamiento": 15,
        "texto": "+30% daño por 8 s, pero recibes 10% más daño.",
        "nivel": 1,
-       "efecto": "Ojos rojos brillantes, vapor rojo saliendo de las orejas y aura roja."
+       "efecto": "Ojos rojos brillantes, vapor rojo saliendo de las orejas y aura roja.",
+       "id": "rottweiler__rabia"
       },
       {
        "tipo": "activa",
@@ -1698,14 +1849,16 @@
        "enfriamiento": 10,
        "texto": "Salta sobre el enemigo (150%) y lo derriba.",
        "nivel": 6,
-       "efecto": "Salto con estela roja y cráter de cubitos al caer."
+       "efecto": "Salto con estela roja y cráter de cubitos al caer.",
+       "id": "rottweiler__salto_furioso"
       },
       {
        "tipo": "pasiva",
        "nombre": "Mientras más duele",
        "icono": "fuego",
        "texto": "Mientras menos vida tengas, más daño haces (hasta +40%).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "rottweiler__mientras_mas_duele"
       },
       {
        "tipo": "activa",
@@ -1716,7 +1869,8 @@
        "texto": "10 s: +50% velocidad de ataque y cada golpe te cura 3%.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Aura roja que late como corazón y huellas rojas al caminar."
+       "efecto": "Aura roja que late como corazón y huellas rojas al caminar.",
+       "id": "rottweiler__frenesi"
       }
      ]
     },
@@ -1732,7 +1886,8 @@
        "enfriamiento": 14,
        "texto": "Los enemigos cercanos pegan 20% menos 5 s.",
        "nivel": 1,
-       "efecto": "Ondas oscuras desde la boca y los enemigos se encogen un poco."
+       "efecto": "Ondas oscuras desde la boca y los enemigos se encogen un poco.",
+       "id": "rottweiler__grunido"
       },
       {
        "tipo": "activa",
@@ -1742,14 +1897,16 @@
        "enfriamiento": 25,
        "texto": "Recuperas 25% de vida al instante.",
        "nivel": 6,
-       "efecto": "Gran respiro: aire blanco que entra y destello verde."
+       "efecto": "Gran respiro: aire blanco que entra y destello verde.",
+       "id": "rottweiler__segundo_aire"
       },
       {
        "tipo": "pasiva",
        "nombre": "Duro de roer",
        "icono": "escudo",
        "texto": "+12% vida máxima.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "rottweiler__duro_de_roer"
       },
       {
        "tipo": "activa",
@@ -1760,7 +1917,8 @@
        "texto": "6 s sin poder ser frenado, aturdido ni derribado; +30% defensa.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Armadura de cubos de hierro aparece sobre el cuerpo y pisadas que hacen temblar."
+       "efecto": "Armadura de cubos de hierro aparece sobre el cuerpo y pisadas que hacen temblar.",
+       "id": "rottweiler__imparable"
       }
      ]
     }
@@ -1775,7 +1933,8 @@
     "tipo": "pasiva",
     "nombre": "Lealtad",
     "icono": "escudo",
-    "texto": "Los aliados cerca de ti: +5% defensa y +5% daño."
+    "texto": "Los aliados cerca de ti: +5% defensa y +5% daño.",
+    "id": "pastor_aleman__lealtad"
    },
    "ramas": [
     {
@@ -1790,7 +1949,8 @@
        "enfriamiento": 4,
        "texto": "Lanzazo largo de 3 bloques (140%).",
        "nivel": 1,
-       "efecto": "Estela recta azul de la lanza con destello en la punta."
+       "efecto": "Estela recta azul de la lanza con destello en la punta.",
+       "id": "pastor_aleman__estocada"
       },
       {
        "tipo": "activa",
@@ -1800,14 +1960,16 @@
        "enfriamiento": 8,
        "texto": "Barre en semicírculo (120%) y empuja.",
        "nivel": 6,
-       "efecto": "Media luna azul en el suelo con polvo."
+       "efecto": "Media luna azul en el suelo con polvo.",
+       "id": "pastor_aleman__barrido"
       },
       {
        "tipo": "pasiva",
        "nombre": "Alcance",
        "icono": "flecha",
        "texto": "Tus golpes con la lanza llegan 1 bloque más lejos.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "pastor_aleman__alcance"
       },
       {
        "tipo": "activa",
@@ -1818,7 +1980,8 @@
        "texto": "Lanza la lanza: atraviesa todo en línea (350%) y vuelve.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "La lanza brilla blanca, vuela en línea y vuelve girando a la mano."
+       "efecto": "La lanza brilla blanca, vuela en línea y vuelve girando a la mano.",
+       "id": "pastor_aleman__lanza_del_guardian"
       }
      ]
     },
@@ -1834,7 +1997,8 @@
        "enfriamiento": 12,
        "texto": "Salta junto a un aliado: recibes tú la mitad de su daño 5 s.",
        "nivel": 1,
-       "efecto": "Escudo azul translúcido une al pastor con el aliado con una línea de luz."
+       "efecto": "Escudo azul translúcido une al pastor con el aliado con una línea de luz.",
+       "id": "pastor_aleman__cubrir_aliado"
       },
       {
        "tipo": "activa",
@@ -1844,14 +2008,16 @@
        "enfriamiento": 16,
        "texto": "Bloquea todos los proyectiles de frente por 4 s.",
        "nivel": 6,
-       "efecto": "Pared de escudos azules translúcidos al frente; las flechas rebotan."
+       "efecto": "Pared de escudos azules translúcidos al frente; las flechas rebotan.",
+       "id": "pastor_aleman__muro_de_escudos"
       },
       {
        "tipo": "pasiva",
        "nombre": "Formación",
        "icono": "escudo",
        "texto": "Cada aliado cerca te da +3% defensa (hasta +15%).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "pastor_aleman__formacion"
       },
       {
        "tipo": "activa",
@@ -1862,7 +2028,8 @@
        "texto": "Planta una bandera 10 s: aliados cerca +20% defensa y daño.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Bandera roja con huella de perro que se clava con un destello y ondea."
+       "efecto": "Bandera roja con huella de perro que se clava con un destello y ondea.",
+       "id": "pastor_aleman__bandera_del_bando"
       }
      ]
     },
@@ -1878,7 +2045,8 @@
        "enfriamiento": 12,
        "texto": "Aturde 1,5 s al enemigo de enfrente.",
        "nivel": 1,
-       "efecto": "Silbato con notas musicales azules y estrellitas sobre el enemigo."
+       "efecto": "Silbato con notas musicales azules y estrellitas sobre el enemigo.",
+       "id": "pastor_aleman__silbato"
       },
       {
        "tipo": "activa",
@@ -1888,14 +2056,16 @@
        "enfriamiento": 10,
        "texto": "Corre hacia un enemigo y lo frena 40% por 3 s (110%).",
        "nivel": 6,
-       "efecto": "Luces azul y roja intermitentes y líneas de velocidad."
+       "efecto": "Luces azul y roja intermitentes y líneas de velocidad.",
+       "id": "pastor_aleman__persecucion"
       },
       {
        "tipo": "pasiva",
        "nombre": "Disciplina",
        "icono": "electricidad",
        "texto": "-15% enfriamiento de Silbato y Persecución.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "pastor_aleman__disciplina"
       },
       {
        "tipo": "activa",
@@ -1906,7 +2076,8 @@
        "texto": "El enemigo queda inmóvil 3 s y recibe +25% daño de todos.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo."
+       "efecto": "Esposas de luz azul alrededor del enemigo y un círculo azul en el suelo.",
+       "id": "pastor_aleman__orden_de_arresto"
       }
      ]
     }
@@ -1921,7 +2092,8 @@
     "tipo": "pasiva",
     "nombre": "Hijo de la nieve",
     "icono": "hielo",
-    "texto": "+10% velocidad de movimiento; en la nieve, +20%."
+    "texto": "+10% velocidad de movimiento; en la nieve, +20%.",
+    "id": "husky_siberiano__hijo_de_la_nieve"
    },
    "ramas": [
     {
@@ -1936,7 +2108,8 @@
        "enfriamiento": 4,
        "texto": "Golpe con el piolet (150%).",
        "nivel": 1,
-       "efecto": "Golpe con chispas de hielo y trocitos de escarcha que saltan."
+       "efecto": "Golpe con chispas de hielo y trocitos de escarcha que saltan.",
+       "id": "husky_siberiano__piolet"
       },
       {
        "tipo": "activa",
@@ -1946,14 +2119,16 @@
        "enfriamiento": 8,
        "texto": "Salta 3 bloques hacia arriba o hacia adelante.",
        "nivel": 6,
-       "efecto": "Arco de salto con estela blanca y nieve que cae al aterrizar."
+       "efecto": "Arco de salto con estela blanca y nieve que cae al aterrizar.",
+       "id": "husky_siberiano__escalada"
       },
       {
        "tipo": "pasiva",
        "nombre": "Agarre firme",
        "icono": "tierra",
        "texto": "Saltas 1 bloque más alto (como las profesiones de salto).",
-       "nivel": 10
+       "nivel": 10,
+       "id": "husky_siberiano__agarre_firme"
       },
       {
        "tipo": "activa",
@@ -1964,7 +2139,8 @@
        "texto": "Raja el suelo en línea: daño (300%) y congela 2 s.",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo."
+       "efecto": "Grieta celeste que avanza en el suelo y suelta pinchos de hielo.",
+       "id": "husky_siberiano__grieta_de_hielo"
       }
      ]
     },
@@ -1980,7 +2156,8 @@
        "enfriamiento": 6,
        "texto": "Sopla frío en cono (110%) y frena 30%.",
        "nivel": 1,
-       "efecto": "Cono de vapor celeste con copos cuadrados."
+       "efecto": "Cono de vapor celeste con copos cuadrados.",
+       "id": "husky_siberiano__aliento_helado"
       },
       {
        "tipo": "activa",
@@ -1990,14 +2167,16 @@
        "enfriamiento": 5,
        "texto": "Lanza una bola de nieve que crece (100% a 200%).",
        "nivel": 6,
-       "efecto": "Bola blanca que crece al rodar y estalla en nieve."
+       "efecto": "Bola blanca que crece al rodar y estalla en nieve.",
+       "id": "husky_siberiano__bola_de_nieve"
       },
       {
        "tipo": "pasiva",
        "nombre": "Frío de la tundra",
        "icono": "hielo",
        "texto": "+15% daño a enemigos frenados.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "husky_siberiano__frio_de_la_tundra"
       },
       {
        "tipo": "activa",
@@ -2008,7 +2187,8 @@
        "texto": "Ventisca alrededor tuyo 6 s (70% por segundo, frena 50%).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco."
+       "efecto": "Copos que giran en círculo alrededor del husky y el suelo se vuelve blanco.",
+       "id": "husky_siberiano__tormenta_del_norte"
       }
      ]
     },
@@ -2024,7 +2204,8 @@
        "enfriamiento": 12,
        "texto": "+50% velocidad por 4 s.",
        "nivel": 1,
-       "efecto": "Líneas de velocidad y huellas en la nieve detrás."
+       "efecto": "Líneas de velocidad y huellas en la nieve detrás.",
+       "id": "husky_siberiano__carrera"
       },
       {
        "tipo": "activa",
@@ -2034,14 +2215,16 @@
        "enfriamiento": 18,
        "texto": "Tú y los aliados cerca: +15% daño por 6 s.",
        "nivel": 6,
-       "efecto": "Luna fantasma celeste sobre la cabeza y ondas al aullar."
+       "efecto": "Luna fantasma celeste sobre la cabeza y ondas al aullar.",
+       "id": "husky_siberiano__aullido_de_manada"
       },
       {
        "tipo": "pasiva",
        "nombre": "Mochila de explorador",
        "icono": "viento",
        "texto": "+10 espacios en el inventario y +10% de botín.",
-       "nivel": 10
+       "nivel": 10,
+       "id": "husky_siberiano__mochila_de_explorador"
       },
       {
        "tipo": "activa",
@@ -2052,7 +2235,8 @@
        "texto": "Arrastras un trineo 5 s atropellando todo (200% por golpe).",
        "nivel": 15,
        "definitiva": true,
-       "efecto": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo."
+       "efecto": "Trineo de madera de vóxeles que aparece detrás y deja dos surcos en el suelo.",
+       "id": "husky_siberiano__trineo"
       }
      ]
     }

@@ -286,13 +286,22 @@ RAZAS = [
 
 def main():
     salida = []
+    import re, unicodedata
+    def slug(t):
+        t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+        return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
     for (bando, rid, nombre, clase, pas, ramas) in RAZAS:
         assert len(ramas) == 3
+        pas["id"] = rid + "__" + slug(pas["nombre"])
+        for r in ramas:
+            for h in r["habilidades"]:
+                h["id"] = rid + "__" + slug(h["nombre"])
         salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "pasiva_raza": pas, "ramas": ramas})
     reglas = {
         "slots_activas": 4, "slots_pasivas": 2,
-        "puntos_por_nivel": 1, "rango_max": 5,
-        "mejora_por_rango": "+10% del efecto por rango (daño, curación, duración o escudo)",
+        "nivel_max": 15, "puntos_por_nivel": 1, "rango_max": 3,
+        "mejora_por_rango": "+15% del efecto por rango (daño, curación, duración o escudo)",
+        "orden_rama": "activa nv 1 -> activa nv 6 -> pasiva nv 10 -> definitiva nv 15; cada una pide la anterior de su rama",
         "niveles_rama": {"activa_1": 1, "activa_2": 6, "pasiva": 10, "definitiva": 15},
         "efectos_pasivas": PASIVAS_EFECTO,
     }

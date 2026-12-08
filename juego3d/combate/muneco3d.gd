@@ -4,6 +4,8 @@ extends Node3D
 ## Misma barra que se recarga y mismo número de daño flotante (juego/combate/).
 ## La barra y los números se dibujan en pantalla sobre el punto 3D del muñeco.
 
+signal derribado                  # la barra llegó a 0 (da experiencia mientras el jugador aprende)
+
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
 
 const VIDA_MAX := 1000
@@ -77,7 +79,10 @@ func _escala() -> float:
 
 
 func recibir_golpe(danio: int) -> void:
+	var antes := vida
 	vida = maxf(0.0, vida - danio)
+	if antes > 0.0 and vida <= 0.0:
+		derribado.emit()
 	barra.value = vida
 	_sin_golpes = 0.0
 	_t_golpe = TIEMPO_GOLPE

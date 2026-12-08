@@ -31,6 +31,7 @@ var nombre := ""
 var personaje := {}                    # {bando, raza, nivel, x, y, z}
 var partida_id := ""
 var en_mundo := false
+var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
 var sin_conexion := false              # jugando sin servidor (personaje local)
 
 var _ws: WebSocketPeer = null
