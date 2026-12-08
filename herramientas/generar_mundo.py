@@ -8,8 +8,9 @@ No se reinterpreta nada: herramientas/mapa_mundo_concepto.py arma el diccionario
 cada cubo del mapa (terreno, río, puentes, muelle, castillo, faro, casas, carpas, árboles, banderas) y EMIT
 con sus luces. Aquí cada vóxel de V pasa a ser un cubo de ESCALA x ESCALA x ESCALA bloques del juego
 (72 x 72 -> 216 x 216 bloques) con el mismo color (incluida la misma variación de ±3,5 % por cubo que usa el
-render del concepto), y cada luz de EMIT pasa a una luz cálida. Lo único que se agrega son ESCALONES de
-1 bloque donde un camino del concepto sube o baja un vóxel (3 bloques), para que el jugador pueda seguirlo.
+render del concepto), y cada luz de EMIT pasa a una luz cálida. No se agrega ni se quita ningún cubo.
+Los desniveles son de un bloque del mapa (ESCALA bloques del juego): el jugador los sube SALTANDO
+(salto base = 1 bloque del mapa; algunas profesiones saltarán 2). La validación usa el salto base.
 El marcador "Estás aquí" del concepto no es parte del mundo: ahí aparecen los gatos.
 
 Salida (regla de arquitectura del mundo, TAREAS.md):
@@ -18,7 +19,7 @@ Salida (regla de arquitectura del mundo, TAREAS.md):
     referencias/mundo_bloques_vista.png        vista isométrica del resultado (como mapa_mundial.png)
     referencias/mundo_bloques_comparacion.png  referencia y resultado lado a lado
 Formato de una zona: "cubos" = lista plana de enteros, 8 por cubo: x, y, z, lado, r, g, b, clase
-(coordenadas globales en bloques de la esquina menor; lado = 3 para un vóxel, 1 para un escalón;
+(coordenadas globales en bloques de la esquina menor; lado = 3 = un vóxel del concepto;
 clase 0 sólido, 1 agua, 2 lava). "luces": [x, y, z, r, g, b, alcance] en bloques.
 Una función por región (zona_bosque, ...) elige qué parte del mapa y qué extras (apariciones) lleva.
 """
@@ -31,6 +32,7 @@ from PIL import Image, ImageDraw, ImageFilter
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SALIDA = os.path.join(RAIZ, "juego", "datos", "mundo")
 ESCALA = 3                    # un vóxel del concepto = 3x3x3 bloques del juego
+SALTO = 1                     # salto base del jugador, en bloques del mapa (vóxeles del concepto)
 N = 72                        # grilla del concepto
 
 AGUAS = {(66, 140, 210), (110, 176, 232), (70, 100, 90)}      # mar/río, olas, pozas del pantano
@@ -115,53 +117,15 @@ def zona_de(x, z):
     return None
 
 
-# ------------------------------------------------------------------ escalones en los caminos
-def escalones():
-    """Donde dos celdas de camino vecinas difieren en 1 vóxel (3 bloques), escalones de 1 bloque en la baja."""
-    extra = defaultdict(list)          # celda del concepto -> cubos de 1 bloque
-    for x in range(N):
-        for z in range(N):
-            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                a, b = (x, z), (x + dx, z + dz)
-                if tipo_piso(*a) != "camino" or tipo_piso(*b) not in ("camino", "suelo"):
-                    continue
-                pa, pb = piso(*a), piso(*b)
-                if pb != pa + 1:
-                    continue
-                col = COLOR[(x, pa - 1, z)]
-                y0 = pa * ESCALA
-                for i in range(ESCALA):            # i = fila desde el lado alto (2, 1, 0 bloques)
-                    alto = ESCALA - 1 - i
-                    for j in range(ESCALA):
-                        if dx:
-                            bx = x * ESCALA + (ESCALA - 1 - i if dx > 0 else i)
-                            bz = z * ESCALA + j
-                        else:
-                            bx = x * ESCALA + j
-                            bz = z * ESCALA + (ESCALA - 1 - i if dz > 0 else i)
-                        for k in range(alto):
-                            extra[a].append((bx, y0 + k, bz, 1, col, 0))
-    return extra
-
-
-ESCALONES = escalones()
-
-
 # ------------------------------------------------------------------ armado de una zona
 def armar_zona(zid, extras=None):
     d = ZONAS[zid]
     x0, z0, w, l = d["rect"]
-    cubos, vistos = [], set()
+    cubos = []
     for (x, y, z), c in V.items():
         if x0 <= x < x0 + w and z0 <= z < z0 + l:
             col = COLOR[(x, y, z)]
             cubos += [x * ESCALA, y * ESCALA, z * ESCALA, ESCALA, col[0], col[1], col[2], clase(V[(x, y, z)])]
-    for (x, z), lista in ESCALONES.items():
-        if x0 <= x < x0 + w and z0 <= z < z0 + l:
-            for (bx, by, bz, s, col, cl) in lista:
-                if (bx, by, bz) not in vistos:
-                    vistos.add((bx, by, bz))
-                    cubos += [bx, by, bz, s, col[0], col[1], col[2], cl]
     luces = []
     for (ex, ey, ez, col, r) in EMIT:
         if x0 <= ex < x0 + w and z0 <= ez < z0 + l:
@@ -279,7 +243,7 @@ def todos_los_cubos(zonas):
 
 
 def validar(zonas, indice):
-    """Superficie pisable por columna de bloques (arriba del primer tramo sólido); BFS subiendo a lo más 1."""
+    """Superficie pisable por columna de bloques (arriba del primer tramo sólido); BFS saltando el salto base."""
     solido = defaultdict(set)              # (bx, bz) -> alturas ocupadas
     clase_arriba = {}
     for x, y, z, s, r, g, b, cl in todos_los_cubos(zonas):
@@ -320,11 +284,11 @@ def validar(zonas, indice):
         a = cola.popleft()
         for dd in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             b = (a[0] + dd[0], a[1] + dd[1])
-            if b not in vis and pisable(b) and abs(sup[b] - sup[a]) <= 1:
+            if b not in vis and pisable(b) and abs(sup[b] - sup[a]) <= SALTO * ESCALA:
                 vis.add(b)
                 cola.append(b)
     errores = []
-    print("  zona       alcanzable desde la aparición de los gatos")
+    print(f"  zona       alcanzable desde la aparición de los gatos (subiendo y bajando hasta {SALTO * ESCALA} bloques)")
     for zid, d in zonas.items():
         x0, z0 = d["origen"]["x"], d["origen"]["z"]
         pis = [c for c in sup if x0 <= c[0] < x0 + d["ancho"] and z0 <= c[1] < z0 + d["largo"] and pisable(c)]
