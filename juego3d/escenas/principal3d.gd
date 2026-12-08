@@ -100,7 +100,7 @@ func _ready() -> void:
 	_nombre = nombre
 	_raza = raza
 	hud.poner_retrato(Razas.retrato(raza))
-	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	hud.poner_monedas(0)

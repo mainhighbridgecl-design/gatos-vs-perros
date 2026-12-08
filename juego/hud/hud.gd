@@ -64,6 +64,7 @@ func _armar_botones_girar() -> void:
 var progreso: Progresion = null
 var _retrato_tex: Texture2D = null
 var _raza_clase := ""
+var _raza_juego := ""
 var boton_progreso: Control
 var panel_progreso: Control = null
 const CAPA_PANEL := 20
@@ -142,8 +143,9 @@ func _armar_progreso() -> void:
 
 
 ## La UI de progreso usa este objeto (Red.progreso). retrato y raza_clase son para la pestaña de habilidades.
-func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String) -> void:
+func poner_progreso(p: Progresion, retrato: Texture2D, raza_clase: String, raza_juego := "") -> void:
 	progreso = p
+	_raza_juego = raza_juego
 	_retrato_tex = retrato
 	_raza_clase = raza_clase
 	p.cambio.connect(_al_cambiar_progreso)
@@ -183,6 +185,7 @@ func abrir_progreso(pestana: int = -1) -> void:
 	panel_progreso.progreso = progreso
 	panel_progreso.retrato = _retrato_tex
 	panel_progreso.raza_clase = _raza_clase
+	panel_progreso.raza_juego = _raza_juego
 	if pestana < 0:
 		pestana = 1 if progreso.puntos_stat == 0 and progreso.puntos_habilidad > 0 else 0
 	panel_progreso.abrir(pestana)

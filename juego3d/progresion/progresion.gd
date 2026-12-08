@@ -240,6 +240,15 @@ func equipar_objeto(id: String) -> bool:
 	return true
 
 
+## Tira un objeto del inventario (se pierde).
+func tirar_objeto(id: String) -> bool:
+	if not id in inventario:
+		return false
+	inventario.erase(id)
+	cambio.emit()
+	return true
+
+
 func quitar_objeto(slot: String) -> bool:
 	if not equipo.has(slot) or inventario.size() >= INVENTARIO_MAX:
 		return false
