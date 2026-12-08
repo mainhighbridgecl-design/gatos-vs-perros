@@ -71,7 +71,7 @@ El dueño eligió como mapa mundial `referencias/mapa_mundial.png` (isla con 6 r
 `herramientas/mapa_mundo_concepto.py` (grilla 72×72: tierra/costa, regiones por cercanía, alturas, río, árboles, casas, carpas).
 - [ ] **Escala de personajes:** el personaje debe medir ~1,8 bloques de alto (hoy ~2,7). Los bloques del mundo deben verse grandes a su lado.
       Ajustar la escala del vóxel al exportar (o del modelo) y volver a exportar las 14 razas y el muñeco. El escalón de 1 bloque se mantiene.
-- [ ] `herramientas/generar_mundo.py` → `juego/datos/mundo.json` (mismo formato que `pantano_pulga.json` + `regiones`):
+- [ ] `herramientas/generar_mundo.py` → `juego/datos/mundo/` por zonas (formato de cada zona como `pantano_pulga.json`, ver regla de arquitectura abajo):
       escalar el concepto ×3 (≈216×216 bloques) respetando la forma de la isla y la ubicación de las 6 regiones:
       Bosque de los Bigotes (Nv 1–10, gatos), Pueblo Tejado (Nv 5–15, gatos, casas gatunas), Puerto Sardina (Nv 15–25, disputa, arena y muelle),
       Pantano Pulga (Nv 20–30, disputa, bloques de pantano), Montañas del Hueso (Nv 30–40, perros, nieve/hielo y piedra, picos altos),
@@ -80,7 +80,18 @@ El dueño eligió como mapa mundial `referencias/mapa_mundial.png` (isla con 6 r
       Una torre de captura por región en disputa, aparición de gatos en el Bosque y de perros en la Fortaleza.
       Validar que todas las regiones estén conectadas caminando (como `generar_mapa.py`). Lava y agua no transitables.
 - [ ] `mundo3d.gd`: cargar `mundo.json` por **trozos (chunks)** para que corra en Android, y mostrar el nombre de la región al entrar.
-- [ ] `principal3d` arranca en `mundo.json` (el Pantano Pulga de prueba queda en el repo).
+- [ ] `principal3d` arranca en el mundo por zonas (el Pantano Pulga de prueba queda en el repo).
+
+#### Regla de arquitectura del mundo (pedido del dueño, obligatoria)
+El mapa mundial actual es un **prototipo**: el mundo final será **gigantesco** y se irá **ampliando con zonas nuevas a los lados** con cada capítulo.
+- El mundo se guarda **por zonas**, no en un solo archivo: `juego/datos/mundo/indice.json` (lista de zonas con su nombre, nivel, bando,
+  posición en el mundo en bloques y tamaño) + un archivo por zona `juego/datos/mundo/<zona>.json` (alturas, tipos, objetos, puntos de unión).
+- Coordenadas **globales del mundo** en bloques; cada zona tiene su origen. Agregar una zona nueva = agregar su archivo y una línea en el índice,
+  sin tocar código ni las zonas existentes.
+- Los bordes entre zonas deben calzar (mismas alturas en la costura) y los caminos de una zona continúan en la vecina por puntos de unión.
+- `mundo3d.gd` carga y descarga **chunks** (ej. 32×32 bloques) alrededor del jugador, cruzando zonas sin pantallas de carga.
+- `generar_mundo.py` genera cada zona por separado (una función por región) para poder rehacer o sumar zonas sueltas.
+
 
 ### Parte A — cuenta-a (mínimo, para ahorrar uso)
 - Revisar visualmente, ajustar arte y datos del mapa si hace falta, y unir en `main`.
