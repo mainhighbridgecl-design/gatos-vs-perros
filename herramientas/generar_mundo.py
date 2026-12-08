@@ -1,503 +1,456 @@
-"""Genera el mundo completo (Fase 1d) a partir del concepto elegido por el dueño.
+"""Mundo del juego = los MISMOS vóxeles del mapa elegido (referencias/mapa_mundial.png), por zonas.
 
-Uso:  python3 herramientas/generar_mundo.py
-Salida: juego/datos/mundo.json  (mismo formato que pantano_pulga.json + "regiones", "region", "aparicion")
+Uso:
+    python3 herramientas/generar_mundo.py            # todas las zonas + índice + validación + vista
+    python3 herramientas/generar_mundo.py pantano    # rehace solo esa zona (y valida el mundo completo)
 
-Base: herramientas/mapa_mundo_concepto.py (referencias/mapa_mundial.png), grilla 72x72 escalada x3 = 216x216:
-misma forma de la isla (mismos ruidos y semillas, interpolados), misma ubicación de las 6 regiones,
-mismo río, mismos caminos entre regiones, mismas alturas por región.
+No se reinterpreta nada: herramientas/mapa_mundo_concepto.py arma el diccionario V (x, y, z) -> color con
+cada cubo del mapa (terreno, río, puentes, muelle, castillo, faro, casas, carpas, árboles, banderas) y EMIT
+con sus luces. Aquí cada vóxel de V pasa a ser un cubo de ESCALA x ESCALA x ESCALA bloques del juego
+(72 x 72 -> 216 x 216 bloques) con el mismo color (incluida la misma variación de ±3,5 % por cubo que usa el
+render del concepto), y cada luz de EMIT pasa a una luz cálida. Lo único que se agrega son ESCALONES de
+1 bloque donde un camino del concepto sube o baja un vóxel (3 bloques), para que el jugador pueda seguirlo.
+El marcador "Estás aquí" del concepto no es parte del mundo: ahí aparecen los gatos.
 
-Reglas (las mismas que usa el juego 3D):
-- celda (x, z); "h" = altura de la columna; el agua (mar, río, pozas) está a h = 1 y no se pisa; la lava tampoco.
-- se puede subir/bajar 1 bloque; los caminos nunca cambian más de 1 bloque entre celdas seguidas.
-- un objeto bloquea las celdas donde tiene cubos a menos de 2 bloques del suelo (objetos_bloques.json).
-Solo se usan bloques de arte/terreno y objetos de herramientas/objetos_bloques.json.
+Salida (regla de arquitectura del mundo, TAREAS.md):
+    juego/datos/mundo/indice.json   zonas con nombre, nivel, bando, origen global y tamaño (en bloques)
+    juego/datos/mundo/<zona>.json   cubos, luces, uniones de caminos y apariciones de esa zona
+    referencias/mundo_bloques_vista.png        vista isométrica del resultado (como mapa_mundial.png)
+    referencias/mundo_bloques_comparacion.png  referencia y resultado lado a lado
+Formato de una zona: "cubos" = lista plana de enteros, 8 por cubo: x, y, z, lado, r, g, b, clase
+(coordenadas globales en bloques de la esquina menor; lado = 3 para un vóxel, 1 para un escalón;
+clase 0 sólido, 1 agua, 2 lava). "luces": [x, y, z, r, g, b, alcance] en bloques.
+Una función por región (zona_bosque, ...) elige qué parte del mapa y qué extras (apariciones) lleva.
 """
 import json, math, os, random, sys
-from collections import deque
+from collections import defaultdict, deque
 
 import numpy as np
-from PIL import Image
-from scipy import ndimage
+from PIL import Image, ImageDraw, ImageFilter
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-N0, K = 72, 3                 # concepto y factor de escala
-N = N0 * K                    # 216
-rnd = random.Random(8)
+SALIDA = os.path.join(RAIZ, "juego", "datos", "mundo")
+ESCALA = 3                    # un vóxel del concepto = 3x3x3 bloques del juego
+N = 72                        # grilla del concepto
 
-# ------------------------------------------------------------------ regiones (del concepto)
-REGIONES = [
-    # id, (x, z) en el concepto, nombre, nivel, bando
-    ("bosque", (22, 56), "Bosque de los Bigotes", "Nv 1–10", "gatos"),
-    ("pueblo", (24, 36), "Pueblo Tejado", "Nv 5–15", "gatos"),
-    ("pantano", (42, 46), "Pantano Pulga", "Nv 20–30", "disputa"),
-    ("puerto", (58, 36), "Puerto Sardina", "Nv 15–25", "disputa"),
-    ("montana", (22, 16), "Montañas del Hueso", "Nv 30–40", "perros"),
-    ("fort", (50, 16), "Fortaleza del Huargo", "Nv 40–50", "perros"),
-]
-RID = {r[0]: i for i, r in enumerate(REGIONES)}
-CENTRO = {r[0]: (r[1][0] * K + 1, r[1][1] * K + 1) for r in REGIONES}
+AGUAS = {(66, 140, 210), (110, 176, 232), (70, 100, 90)}      # mar/río, olas, pozas del pantano
+LAVA = (255, 120, 40)
+CAMINO = (196, 160, 104)
 
 
-def ruido(seed, cel):
-    """Igual que smooth() del concepto (72x72, índice [z, x]) y luego interpolado a 216x216."""
-    r = np.random.RandomState(seed).rand(N0 // cel + 3, N0 // cel + 3)
-    a = np.array(Image.fromarray((r * 255).astype(np.uint8)).resize(((N0 // cel + 3) * cel,) * 2, Image.BICUBIC))[:N0, :N0] / 255.0
-    return np.array(Image.fromarray(a.astype(np.float32), "F").resize((N, N), Image.BICUBIC))
+# ------------------------------------------------------------------ vóxeles del concepto (sin su render)
+def cargar_concepto():
+    ruta = os.path.join(RAIZ, "herramientas", "mapa_mundo_concepto.py")
+    src = open(ruta, encoding="utf-8").read()
+    g = {"__name__": "concepto"}
+    exec(compile(src[:src.index("# player marker")], ruta, "exec"), g)       # hasta antes del marcador
+    marcador = None
+    # posición del marcador "Estás aquí" (misma fórmula del concepto): aparición de los gatos
+    bx_, bz_ = g["P"]["bosque"]
+    marcador = (bx_ + 4, bz_ + 3)
+    return g, marcador
 
 
-# coordenadas del concepto en el centro de cada celda nueva; arrays con índice [z, x] como el concepto
-zz, xx = np.mgrid[0:N, 0:N].astype(float)
-ux, uz = (xx + 0.5) / K - 0.5, (zz + 0.5) / K - 0.5
+G, MARCADOR = cargar_concepto()
+V, EMIT, REG, P_REG = G["V"], G["EMIT"], G["REG"], G["P"]
 
-# ------------------------------------------------------------------ isla
-isl = 1 - np.sqrt(((ux - 36) / 33.0) ** 2 + ((uz - 36) / 31.0) ** 2)
-tierra = (isl + (ruido(1, 9) - 0.5) * 0.45 + (ruido(2, 4) - 0.5) * 0.12) > 0.08
-tierra &= ~((((ux - 66) / 8.0) ** 2 + ((uz - 40) / 6.0) ** 2) < 1)          # bahía del puerto
-etq, n = ndimage.label(tierra)
-tierra = etq == (np.argmax(np.bincount(etq.ravel())[1:]) + 1)                # solo la isla principal
-tierra = ndimage.binary_fill_holes(tierra)
-tierra[:3, :] = tierra[-3:, :] = tierra[:, :3] = tierra[:, -3:] = False        # mar en el borde
-
-jit = (ruido(3, 12) - 0.5) * 10
-dist = np.stack([np.hypot(ux - cx + jit, uz - cz - jit) for _, (cx, cz), *_ in REGIONES], 0)
-reg = np.argmin(dist, 0)
-mn = ruido(5, 5)
-
-# ------------------------------------------------------------------ alturas (fórmulas del concepto)
-h = np.ones((N, N), int)
-for z in range(N):
-    for x in range(N):
-        if not tierra[z, x]:
-            continue
-        r = REGIONES[reg[z, x]][0]
-        if r == "montana":
-            d = math.hypot(ux[z, x] - 22, uz[z, x] - 16)
-            h[z, x] = 2 + int(max(0, 11 - d * 0.55) * (0.6 + 0.6 * mn[z, x]))
-        elif r == "fort":
-            h[z, x] = 3 + int(2 * mn[z, x])
-        elif r == "pantano":
-            h[z, x] = 2
-        else:
-            h[z, x] = 2 + (1 if mn[z, x] > 0.62 else 0)
-
-costa = tierra & ~ndimage.binary_erosion(tierra, iterations=2 * K)
+# misma variación por cubo que el render del concepto (random.Random(1) en el mismo orden)
+_rnd = random.Random(1)
+COLOR = {}
+for p in sorted(V, key=lambda p: (p[0] + p[1] + p[2], p[1])):
+    n = 1 + _rnd.uniform(-0.035, 0.035)
+    COLOR[p] = tuple(max(0, min(255, int(v * n))) for v in V[p])
 
 
-def suavizar():
-    """Fuera de las montañas, ninguna celda queda más de 1 bloque sobre un vecino de tierra (se baja)."""
-    cambio = True
-    while cambio:
-        cambio = False
-        for z in range(1, N - 1):
-            for x in range(1, N - 1):
-                if not tierra[z, x] or REGIONES[reg[z, x]][0] == "montana":
-                    continue
-                m = min(h[z + dz, x + dx] for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)) if tierra[z + dz, x + dx])
-                if h[z, x] > m + 1:
-                    h[z, x] = m + 1
-                    cambio = True
+def clase(c):
+    return 1 if c in AGUAS else 2 if c == LAVA else 0
 
 
-# playas a h = 2 (salvo en montaña y fortaleza, que caen en acantilado al mar)
-for z in range(N):
-    for x in range(N):
-        if costa[z, x] and REGIONES[reg[z, x]][0] not in ("montana", "fort"):
-            h[z, x] = 2
-
-# ------------------------------------------------------------------ río (mismos puntos del concepto)
-RIO_PTS = [(26, 22), (28, 28), (30, 33), (36, 37), (44, 38), (52, 39), (60, 40), (66, 40)]
-rio = np.zeros((N, N), bool)
-for (a, b) in zip(RIO_PTS, RIO_PTS[1:]):
-    for t in np.linspace(0, 1, 120):
-        cx, cz = (a[0] + (b[0] - a[0]) * t + 0.5) * K, (a[1] + (b[1] - a[1]) * t) * K + 1
-        for dx in range(-2, 3):
-            for dz in range(-2, 3):
-                if dx * dx + dz * dz <= 4:
-                    xi, zi = int(round(cx)) + dx, int(round(cz)) + dz
-                    if 0 <= xi < N and 0 <= zi < N:
-                        rio[zi, xi] = True
-rio &= tierra
-# valle del río: la orilla baja de a 1 bloque hacia el agua
-d_rio = ndimage.distance_transform_cdt(~rio, metric="taxicab")
-for z in range(N):
-    for x in range(N):
-        if tierra[z, x] and not rio[z, x]:
-            h[z, x] = min(h[z, x], 1 + d_rio[z, x])
-suavizar()
-
-agua = ~tierra | rio
-tipo = np.empty((N, N), object)
-for z in range(N):
-    for x in range(N):
-        if agua[z, x]:
-            tipo[z, x] = "agua"
-            h[z, x] = 1
-            continue
-        r = REGIONES[reg[z, x]][0]
-        if r == "montana":
-            tipo[z, x] = "nieve" if h[z, x] >= 9 else "piedra"
-        elif r == "fort":
-            tipo[z, x] = "suelo_fortaleza"
-        elif r == "pantano":
-            tipo[z, x] = "pantano"
-        else:
-            tipo[z, x] = "pasto"
-        if costa[z, x] and r not in ("montana", "fort"):
-            tipo[z, x] = "arena"
-
-# ------------------------------------------------------------------ caminos (mismas uniones del concepto)
-UNIONES = [("bosque", "pueblo"), ("pueblo", "pantano"), ("pantano", "puerto"), ("pueblo", "montana"),
-           ("montana", "fort"), ("puerto", "fort"), ("bosque", "pantano")]
-camino, puente = set(), set()
+# columnas del concepto: piso = arriba del primer tramo continuo desde y = 0
+COL = defaultdict(list)
+for (x, y, z) in V:
+    COL[(x, z)].append(y)
+for k in COL:
+    COL[k].sort()
 
 
-def trazar(a, b):
-    """Curva del concepto (cuadrática con el mismo desvío) en celdas de 216, sin saltos diagonales."""
-    a = (a[0] / K, a[1] / K)
-    b = (b[0] / K, b[1] / K)
-    mx, mz = (a[0] + b[0]) / 2 + (b[1] - a[1]) * 0.12, (a[1] + b[1]) / 2 - (b[0] - a[0]) * 0.12
-    pts = []
-    for t in np.linspace(0, 1, 2000):
-        x = (1 - t) ** 2 * a[0] + 2 * (1 - t) * t * mx + t * t * b[0]
-        z = (1 - t) ** 2 * a[1] + 2 * (1 - t) * t * mz + t * t * b[1]
-        c = (int(round(x * K)), int(round(z * K)))
-        if not pts or c != pts[-1]:
-            if pts and c[0] != pts[-1][0] and c[1] != pts[-1][1]:
-                pts.append((c[0], pts[-1][1]))
-            pts.append(c)
-    return pts
-
-
-trazas = [trazar(CENTRO[a], CENTRO[b]) for a, b in UNIONES]
-for traza in trazas:
-    # 1) puentes donde el camino cruza agua (río, bahía): a la altura de la orilla de partida
-    i = 0
-    while i < len(traza):
-        x, z = traza[i]
-        if agua[z, x] and i > 0:
-            j = i
-            while j < len(traza) and agua[traza[j][1], traza[j][0]]:
-                j += 1
-            ini = traza[i - 1]
-            fin = traza[min(j, len(traza) - 1)]
-            hp = max(2, min(h[ini[1], ini[0]], h[fin[1], fin[0]]))
-            for k in range(i, j):
-                puente.add(traza[k])
-                h[traza[k][1], traza[k][0]] = hp
-            i = j
-        else:
-            i += 1
-    # 2) escalones de 1 bloque a lo largo del camino
-    prev = None
-    for (x, z) in traza:
-        if (x, z) in puente:
-            prev = h[z, x]
-            continue
-        if prev is not None:
-            h[z, x] = int(np.clip(h[z, x], prev - 1, prev + 1))
-        prev = h[z, x]
-        camino.add((x, z))
-# camino de 2 de ancho (el vecino +x / +z a la misma altura), sin tocar agua ni puentes
-for (x, z) in list(camino):
-    for (dx, dz) in ((1, 0), (0, 1)):
-        c = (x + dx, z + dz)
-        if c not in camino and c not in puente and not agua[c[1], c[0]] and abs(h[c[1], c[0]] - h[z, x]) <= 1:
-            camino.add(c)
-            h[c[1], c[0]] = h[z, x]
-for (x, z) in puente:
-    tipo[z, x] = "madera_puente"
-    # puente de 2 de ancho sobre el agua
-    for (dx, dz) in ((1, 0), (0, 1)):
-        c = (x + dx, z + dz)
-        if agua[c[1], c[0]] and c not in puente:
-            tipo[c[1], c[0]] = "madera_puente"
-            h[c[1], c[0]] = h[z, x]
-for (x, z) in camino:
-    if not agua[z, x]:
-        tipo[z, x] = "camino"
-
-
-def pisable_tipo(x, z):
-    return tipo[z, x] not in ("agua", "lava")
-
-
-# ------------------------------------------------------------------ muelle del Puerto Sardina (madera sobre el mar)
-qx, qz = CENTRO["puerto"]
-x = qx
-while x < N - 4 and tierra[qz, x]:
-    x += 1
-for k in range(0, 10):
-    for dz in (0, 1):
-        if x + k < N - 3 and agua[qz + dz, x + k]:
-            tipo[qz + dz, x + k] = "madera_puente"
-            h[qz + dz, x + k] = 2
-# camino desde el centro del puerto hasta el muelle
-for xx_ in range(qx, x):
-    for dz in (0, 1):
-        if not agua[qz + dz, xx_]:
-            tipo[qz + dz, xx_] = "camino"
-            h[qz + dz, xx_] = 2
-            camino.add((xx_, qz + dz))
-
-# ------------------------------------------------------------------ pozas del pantano y lava de la fortaleza
-ocupado = set()                       # celdas reservadas (objetos y su margen)
-cerca_camino = set()
-for (x, z) in camino | puente:
-    for dx in range(-2, 3):
-        for dz in range(-2, 3):
-            cerca_camino.add((x + dx, z + dz))
-especiales = set()                    # pozas y lava
-for _ in range(400):
-    if len(especiales) >= 10 * 9:
-        break
-    x, z = rnd.randrange(N), rnd.randrange(N)
-    if REGIONES[reg[z, x]][0] != "pantano":
-        continue
-    celdas = [(x + dx, z + dz) for dx in range(3) for dz in range(3)]
-    if all(tierra[c[1], c[0]] and not rio[c[1], c[0]] and tipo[c[1], c[0]] == "pantano" and c not in cerca_camino for c in celdas):
-        for c in celdas:
-            tipo[c[1], c[0]] = "agua"
-            h[c[1], c[0]] = 1
-            agua[c[1], c[0]] = True
-            especiales.add(c)
-for _ in range(10):                   # ríos de lava (concepto: 7 de 6 celdas; aquí más largos por la escala)
-    for _ in range(200):
-        x, z = rnd.randrange(N), rnd.randrange(N)
-        if REGIONES[reg[z, x]][0] == "fort" and tipo[z, x] == "suelo_fortaleza" and (x, z) not in cerca_camino:
+def piso(x, z):
+    ys = COL.get((x, z))
+    if not ys or ys[0] != 0:
+        return None
+    t = 0
+    for y in ys[1:]:
+        if y != t + 1:
             break
-    for k in range(18):
-        if 0 < x < N - 1 and 0 < z < N - 1 and tipo[z, x] == "suelo_fortaleza" and REGIONES[reg[z, x]][0] == "fort" \
-                and (x, z) not in cerca_camino and math.hypot(x - CENTRO["fort"][0], z - CENTRO["fort"][1]) > 12:
-            tipo[z, x] = "lava"
-            especiales.add((x, z))
-        x += rnd.choice([0, 1])
-        z += rnd.choice([0, 1, -1])
-
-# ------------------------------------------------------------------ objetos
-with open(os.path.join(RAIZ, "herramientas", "objetos_bloques.json"), encoding="utf-8") as f:
-    DEFS = json.load(f)
-objetos = []
+        t = y
+    return t + 1
 
 
-def libre(c, r, margen=1):
-    for dx in range(-r - margen, r + margen + 1):
-        for dz in range(-r - margen, r + margen + 1):
-            n2 = (c[0] + dx, c[1] + dz)
-            if not (3 <= n2[0] < N - 3 and 3 <= n2[1] < N - 3):
-                return False
-            dentro = abs(dx) <= r and abs(dz) <= r
-            if n2 in ocupado or (dentro and (n2 in camino or n2 in puente or n2 in especiales)):
-                return False
-            if not pisable_tipo(*n2) or tipo[n2[1], n2[0]] == "madera_puente":
-                return False
-            if dentro and h[n2[1], n2[0]] != h[c[1], c[0]]:
-                return False
-    return True
+def tipo_piso(x, z):
+    p = piso(x, z)
+    if p is None:
+        return None
+    c = V[(x, p - 1, z)]
+    return "agua" if c in AGUAS else "lava" if c == LAVA else "camino" if c in (CAMINO, (156, 106, 60)) else "suelo"
 
 
-def poner(nombre, c):
-    n = int(DEFS[nombre]["huella"]) if nombre in DEFS else 1
-    r = n // 2
-    objetos.append({"tipo": nombre, "x": c[0], "z": c[1], "huella": n})
-    for dx in range(-r - 1, r + 2):
-        for dz in range(-r - 1, r + 2):
-            ocupado.add((c[0] + dx, c[1] + dz))
+# ------------------------------------------------------------------ zonas (rectángulos en unidades del concepto)
+ZONAS = {
+    "montana": dict(rect=(0, 0, 36, 27)),
+    "pueblo": dict(rect=(0, 27, 36, 20)),
+    "bosque": dict(rect=(0, 47, 36, 25)),
+    "fort": dict(rect=(36, 0, 36, 28)),
+    "puerto": dict(rect=(36, 28, 36, 15)),
+    "pantano": dict(rect=(36, 43, 36, 29)),
+}
+for k, ((cx, cz), nombre, nivel, own) in REG.items():
+    ZONAS[k].update(nombre=nombre, nivel=nivel, bando={"cat": "gatos", "war": "disputa", "dog": "perros"}[own])
 
 
-def aplanar(c, r, alto):
-    for dx in range(-r, r + 1):
-        for dz in range(-r, r + 1):
-            x, z = c[0] + dx, c[1] + dz
-            if pisable_tipo(x, z) and tipo[z, x] != "madera_puente":
-                h[z, x] = alto
-
-
-def cerca_libre(c, r, radio=12, aplanar_si=True):
-    """Busca la celda más cercana a c donde cabe un objeto de huella 2r+1 (aplanando el suelo si hace falta)."""
-    mejores = sorted(((dx * dx + dz * dz, (c[0] + dx, c[1] + dz)) for dx in range(-radio, radio + 1) for dz in range(-radio, radio + 1)))
-    for _, p in mejores:
-        if not (3 <= p[0] < N - 3 and 3 <= p[1] < N - 3) or not tierra[p[1], p[0]]:
-            continue
-        if libre(p, r):
-            return p
-        if aplanar_si:
-            # aplanar solo si toda la huella es tierra pisable sin caminos y con poca diferencia de altura
-            cel = [(p[0] + dx, p[1] + dz) for dx in range(-r, r + 1) for dz in range(-r, r + 1)]
-            if all(pisable_tipo(*q) and q not in camino and q not in puente and q not in especiales and q not in ocupado
-                   and tipo[q[1], q[0]] != "madera_puente" and abs(h[q[1], q[0]] - h[p[1], p[0]]) <= 1 for q in cel):
-                aplanar(p, r, h[p[1], p[0]])
-                if libre(p, r):
-                    return p
+def zona_de(x, z):
+    for zid, d in ZONAS.items():
+        x0, z0, w, l = d["rect"]
+        if x0 <= x < x0 + w and z0 <= z < z0 + l:
+            return zid
     return None
 
 
-# apariciones: gatos en el Bosque, perros en la Fortaleza (junto al camino, en el centro de la región)
-aparicion = {}
-for lado, rg in (("gatos", "bosque"), ("perros", "fort")):
-    c = CENTRO[rg]
-    p = min(camino, key=lambda q: (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2)
-    aparicion[lado] = {"x": p[0], "z": p[1]}
-    for dx in range(-2, 3):
-        for dz in range(-2, 3):
-            ocupado.add((p[0] + dx, p[1] + dz))
-inicio = aparicion["gatos"]
+# ------------------------------------------------------------------ escalones en los caminos
+def escalones():
+    """Donde dos celdas de camino vecinas difieren en 1 vóxel (3 bloques), escalones de 1 bloque en la baja."""
+    extra = defaultdict(list)          # celda del concepto -> cubos de 1 bloque
+    for x in range(N):
+        for z in range(N):
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                a, b = (x, z), (x + dx, z + dz)
+                if tipo_piso(*a) != "camino" or tipo_piso(*b) not in ("camino", "suelo"):
+                    continue
+                pa, pb = piso(*a), piso(*b)
+                if pb != pa + 1:
+                    continue
+                col = COLOR[(x, pa - 1, z)]
+                y0 = pa * ESCALA
+                for i in range(ESCALA):            # i = fila desde el lado alto (2, 1, 0 bloques)
+                    alto = ESCALA - 1 - i
+                    for j in range(ESCALA):
+                        if dx:
+                            bx = x * ESCALA + (ESCALA - 1 - i if dx > 0 else i)
+                            bz = z * ESCALA + j
+                        else:
+                            bx = x * ESCALA + j
+                            bz = z * ESCALA + (ESCALA - 1 - i if dz > 0 else i)
+                        for k in range(alto):
+                            extra[a].append((bx, y0 + k, bz, 1, col, 0))
+    return extra
 
-# muñeco de entrenamiento junto a la aparición de los gatos
-pm = cerca_libre((inicio["x"] + 4, inicio["z"] + 1), 0, 8)
-poner("muneco_entrenamiento", pm)
-for dx in range(-5, 6):                 # claro alrededor del muñeco: que ninguna copa lo tape
-    for dz in range(-5, 6):
-        ocupado.add((pm[0] + dx, pm[1] + dz))
 
-# torres de captura: una por región en disputa, junto a su centro
-for rg in ("puerto", "pantano"):
-    p = cerca_libre(CENTRO[rg], 1, 14)
-    poner("torre_captura", p)
+ESCALONES = escalones()
 
-# casas gatunas del Pueblo Tejado y del Puerto (posiciones del concepto x3)
-CASAS = [("pueblo", (-6, -4), "casa_gatuna_roja"), ("pueblo", (0, -6), "casa_gatuna_azul"), ("pueblo", (5, -2), "casa_gatuna_naranja"),
-         ("pueblo", (-5, 3), "casa_gatuna_morada"), ("pueblo", (2, 3), "casa_gatuna_roja"),
-         ("puerto", (-4, -3), "casa_gatuna_azul"), ("puerto", (-1, 3), "casa_gatuna_azul")]
-for rg, (dx, dz), nombre in CASAS:
-    c = CENTRO[rg]
-    p = cerca_libre((c[0] + dx * K + 1, c[1] + dz * K + 1), 1, 6)
-    if p:
-        poner(nombre, p)
 
-# carpas perrunas (campamentos del concepto x3) y empalizadas alrededor de la aparición de los perros
-for (cx, cz) in [(14, 24), (32, 22), (38, 52), (46, 42), (52, 30), (60, 26), (40, 12)]:
-    p = cerca_libre((cx * K + 1, cz * K + 1), 1, 5)
-    if p:
-        poner("carpa_perruna", p)
-pf = (aparicion["perros"]["x"], aparicion["perros"]["z"])
-for k in range(48):
-    a = 2 * math.pi * k / 48
-    c = (int(round(pf[0] + 11 * math.cos(a))), int(round(pf[1] + 11 * math.sin(a))))
-    if libre(c, 0, 0) and c not in cerca_camino:
-        poner("empalizada_hueso", c)
-        for dx in range(-1, 2):            # deja pegadas las empalizadas vecinas
-            for dz in range(-1, 2):
-                ocupado.discard((c[0] + dx, c[1] + dz))
-        ocupado.add(c)
+# ------------------------------------------------------------------ armado de una zona
+def armar_zona(zid, extras=None):
+    d = ZONAS[zid]
+    x0, z0, w, l = d["rect"]
+    cubos, vistos = [], set()
+    for (x, y, z), c in V.items():
+        if x0 <= x < x0 + w and z0 <= z < z0 + l:
+            col = COLOR[(x, y, z)]
+            cubos += [x * ESCALA, y * ESCALA, z * ESCALA, ESCALA, col[0], col[1], col[2], clase(V[(x, y, z)])]
+    for (x, z), lista in ESCALONES.items():
+        if x0 <= x < x0 + w and z0 <= z < z0 + l:
+            for (bx, by, bz, s, col, cl) in lista:
+                if (bx, by, bz) not in vistos:
+                    vistos.add((bx, by, bz))
+                    cubos += [bx, by, bz, s, col[0], col[1], col[2], cl]
+    luces = []
+    for (ex, ey, ez, col, r) in EMIT:
+        if x0 <= ex < x0 + w and z0 <= ez < z0 + l:
+            luces.append([round(float(ex) * ESCALA, 2), round(float(ey) * ESCALA, 2), round(float(ez) * ESCALA, 2),
+                          int(col[0]), int(col[1]), int(col[2]), round(float(r) * 0.5, 2)])
+    # uniones: celdas de camino a los dos lados del borde con la zona vecina
+    uniones = []
+    for x in range(x0, x0 + w):
+        for z in range(z0, z0 + l):
+            if tipo_piso(x, z) != "camino":
+                continue
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                o = zona_de(x + dx, z + dz)
+                if o and o != zid and tipo_piso(x + dx, z + dz) == "camino":
+                    uniones.append({"x": x * ESCALA + 1, "z": z * ESCALA + 1, "hacia": o,
+                                    "otra_x": (x + dx) * ESCALA + 1, "otra_z": (z + dz) * ESCALA + 1})
+    datos = {
+        "id": zid, "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
+        "origen": {"x": x0 * ESCALA, "z": z0 * ESCALA}, "ancho": w * ESCALA, "largo": l * ESCALA,
+        "escala": ESCALA, "cubos": cubos, "luces": luces, "uniones": uniones, "aparicion": {}, "objetos": [],
+    }
+    if extras:
+        extras(datos)
+    return datos
 
-# faroles a lo largo de los caminos
-for traza in trazas:
-    for i, c in enumerate(traza):
-        if i % 24 == 12 and c not in puente:
-            for d in ((-2, 0), (0, -2), (2, 0), (0, 2)):
-                n2 = (c[0] + d[0], c[1] + d[1])
-                if libre(n2, 0) and n2 not in camino and abs(h[n2[1], n2[0]] - h[c[1], c[0]]) <= 1:
-                    poner("farol", n2)
-                    break
 
-# árboles, arbustos y rocas: densidad del Pantano Pulga (20 árboles, 30 arbustos y 18 rocas en 40x40)
-celdas_tierra = [(x, z) for z in range(N) for x in range(N) if tierra[z, x] and pisable_tipo(x, z)]
-rnd.shuffle(celdas_tierra)
-PESO = {"bosque": 2.0, "pueblo": 0.6, "puerto": 0.5, "pantano": 1.0, "montana": 1.0, "fort": 0.0}
-meta_arboles = int(len(celdas_tierra) * 20 / 1600)
-total = sum(PESO[REGIONES[reg[z, x]][0]] for x, z in celdas_tierra)
-cuota = {k: 0 for k in PESO}
-for x, z in celdas_tierra:
-    cuota[REGIONES[reg[z, x]][0]] += 1
-cuota = {k: int(meta_arboles * PESO[k] * cuota[k] / total) for k in cuota}
-puestos = {k: 0 for k in PESO}
-arboles = 0
-for c in celdas_tierra:
-    rg = REGIONES[reg[c[1], c[0]]][0]
-    if puestos[rg] >= cuota[rg] or c in cerca_camino or tipo[c[1], c[0]] not in ("pasto", "nieve", "piedra", "pantano"):
-        continue
-    if not libre(c, 1):
-        continue
-    hh = h[c[1], c[0]]
-    if rg == "montana":
-        t = "arbol_pino_nevado" if hh >= 8 else "arbol_pino"
-    elif rg == "bosque":
-        t = rnd.choice(["arbol_roble", "arbol_roble", "arbol_abedul", "arbol_pino"])
-    else:
-        t = rnd.choice(["arbol_roble", "arbol_abedul", "arbol_roble", "arbol_pino"])
-    poner(t, c)
-    puestos[rg] += 1
-    arboles += 1
-for nombre, por_1600 in (("arbusto", 30), ("roca", 18)):
-    meta = int(len(celdas_tierra) * por_1600 / 1600)
-    k = 0
-    for c in celdas_tierra:
-        if k >= meta:
-            break
-        if tipo[c[1], c[0]] in ("agua", "lava", "madera_puente", "camino", "suelo_fortaleza") or c in ocupado or c in cerca_camino:
+def centro_bloque(cx, cz):
+    """Centro (en bloques) de la cara de arriba del piso de una celda del concepto."""
+    return {"x": cx * ESCALA + 1, "z": cz * ESCALA + 1, "y": piso(cx, cz) * ESCALA}
+
+
+def libre_cerca(c, radio, condicion):
+    for r in range(radio + 1):
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                if max(abs(dx), abs(dz)) == r and condicion(c[0] + dx, c[1] + dz):
+                    return (c[0] + dx, c[1] + dz)
+    return None
+
+
+def despejada(x, z):
+    """Celda de suelo sin nada encima (ni copa de árbol) y con vecinos al mismo piso."""
+    if tipo_piso(x, z) not in ("suelo",) or COL[(x, z)][-1] != piso(x, z) - 1:
+        return False
+    return all(piso(x + dx, z + dz) == piso(x, z) and COL[(x + dx, z + dz)][-1] == piso(x, z) - 1
+               for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
+# ------------------------------------------------------------------ una función por región
+def zona_bosque():
+    def extras(d):
+        a = libre_cerca(MARCADOR, 4, despejada)                    # donde el concepto dice "Estás aquí"
+        d["aparicion"]["gatos"] = centro_bloque(*a)
+        m = libre_cerca((a[0] + 2, a[1] + 1), 6, lambda x, z: despejada(x, z) and (x, z) != a)
+        b = centro_bloque(*m)
+        d["objetos"].append({"tipo": "muneco_entrenamiento", "x": b["x"], "z": b["z"], "y": b["y"], "huella": 1})
+    return armar_zona("bosque", extras)
+
+
+def zona_pueblo():
+    return armar_zona("pueblo")
+
+
+def zona_puerto():
+    return armar_zona("puerto")
+
+
+def zona_pantano():
+    return armar_zona("pantano")
+
+
+def zona_montana():
+    return armar_zona("montana")
+
+
+def zona_fort():
+    def extras(d):
+        fx, fz = P_REG["fort"]
+        a = libre_cerca((fx, fz + 8), 5, despejada)                 # frente al portón del castillo
+        d["aparicion"]["perros"] = centro_bloque(*a)
+    return armar_zona("fort", extras)
+
+
+GENERADORES = {"montana": zona_montana, "pueblo": zona_pueblo, "bosque": zona_bosque,
+               "fort": zona_fort, "puerto": zona_puerto, "pantano": zona_pantano}
+
+
+# ------------------------------------------------------------------ índice, validación y vista
+def escribir(d):
+    os.makedirs(SALIDA, exist_ok=True)
+    with open(os.path.join(SALIDA, d["id"] + ".json"), "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, separators=(",", ":"), default=int)
+
+
+def leer(zid):
+    with open(os.path.join(SALIDA, zid + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def escribir_indice(zonas):
+    inicio = next(d["aparicion"]["gatos"] for d in zonas.values() if "gatos" in d["aparicion"])
+    indice = {"nombre": "Mundo", "inicio": inicio,
+              "zonas": [{"id": z, "archivo": z + ".json", "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
+                         "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for z, d in zonas.items()]}
+    with open(os.path.join(SALIDA, "indice.json"), "w", encoding="utf-8") as f:
+        json.dump(indice, f, ensure_ascii=False, indent=1, default=int)
+    return indice
+
+
+def todos_los_cubos(zonas):
+    for d in zonas.values():
+        c = d["cubos"]
+        for i in range(0, len(c), 8):
+            yield c[i:i + 8]
+
+
+def validar(zonas, indice):
+    """Superficie pisable por columna de bloques (arriba del primer tramo sólido); BFS subiendo a lo más 1."""
+    solido = defaultdict(set)              # (bx, bz) -> alturas ocupadas
+    clase_arriba = {}
+    for x, y, z, s, r, g, b, cl in todos_los_cubos(zonas):
+        for i in range(s):
+            for k in range(s):
+                for j in range(s):
+                    solido[(x + i, z + k)].add(y + j)
+                cl_prev = clase_arriba.get((x + i, z + k))
+                if cl_prev is None or y + s > cl_prev[0]:
+                    clase_arriba[(x + i, z + k)] = (y + s, cl)
+    sup = {}
+    for c, ys in solido.items():
+        if 0 not in ys:
             continue
-        objetos.append({"tipo": nombre, "x": c[0], "z": c[1], "huella": 1})
-        ocupado.add(c)
-        k += 1
+        t = 0
+        while t + 1 in ys:
+            t += 1
+        sup[c] = t + 1
+    # clase de la superficie: la del cubo cuya cara de arriba es el piso
+    cl_sup = {}
+    for x, y, z, s, r, g, b, cl in todos_los_cubos(zonas):
+        for i in range(s):
+            for k in range(s):
+                c = (x + i, z + k)
+                if sup.get(c) == y + s:
+                    cl_sup[c] = cl
+    bloq = set()
+    for d in zonas.values():
+        for o in d["objetos"]:
+            bloq.add((o["x"], o["z"]))
 
-# ------------------------------------------------------------------ validación (mismas reglas del juego 3D)
-bloq = set()
-for o in objetos:
-    if o["tipo"] == "muneco_entrenamiento":
-        bloq.add((o["x"], o["z"]))
-        continue
-    r = int(o["huella"]) // 2
-    for cubo in DEFS[o["tipo"]]["cubos"]:
-        if int(cubo[1]) < 2:
-            bloq.add((o["x"] + int(cubo[0]) - r, o["z"] + int(cubo[2]) - r))
+    def pisable(c):
+        return c in sup and cl_sup.get(c, 0) == 0 and c not in bloq
+    ini = (indice["inicio"]["x"], indice["inicio"]["z"])
+    vis = {ini}
+    cola = deque([ini])
+    while cola:
+        a = cola.popleft()
+        for dd in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            b = (a[0] + dd[0], a[1] + dd[1])
+            if b not in vis and pisable(b) and abs(sup[b] - sup[a]) <= 1:
+                vis.add(b)
+                cola.append(b)
+    errores = []
+    print("  zona       alcanzable desde la aparición de los gatos")
+    for zid, d in zonas.items():
+        x0, z0 = d["origen"]["x"], d["origen"]["z"]
+        pis = [c for c in sup if x0 <= c[0] < x0 + d["ancho"] and z0 <= c[1] < z0 + d["largo"] and pisable(c)]
+        alc = sum(1 for c in pis if c in vis)
+        cam = [c for c in pis if V.get((c[0] // ESCALA, sup[c] // ESCALA - 1, c[1] // ESCALA)) == CAMINO]
+        cam_alc = sum(1 for c in cam if c in vis)
+        print(f"  {zid:9s}  suelo {alc:6d}/{len(pis):<6d}  caminos {cam_alc:5d}/{len(cam):<5d}  uniones {len(d['uniones'])}  luces {len(d['luces'])}")
+        for lado, p in d["aparicion"].items():
+            if (p["x"], p["z"]) not in vis:
+                errores.append(f"aparición de {lado} sin conexión")
+    if any(cl_sup.get(c, 0) != 0 for c in vis):
+        errores.append("se puede pisar agua o lava")
+    return errores
 
 
-def pisable(c):
-    x, z = c
-    return 0 <= x < N and 0 <= z < N and pisable_tipo(x, z) and c not in bloq
+def vista(zonas, ruta):
+    """Vista isométrica del resultado con el mismo encuadre y efectos que mapa_mundo_concepto.py."""
+    SS = 2
+    S = 13 * SS / ESCALA                      # un bloque = 1/3 del vóxel del concepto
+    A, B = S * 0.866, S * 0.5
+    cubos = list(todos_los_cubos(zonas))
+    ocup = set()
+    for x, y, z, s, *_ in cubos:
+        if s == ESCALA:
+            ocup.add((x // ESCALA, y // ESCALA, z // ESCALA))
+    pts = [((x - z) * A, (x + z) * B - y * S) for x, y, z, s, *_ in cubos]
+    minx, maxx = min(p[0] for p in pts) - 8 * A, max(p[0] for p in pts) + 8 * A
+    miny, maxy = min(p[1] for p in pts) - 8 * S, max(p[1] for p in pts) + 8 * S
+    Wc, Hc = int(maxx - minx), int(maxy - miny)
+    ox, oy = -minx, -miny
+    img = Image.new("RGBA", (Wc, Hc), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(img)
+    Pp = lambda x, y, z: (ox + (x - z) * A, oy + (x + z) * B - y * S)
+
+    def sh(c, f):
+        return tuple(max(0, min(255, int(v * f))) for v in c)
+    orden = sorted(cubos, key=lambda c: (c[0] + c[1] + c[2] + 1.5 * c[3], c[1]))
+    for x, y, z, s, r, g, b, cl in orden:
+        col = (r, g, b)
+        if s == ESCALA:
+            vx_, vy_, vz_ = x // ESCALA, y // ESCALA, z // ESCALA
+            tapas = ((vx_, vy_ + 1, vz_) not in ocup, (vx_ + 1, vy_, vz_) not in ocup, (vx_, vy_, vz_ + 1) not in ocup)
+        else:
+            tapas = (True, True, True)
+        caras = []
+        if tapas[0]:
+            caras.append((1.0, [(x, y + s, z), (x + s, y + s, z), (x + s, y + s, z + s), (x, y + s, z + s)], "y"))
+        if tapas[1]:
+            caras.append((0.66, [(x + s, y, z), (x + s, y, z + s), (x + s, y + s, z + s), (x + s, y + s, z)], "x"))
+        if tapas[2]:
+            caras.append((0.84, [(x, y, z + s), (x + s, y, z + s), (x + s, y + s, z + s), (x, y + s, z + s)], "z"))
+        for f, q, eje in caras:
+            c = sh(col, f)
+            dr.polygon([Pp(*p) for p in q], fill=c, outline=sh(c, 0.9))
+            if s > 1:                                  # cuadrícula de bloques en la cara
+                lc = sh(c, 0.93)
+                for t in range(1, s):
+                    if eje == "y":
+                        dr.line([Pp(x + t, y + s, z), Pp(x + t, y + s, z + s)], fill=lc)
+                        dr.line([Pp(x, y + s, z + t), Pp(x + s, y + s, z + t)], fill=lc)
+                    elif eje == "x":
+                        dr.line([Pp(x + s, y + t, z), Pp(x + s, y + t, z + s)], fill=lc)
+                        dr.line([Pp(x + s, y, z + t), Pp(x + s, y + s, z + t)], fill=lc)
+                    else:
+                        dr.line([Pp(x, y + t, z + s), Pp(x + s, y + t, z + s)], fill=lc)
+                        dr.line([Pp(x + t, y, z + s), Pp(x + t, y + s, z + s)], fill=lc)
+    W, H = 1920, 1080
+    sc = min(W * 0.98 / (Wc / SS), H * 0.95 / (Hc / SS)) / SS
+    mapa = img.resize((int(Wc * sc), int(Hc * sc)), Image.LANCZOS)
+    offx, offy = (W - mapa.width) // 2, (H - mapa.height) // 2 + 30
+    proj = lambda x, y, z: (offx + (ox + (x - z) * A) * sc, offy + (oy + (x + z) * B - y * S) * sc)
+    rnd = random.Random(8)
+    bg = Image.new("RGB", (W, H))
+    bd = ImageDraw.Draw(bg)
+    for y in range(H):
+        bd.line([(0, y), (W, y)], fill=(int(46 + y * 0.03), int(104 + y * 0.04), int(176 + y * 0.03)))
+    for _ in range(220):
+        x, y = rnd.randrange(W), rnd.randrange(H)
+        bd.line([(x, y), (x + 14, y - 3), (x + 28, y)], fill=(110, 170, 225), width=2)
+    bg = bg.convert("RGBA")
+    shd = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    a = np.array(mapa)[:, :, 3]
+    shl = Image.new("RGBA", mapa.size, (10, 30, 60, 0))
+    shl.putalpha(Image.fromarray((a > 0).astype(np.uint8) * 90, "L"))
+    shd.paste(shl, (offx + 18, offy + 26), shl)
+    bg.alpha_composite(shd.filter(ImageFilter.GaussianBlur(18)))
+    bg.alpha_composite(mapa, (offx, offy))
+    gl = Image.new("RGB", (W, H))
+    gd = ImageDraw.Draw(gl)
+    for d in zonas.values():
+        for (x, y, z, r, g, b, alc) in d["luces"]:
+            px_, py_ = proj(x, y, z)
+            rad = alc * 2 * 2.2
+            gd.ellipse((px_ - rad, py_ - rad, px_ + rad, py_ + rad), fill=(r, g, b))
+    gl = gl.filter(ImageFilter.GaussianBlur(14))
+    out = np.clip(np.asarray(bg.convert("RGB")).astype(np.int16) + (np.asarray(gl).astype(np.int16) * 0.55).astype(np.int16), 0, 255).astype(np.uint8)
+    yy2, xx2 = np.mgrid[0:H, 0:W]
+    rr = np.sqrt(((xx2 - W / 2) / (W / 2)) ** 2 + ((yy2 - H / 2) / (H / 2)) ** 2)
+    out = Image.fromarray((out.astype(np.float32) * (1 - 0.3 * np.clip(rr - 0.6, 0, 1) ** 1.4)[:, :, None]).astype(np.uint8))
+    out.save(ruta)
+    return out
 
 
-ini = (inicio["x"], inicio["z"])
-vis = {ini}
-cola = deque([ini])
-while cola:
-    a = cola.popleft()
-    for d in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        b = (a[0] + d[0], a[1] + d[1])
-        if b not in vis and pisable(b) and abs(int(h[b[1], b[0]]) - int(h[a[1], a[0]])) <= 1:
-            vis.add(b)
-            cola.append(b)
-errores = []
-assert not any(tipo[z, x] in ("agua", "lava") for x, z in vis), "se puede pisar agua o lava"
-for rid, *_ in REGIONES:
-    c = CENTRO[rid]
-    cerca = min(camino, key=lambda q: (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2)
-    total_r = sum(1 for x, z in celdas_tierra if REGIONES[reg[z, x]][0] == rid)
-    alcanz = sum(1 for x, z in vis if REGIONES[reg[z, x]][0] == rid)
-    print(f"  {rid:8s} centro alcanzable: {cerca in vis}  celdas alcanzables {alcanz}/{total_r}")
-    if cerca not in vis:
-        errores.append("región sin conexión: " + rid)
-pp = (aparicion["perros"]["x"], aparicion["perros"]["z"])
-if pp not in vis:
-    errores.append("aparición de perros sin conexión")
-for o in objetos:
-    if o["tipo"] in ("torre_captura", "muneco_entrenamiento"):
-        r = int(o["huella"]) // 2 + 1
-        vecinos = [(o["x"] + dx, o["z"] + dz) for dx in range(-r, r + 1) for dz in range(-r, r + 1)]
-        if not any(v in vis for v in vecinos):
-            errores.append(f"{o['tipo']} en ({o['x']}, {o['z']}) sin acceso")
-if errores:
-    print("ERROR:", *errores, sep="\n  ")
-    sys.exit(1)
+def main():
+    pedidas = sys.argv[1:] or list(ZONAS)
+    for zid in pedidas:
+        if zid not in GENERADORES:
+            sys.exit(f"zona desconocida: {zid} (hay: {', '.join(GENERADORES)})")
+        escribir(GENERADORES[zid]())
+        print("ok zona", zid)
+    zonas = {z: leer(z) for z in ZONAS if os.path.exists(os.path.join(SALIDA, z + ".json"))}
+    indice = escribir_indice(zonas)
+    errores = validar(zonas, indice)
+    v = vista(zonas, os.path.join(RAIZ, "referencias", "mundo_bloques_vista.png"))
+    ref = Image.open(os.path.join(RAIZ, "referencias", "mapa_mundial.png")).convert("RGB")
+    comp = Image.new("RGB", (1920, 1080 // 2 + 40), (20, 20, 28))
+    comp.paste(ref.resize((960, 540), Image.LANCZOS), (0, 40))
+    comp.paste(v.resize((960, 540), Image.LANCZOS), (960, 40))
+    ImageDraw.Draw(comp).text((20, 10), "Referencia (mapa_mundial.png)", fill=(255, 230, 150))
+    ImageDraw.Draw(comp).text((980, 10), "Mundo del juego (cada vóxel = 3x3x3 bloques)", fill=(255, 230, 150))
+    comp.save(os.path.join(RAIZ, "referencias", "mundo_bloques_comparacion.png"))
+    if errores:
+        print("ERROR:", *errores, sep="\n  ")
+        sys.exit(1)
+    print("mundo ok:", len(zonas), "zonas; aparición de gatos", indice["inicio"])
 
-# ------------------------------------------------------------------ salida
-region = [[int(reg[z, x]) if tierra[z, x] else -1 for z in range(N)] for x in range(N)]
-datos = {
-    "nombre": "Mundo",
-    "ancho": N, "largo": N,
-    "inicio": inicio,
-    "aparicion": aparicion,
-    "alturas": [[int(h[z, x]) for z in range(N)] for x in range(N)],
-    "tipos": [[str(tipo[z, x]) for z in range(N)] for x in range(N)],
-    "objetos": objetos,
-    "regiones": [{"id": r[0], "nombre": r[2], "nivel": r[3], "bando": r[4], "x": CENTRO[r[0]][0], "z": CENTRO[r[0]][1]} for r in REGIONES],
-    "region": region,
-}
-with open(os.path.join(RAIZ, "juego", "datos", "mundo.json"), "w", encoding="utf-8") as f:
-    json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
-cuenta = {}
-for o in objetos:
-    cuenta[o["tipo"]] = cuenta.get(o["tipo"], 0) + 1
-print("ok", N, "x", N, "tierra", len(celdas_tierra), "alcanzables", len(vis), "objetos", len(objetos), cuenta)
-print("aparición gatos", inicio, "perros", aparicion["perros"], "altura máx", int(h.max()))
+
+if __name__ == "__main__":
+    main()
