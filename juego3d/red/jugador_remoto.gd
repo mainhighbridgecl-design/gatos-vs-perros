@@ -1,0 +1,120 @@
+extends Node3D
+## Otro jugador visto por la red: su raza, posición y dirección suavizadas, animación de caminar,
+## KO con estrellitas y su nombre encima (en pantalla, como el HUD).
+## Si es del bando contrario, está en el grupo "objetivo_combate": el ataque del jugador lo pide al servidor.
+
+const Razas := preload("res://juego3d/jugador/razas.gd")
+const Estrellas := preload("res://juego3d/combate/estrellas.gd")
+const SUAVIZADO := 12.0
+const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
+const TIEMPO_PASO := 0.16
+const ALTO_NOMBRE := 2.3          # bloques sobre los pies
+
+var id := ""
+var nombre := ""
+var bando := ""
+var raza := ""
+var vida := 2000
+var ko := false
+
+var _modelo := Node3D.new()
+var _modelos: Array[Node3D] = []
+var _destino := Vector3.ZERO
+var _angulo := 0.0
+var _caminando := false
+var _t_paso := 0.0
+var _paso := 0
+var _estrellas: Node3D = null
+var _etiqueta: Label = null
+
+
+## d = una entrada del estado del servidor. capa = donde van los nombres (CanvasLayer).
+func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
+	id = str(d["id"])
+	nombre = str(d.get("nombre", ""))
+	bando = str(d.get("bando", ""))
+	raza = str(d.get("raza", "gato_maine_coon"))
+	name = "Remoto_" + nombre
+	add_child(_modelo)
+	_modelos = Razas.cargar_modelos(raza, _modelo)
+	if bando != mi_bando:
+		add_to_group("objetivo_combate")
+	_etiqueta = Label.new()
+	_etiqueta.text = nombre
+	var ls := LabelSettings.new()
+	ls.font_size = 24
+	ls.font_color = Color(0.98, 0.92, 0.78)
+	ls.outline_size = 6
+	ls.outline_color = Color(0.12, 0.08, 0.1)
+	_etiqueta.label_settings = ls
+	_etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_etiqueta.size = Vector2(240, 34)
+	_etiqueta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.add_child(_etiqueta)
+	_destino = _pos(d)
+	global_position = _destino
+	actualizar(d)
+
+
+func actualizar(d: Dictionary) -> void:
+	_destino = _pos(d)
+	_angulo = float(d.get("a", 0.0))
+	_caminando = bool(d.get("m", false))
+	vida = int(d.get("vida", vida))
+	poner_ko(bool(d.get("ko", false)))
+
+
+func poner_ko(valor: bool) -> void:
+	if valor == ko:
+		return
+	ko = valor
+	_modelo.rotation.x = -PI / 2.0 if ko else 0.0
+	if ko:
+		_estrellas = Estrellas.new()
+		_modelo.add_child(_estrellas)
+	elif _estrellas != null:
+		_estrellas.queue_free()
+		_estrellas = null
+
+
+## Llamado por el ataque del jugador: el servidor decide el daño.
+func recibir_golpe(_danio: int) -> void:
+	if not ko:
+		Red.atacar(id)
+
+
+func cabeza() -> Vector3:
+	return global_position + Vector3(0, ALTO_NOMBRE, 0)
+
+
+func _pos(d: Dictionary) -> Vector3:
+	return Vector3(float(d.get("x", 0)), float(d.get("y", 0)), float(d.get("z", 0)))
+
+
+func _process(delta: float) -> void:
+	if global_position.distance_to(_destino) > SALTO_DIRECTO:
+		global_position = _destino
+	else:
+		global_position = global_position.lerp(_destino, clampf(SUAVIZADO * delta, 0.0, 1.0))
+	_modelo.rotation.y = lerp_angle(_modelo.rotation.y, _angulo, clampf(SUAVIZADO * delta, 0.0, 1.0))
+	var anda := _caminando and not ko
+	if anda:
+		_t_paso += delta
+		if _t_paso >= TIEMPO_PASO:
+			_t_paso = 0.0
+			_paso = 1 - _paso
+	else:
+		_paso = 0
+	var activo := 0 if not anda else (1 if _paso == 0 else 2)
+	for i in _modelos.size():
+		_modelos[i].visible = i == activo
+	var cam := get_viewport().get_camera_3d()
+	if _etiqueta != null and cam != null:
+		var p := cam.unproject_position(cabeza())
+		_etiqueta.position = p - Vector2(_etiqueta.size.x * 0.5, _etiqueta.size.y)
+		_etiqueta.visible = not cam.is_position_behind(cabeza())
+
+
+func _exit_tree() -> void:
+	if _etiqueta != null:
+		_etiqueta.queue_free()

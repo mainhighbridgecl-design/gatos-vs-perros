@@ -1,0 +1,240 @@
+extends Node
+## Cliente de red (autoload "Red"): cuenta, personaje y partida del mundo en Nakama.
+## Usa la API REST de Nakama (HTTPRequest) y su socket en tiempo real (WebSocketPeer, formato JSON),
+## sin librerías externas. Ver servidor/LEEME.md.
+
+signal estado(lista: Array)            # todos los jugadores del mundo, 10 veces por segundo
+signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
+signal ko(datos: Dictionary)           # {atacante, objetivo}
+signal reaparecer(datos: Dictionary)   # {objetivo}
+signal desconectado
+
+const OP_MOVER := 1
+const OP_ATACAR := 2
+const OP_ESTADO := 10
+const OP_GOLPE := 11
+const OP_KO := 12
+const OP_REAPARECER := 13
+const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
+
+var servidor := "127.0.0.1"
+var puerto := 7350
+var clave_servidor := "defaultkey"
+
+var token := ""
+var usuario_id := ""
+var nombre := ""
+var personaje := {}                    # {bando, raza, nivel, x, y, z}
+var partida_id := ""
+var en_mundo := false
+
+var _ws: WebSocketPeer = null
+var _cid := 0
+var _respuestas := {}                  # cid -> respuesta del socket
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--servidor="):
+			servidor = a.get_slice("=", 1)
+		elif a.begins_with("--puerto="):
+			puerto = int(a.get_slice("=", 1))
+		elif a.begins_with("--clave_servidor="):
+			clave_servidor = a.get_slice("=", 1)
+
+
+func conectado() -> bool:
+	return token != ""
+
+
+# ------------------------------------------------------------------ cuenta y personaje
+
+## Entra (o crea la cuenta si crear = true). Devuelve "" si salió bien, o el error para mostrar.
+func entrar(usuario: String, clave: String, crear: bool) -> String:
+	usuario = usuario.strip_edges()
+	if usuario.length() < 3 or usuario.length() > 20 or not usuario.is_valid_identifier():
+		return "El usuario debe tener de 3 a 20 letras o números (sin espacios ni tildes)."
+	if clave.length() < 8:
+		return "La contraseña debe tener 8 caracteres o más."
+	var ruta := "/v2/account/authenticate/email?create=%s" % ("true" if crear else "false")
+	if crear:
+		ruta += "&username=" + usuario.uri_encode()
+	var cuerpo := JSON.stringify({"email": usuario.to_lower() + DOMINIO_CORREO, "password": clave})
+	var r := await _pedir(ruta, cuerpo, true)
+	if r.has("error"):
+		var c: int = r.get("codigo", 0)
+		if c == 409:
+			return "Ese usuario ya existe."
+		if c == 401 or c == 404:
+			return "Usuario o contraseña incorrectos." if not crear else str(r["error"])
+		return str(r["error"])
+	token = str(r.get("token", ""))
+	var carga := _jwt(token)
+	usuario_id = str(carga.get("uid", ""))
+	nombre = str(carga.get("usn", usuario))
+	return ""
+
+
+## Lee el personaje guardado en el servidor ({} si aún no tiene).
+func cargar_personaje() -> String:
+	var r := await rpc_servidor("personaje_obtener", {})
+	if r.has("error"):
+		return str(r["error"])
+	personaje = r
+	return ""
+
+
+func crear_personaje(bando: String, raza: String) -> String:
+	var r := await rpc_servidor("personaje_crear", {"bando": bando, "raza": raza})
+	if r.has("error"):
+		return str(r["error"])
+	personaje = r
+	return ""
+
+
+func rpc_servidor(id: String, datos: Dictionary) -> Dictionary:
+	var r := await _pedir("/v2/rpc/" + id, JSON.stringify(JSON.stringify(datos)), false)
+	if r.has("error"):
+		return r
+	var p = JSON.parse_string(str(r.get("payload", "{}")))
+	return p if p is Dictionary else {}
+
+
+# ------------------------------------------------------------------ mundo en tiempo real
+
+func unirse_mundo() -> String:
+	var r := await rpc_servidor("mundo_unirse", {})
+	if r.has("error"):
+		return str(r["error"])
+	partida_id = str(r.get("match_id", ""))
+	_ws = WebSocketPeer.new()
+	var url := "ws://%s:%d/ws?lang=es&status=false&format=json&token=%s" % [servidor, puerto, token]
+	if _ws.connect_to_url(url) != OK:
+		return "No se pudo abrir la conexión en tiempo real."
+	var t := 0.0
+	while _ws.get_ready_state() == WebSocketPeer.STATE_CONNECTING and t < 6.0:
+		_ws.poll()
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	if _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return "No se pudo conectar en tiempo real."
+	var resp := await _pedir_socket({"match_join": {"match_id": partida_id}})
+	if resp.has("error"):
+		return str(resp["error"].get("message", "No se pudo entrar al mundo."))
+	en_mundo = true
+	return ""
+
+
+func enviar_movimiento(p: Vector3, angulo: float, caminando: bool) -> void:
+	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
+		"a": snappedf(angulo, 0.01), "m": caminando})
+
+
+func atacar(objetivo_id: String) -> void:
+	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id})
+
+
+func salir_mundo() -> void:
+	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		_enviar({"match_leave": {"match_id": partida_id}})
+		_ws.poll()
+		_ws.close()
+	en_mundo = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		salir_mundo()
+
+
+func _process(_delta: float) -> void:
+	if _ws == null:
+		return
+	_ws.poll()
+	while _ws.get_available_packet_count() > 0:
+		var m = JSON.parse_string(_ws.get_packet().get_string_from_utf8())
+		if m is Dictionary:
+			_recibir(m)
+	if en_mundo and _ws.get_ready_state() == WebSocketPeer.STATE_CLOSED:
+		en_mundo = false
+		desconectado.emit()
+
+
+func _recibir(m: Dictionary) -> void:
+	if m.has("cid"):
+		_respuestas[str(m["cid"])] = m
+	if not m.has("match_data"):
+		return
+	var md: Dictionary = m["match_data"]
+	var datos = JSON.parse_string(Marshalls.base64_to_utf8(str(md.get("data", ""))))
+	match int(md.get("op_code", 0)):
+		OP_ESTADO:
+			if datos is Array:
+				estado.emit(datos)
+		OP_GOLPE:
+			if datos is Dictionary:
+				golpe.emit(datos)
+		OP_KO:
+			if datos is Dictionary:
+				ko.emit(datos)
+		OP_REAPARECER:
+			if datos is Dictionary:
+				reaparecer.emit(datos)
+
+
+func _enviar_dato(op: int, datos: Dictionary) -> void:
+	if not en_mundo:
+		return
+	_enviar({"match_data_send": {"match_id": partida_id, "op_code": str(op),
+		"data": Marshalls.utf8_to_base64(JSON.stringify(datos))}})
+
+
+func _enviar(sobre: Dictionary) -> String:
+	_cid += 1
+	sobre["cid"] = str(_cid)
+	_ws.send_text(JSON.stringify(sobre))
+	return str(_cid)
+
+
+func _pedir_socket(sobre: Dictionary) -> Dictionary:
+	var cid := _enviar(sobre)
+	var t := 0.0
+	while not _respuestas.has(cid) and t < 6.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	return _respuestas.get(cid, {"error": {"message": "El servidor no respondió."}})
+
+
+# ------------------------------------------------------------------ HTTP
+
+func _pedir(ruta: String, cuerpo: String, basica: bool) -> Dictionary:
+	var h := HTTPRequest.new()
+	h.timeout = 8.0
+	add_child(h)
+	var auth := ("Basic " + Marshalls.utf8_to_base64(clave_servidor + ":")) if basica else ("Bearer " + token)
+	var err := h.request("http://%s:%d%s" % [servidor, puerto, ruta],
+		["Content-Type: application/json", "Accept: application/json", "Authorization: " + auth], HTTPClient.METHOD_POST, cuerpo)
+	if err != OK:
+		h.queue_free()
+		return {"error": "No se pudo conectar al servidor."}
+	var r: Array = await h.request_completed
+	h.queue_free()
+	if r[0] != HTTPRequest.RESULT_SUCCESS:
+		return {"error": "No se pudo conectar al servidor (%s:%d)." % [servidor, puerto]}
+	var datos = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8())
+	if not datos is Dictionary:
+		datos = {}
+	if int(r[1]) >= 400:
+		return {"error": str(datos.get("message", "Error %d" % r[1])), "codigo": int(r[1])}
+	return datos
+
+
+func _jwt(t: String) -> Dictionary:
+	var partes := t.split(".")
+	if partes.size() < 2:
+		return {}
+	var b := partes[1].replace("-", "+").replace("_", "/")
+	while b.length() % 4 != 0:
+		b += "="
+	var d = JSON.parse_string(Marshalls.base64_to_utf8(b))
+	return d if d is Dictionary else {}
