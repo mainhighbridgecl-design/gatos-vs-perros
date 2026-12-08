@@ -59,6 +59,13 @@ Godot 4, renderer `gl_compatibility` (Android). Las escenas 2D actuales quedan e
 - [ ] Reusar el HUD actual (`juego/hud/`) y el combate contra el muñeco (daño flotante, barra que se recarga) en 3D.
 - [ ] Escena `juego3d/escenas/principal3d.tscn` como escena principal del proyecto cuando funcione.
 
+### Fase 1c — Todo en 3D (Rober)
+- [ ] Objetos del mapa como cubos 3D reales (no imágenes): definiciones en `herramientas/objetos_bloques.json`
+      (cada objeto = lista de cubos `[x, y, z, color_lado, color_arriba]` en bloques enteros, `y=0` apoyado sobre la superficie,
+      `huella` 1 o 3 celdas centradas en la celda del objeto). Usar el mismo cubo con cuadrícula 4×4 y sombreado que el terreno.
+- [ ] Muñeco de entrenamiento en 3D desde `herramientas/muneco_vox.py` (`muneco(0)` normal, `muneco(1)` al recibir golpe), exportado con `exportar_3d.py`.
+- [ ] Revisar que no quede nada plano (Sprite3D) en el mundo salvo el HUD y los números de daño.
+
 ### Parte A — cuenta-a (mínimo, para ahorrar uso)
 - Revisar visualmente, ajustar arte y datos del mapa si hace falta, y unir en `main`.
 
