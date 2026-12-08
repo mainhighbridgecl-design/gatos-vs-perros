@@ -1,13 +1,14 @@
 extends CharacterBody3D
 ## Jugador 3D: modelos de vóxeles de arte3d/personajes/<raza>/{quieto,camina1,camina2}.glb.
 ## Se mueve con el joystick del HUD (relativo a la cámara), gira suave hacia donde camina
-## (8 direcciones), sube solo escalones de 1 bloque y choca con paredes de 2 o más.
+## (8 direcciones) y SALTA para subir: al caminar contra un desnivel que cabe en su salto, salta solo.
+## Salto base = 1 bloque del mapa (3 bloques del juego); algunas profesiones saltarán 2 (bloques_salto).
 
 signal golpe_dado(objetivo: Node, danio: int)
 
 const VELOCIDAD := 3.0            # bloques por segundo
 const GRAVEDAD := 30.0
-const ALTO_ESCALON := 1.05        # sube escalones de hasta 1 bloque
+const ALTO_BLOQUE_MAPA := 3.0     # un bloque del mapa (vóxel del concepto) = 3 bloques del juego
 const GIRO := 14.0                # rapidez del giro suave
 const SUAVIZADO_SUBIDA := 14.0    # el modelo sube el escalón suave aunque el cuerpo salte
 const TIEMPO_PASO := 0.16
@@ -17,6 +18,7 @@ const DANIO_MIN := 60
 const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
+@export var bloques_salto := 1     # bloques del mapa que sube de un salto
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
@@ -65,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	if _moviendo:
 		_mirar_hacia(dir)
 		if is_on_floor():
-			_intentar_subir(Vector3(velocity.x, 0, velocity.z) * delta)
+			_intentar_saltar(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
 	move_and_slide()
 	# el cuerpo puede saltar el escalón de golpe; el modelo lo sigue suave
@@ -96,17 +98,20 @@ func _mirar_hacia(dir: Vector3) -> void:
 	_angulo = snappedf(a, PI / 4.0)
 
 
-## Step-up: si al avanzar choca, prueba avanzar desde 1 bloque más arriba.
-func _intentar_subir(mov: Vector3) -> void:
-	if mov.length() < 0.0001 or not test_move(global_transform, mov):
+## Salto: si al avanzar choca y el desnivel cabe en el salto, salta con la altura justa.
+func _intentar_saltar(mov: Vector3) -> void:
+	if mov.length() < 0.0001 or not test_move(global_transform, mov.normalized() * 0.1):
 		return
-	var arriba := Vector3(0, ALTO_ESCALON, 0)
-	if test_move(global_transform, arriba):
-		return
-	var t := global_transform.translated(arriba)
-	if test_move(t, mov):
-		return   # pared de 2 o más bloques
-	global_position += arriba + mov
+	var alto := bloques_salto * ALTO_BLOQUE_MAPA + 0.15
+	if test_move(global_transform, Vector3(0, alto, 0)):
+		return   # techo encima
+	if test_move(global_transform.translated(Vector3(0, alto, 0)), mov.normalized() * 0.4):
+		return   # pared más alta que el salto
+	# altura justa para pasar el borde: busca el primer nivel libre (de a medio bloque)
+	var h := 0.5
+	while h < alto and test_move(global_transform.translated(Vector3(0, h, 0)), mov.normalized() * 0.4):
+		h += 0.5
+	velocity.y = sqrt(2.0 * GRAVEDAD * (h + 0.35))
 
 
 func _animar(delta: float) -> void:
