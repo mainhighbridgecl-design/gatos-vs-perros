@@ -43,6 +43,9 @@ func _ready() -> void:
 	Red.progreso.cambio.connect(_al_cambiar_progreso)
 	Red.progreso.nivel_subido.connect(_al_subir_nivel)
 	muneco.derribado.connect(_al_derribar_muneco)
+	Red.progreso.cambio.connect(_marcar_progreso)
+	Red.exp_ganada.connect(_al_ganar_exp)
+	Red.progreso_servidor.connect(_al_corregir_progreso)
 
 	var celda_muneco := Bases.muneco()
 	mundo.preparar(celda_muneco)
@@ -64,6 +67,7 @@ func _ready() -> void:
 	_nombre = nombre
 	_raza = raza
 	hud.poner_retrato(Razas.retrato(raza))
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	hud.poner_monedas(0)
@@ -111,6 +115,42 @@ func _al_subir_nivel(n: int) -> void:
 func _al_derribar_muneco() -> void:
 	if Red.progreso.nivel < NIVEL_MAX_MUNECO:
 		Red.progreso.sumar_exp(EXP_MUNECO)
+
+
+# ---- guardar / enviar el progreso: al subir de nivel, al gastar puntos (agrupado cada medio segundo) y al salir
+const GUARDAR_PROGRESO_TRAS := 0.5
+var _progreso_pendiente := -1.0
+
+
+func _marcar_progreso() -> void:
+	if _progreso_pendiente < 0.0:
+		_progreso_pendiente = GUARDAR_PROGRESO_TRAS
+
+
+func _process(delta: float) -> void:
+	if _progreso_pendiente >= 0.0:
+		_progreso_pendiente -= delta
+		if _progreso_pendiente < 0.0:
+			_guardar_progreso()
+
+
+func _guardar_progreso() -> void:
+	if _local:
+		_guardar_local()
+	elif Red.en_mundo:
+		Red.enviar_progreso()
+
+
+## Experiencia que da el servidor (KO en PvP). Mismas reglas que en el servidor, así que quedan iguales.
+func _al_ganar_exp(cantidad: int) -> void:
+	Red.progreso.sumar_exp(cantidad)
+
+
+## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
+func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
+	push_warning("El servidor corrigió el progreso: " + motivo)
+	Red.progreso.desde_diccionario(d)
+	Red.progreso.cambio.emit()
 
 
 func _guardar_local() -> void:
