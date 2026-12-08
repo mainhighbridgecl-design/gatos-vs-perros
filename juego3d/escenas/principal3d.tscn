@@ -1,0 +1,23 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://juego3d/escenas/principal3d.gd" id="1"]
+[ext_resource type="Script" path="res://juego3d/mundo/mundo3d.gd" id="2"]
+[ext_resource type="PackedScene" path="res://juego3d/jugador/jugador3d.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://juego3d/combate/muneco3d.tscn" id="4"]
+[ext_resource type="Script" path="res://juego3d/jugador/camara3d.gd" id="5"]
+[ext_resource type="PackedScene" path="res://juego/hud/hud.tscn" id="6"]
+
+[node name="Principal3D" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Mundo3D" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Muneco3D" parent="." instance=ExtResource("4")]
+
+[node name="Jugador3D" parent="." instance=ExtResource("3")]
+
+[node name="Camara" type="Camera3D" parent="."]
+script = ExtResource("5")
+
+[node name="HUD" parent="." instance=ExtResource("6")]
