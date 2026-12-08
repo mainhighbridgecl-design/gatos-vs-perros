@@ -1,0 +1,4 @@
+# Godot 4: caché y archivos de importación (se regeneran al abrir el proyecto)
+.godot/
+*.import
+/android/
