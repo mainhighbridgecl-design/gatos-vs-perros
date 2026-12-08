@@ -5,7 +5,8 @@ extends Node3D
 ## de TROZO×TROZO bloques alrededor del jugador, cruzando zonas sin pantallas de carga.
 ## Agregar una zona = agregar su archivo y una línea en el índice; este código no cambia.
 ##
-## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava)
+## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava, 3 decoración sin colisión).
+## El último número también puede traer el color de la cara de arriba: clase + 4 * (r << 16 | g << 8 | b) (0 = mismo color).
 ## y "luces" (x, y, z, r, g, b, alcance), en bloques y coordenadas globales.
 
 signal region_cambiada(nombre: String, nivel: String, bando: String)
@@ -128,9 +129,13 @@ func _cargar_zona(z: Dictionary) -> void:
 	var cubos: Array = d["cubos"]
 	var claves := []
 	for i in range(0, cubos.size(), 8):
+		if (int(cubos[i + 7]) & 3) == 3:
+			# adorno (flor, piedrita, fruto): puede tener medidas con decimales, no tapa caras ni cuenta como suelo
+			_en(_cubos_por_trozo, _trozo_de(Vector2i(floori(float(cubos[i])), floori(float(cubos[i + 2])))), z["id"]).append(cubos.slice(i, i + 8))
+			continue
 		var x := int(cubos[i]); var y := int(cubos[i + 1]); var zc := int(cubos[i + 2]); var s := int(cubos[i + 3])
 		var k := Vector4i(x, y, zc, s)
-		_ocupado[k] = int(cubos[i + 7])
+		_ocupado[k] = int(cubos[i + 7]) & 3
 		_lados[s] = true
 		var kc := Vector3i(x, zc, s)
 		if not _columnas.has(kc):
@@ -261,28 +266,36 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 	var muros := StaticBody3D.new()
 	muros.name = "Muros"
 	for c in lista:
+		var cl := int(c[7]) & 3
 		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var s := int(c[3])
+		var pos := Vector3(x, y, z)
+		var lado := float(s)
+		if cl == 3:
+			pos = Vector3(float(c[0]), float(c[1]), float(c[2]))
+			lado = float(c[3])
 		var col := Color8(int(c[4]), int(c[5]), int(c[6]))
-		var cl := int(c[7])
+		var arriba := int(c[7]) >> 2          # color propio de la cara de arriba (pasto sobre tierra), 0 = el mismo
+		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
 				continue
-			if _ocupado.has(Vector4i(x + d.x * s, y + d.y * s, z + d.z * s, s)):
+			if cl != 3 and _ocupado.has(Vector4i(x + d.x * s, y + d.y * s, z + d.z * s, s)):
 				continue
-			var q := _cara(Vector3(x, y, z), float(s), d)
+			var q := _cara(pos, lado, d)
 			var n := Vector3(d)
-			var uv := [Vector2(0, 0), Vector2(s, 0), Vector2(s, s), Vector2(0, s)]
+			var uv := [Vector2(0, 0), Vector2(lado, 0), Vector2(lado, lado), Vector2(0, lado)]
 			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
 			for i in [0, 1, 2, 0, 2, 3]:
 				st.set_normal(n)
-				st.set_color(col)
+				st.set_color(col_arriba if d.y == 1 else col)
 				st.set_uv(uv[i])
 				st.set_uv2(Vector2(cl, 0))
 				st.add_vertex(q[i])
-			choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
-			if d.y == 1 and cl != 0:
+			if cl != 3:                     # clase 3 = decoración (flores, piedritas, frutos): sin colisión
+				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
+			if d.y == 1 and (cl == 1 or cl == 2):
 				# agua y lava no se pisan: muro invisible sobre su cara de arriba
 				var cs := CollisionShape3D.new()
 				var b := BoxShape3D.new()
