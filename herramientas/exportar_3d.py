@@ -16,8 +16,13 @@ Uso:  python3 herramientas/exportar_3d.py
    y las endereza a cuadrados (sin redibujar nada):
        arte3d/terreno/<tipo>_arriba.png, <tipo>_x.png, <tipo>_z.png
 
-Los objetos del mapa (árboles, torre, etc.) no tienen modelo de vóxeles en el repo:
-Godot los muestra con su PNG en un Sprite3D (ver juego3d/mundo/mundo3d.gd).
+3) Muñeco de entrenamiento: herramientas/muneco_vox.py -> arte3d/objetos/muneco_entrenamiento/
+   normal.glb (muneco(0)) y golpe.glb (muneco(1)). Mismo formato que los personajes.
+
+4) Cubos de los objetos del mapa (herramientas/objetos_bloques.json): Godot arma los cubos;
+   aquí solo se saca del arte el patrón de cada cara (cuadrícula 4×4 + sombreado) dividiendo
+   arte/objetos/roca.png (un cubo) por su color:  arte3d/objetos/patron_{arriba,x,z}.png
+   (gris: valor = factor / PATRON_MAX * 255). En el arte, cada cara = color × este patrón.
 """
 import glob, importlib.util, json, os, random, struct, sys
 
@@ -45,7 +50,7 @@ CARAS = {
 UVS = [(0, 0), (1, 0), (1, 1), (0, 1)]
 
 
-def malla(voxeles, centro, seed=3):
+def malla(voxeles, centro, seed=3, escala=VOXEL):
     """Devuelve (posiciones, normales, uvs, colores, índices) con solo las caras visibles."""
     rnd = random.Random(seed)
     cx, cz = centro
@@ -59,7 +64,7 @@ def malla(voxeles, centro, seed=3):
                 continue
             base = len(P)
             for (ex, ey, ez), uv in zip(esquinas, UVS):
-                P.append(((x + ex - cx) * VOXEL, (y + ey) * VOXEL, (z + ez - cz) * VOXEL))
+                P.append(((x + ex - cx) * escala, (y + ey) * escala, (z + ez - cz) * escala))
                 N.append(d)
                 T.append(uv)
                 C.append(rgb + [1.0])
@@ -169,6 +174,53 @@ def exportar_terreno():
     print("terreno:", n, "texturas")
 
 
+def _caras_bloque():
+    ax, ay = ANCLA
+    arriba = (ax, ay - HH); derecha = (ax + HW, ay); abajo = (ax, ay + HH); izquierda = (ax - HW, ay)
+    return {
+        "arriba": _afin(arriba, (derecha[0] - arriba[0], derecha[1] - arriba[1]), (izquierda[0] - arriba[0], izquierda[1] - arriba[1])),
+        "x": _afin(derecha, (abajo[0] - derecha[0], abajo[1] - derecha[1]), (0, L)),
+        "z": _afin(izquierda, (abajo[0] - izquierda[0], abajo[1] - izquierda[1]), (0, L)),
+    }
+
+
+# ---------------------------------------------------------------- muñeco y patrón de cubos
+PATRON_MAX = 1.25
+# muneco_entrenamiento.png se dibujó con vóxeles de 12 px (voxel_base con S = 12*SS): medio ancho
+# de un vóxel = 12*0.866 px frente a 110.5 px de un bloque. Así mide en 3D lo mismo que en 2D.
+VOXEL_MUNECO = 12 * 0.866 / HW
+
+
+def exportar_muneco():
+    spec_m = importlib.util.spec_from_file_location("muneco_vox", os.path.join(AQUI, "muneco_vox.py"))
+    mv = importlib.util.module_from_spec(spec_m)
+    spec_m.loader.exec_module(mv)
+    carpeta = os.path.join(RAIZ, "arte3d", "objetos", "muneco_entrenamiento")
+    os.makedirs(carpeta, exist_ok=True)
+    for tag, inclinado in (("normal", 0), ("golpe", 1)):
+        P, N, T, C, I = malla(mv.muneco(inclinado).v, (4.0, 4.0), escala=VOXEL_MUNECO)   # base 8x8 centrada en la celda
+        escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"muneco_{tag}", P, N, T, C, I)
+        print("ok muñeco", tag, "caras:", len(I) // 6)
+
+
+def exportar_patron_cubo():
+    with open(os.path.join(AQUI, "objetos_bloques.json"), encoding="utf-8") as f:
+        roca = json.load(f)["roca"]["cubos"][0]
+    lado, arriba = np.array(roca[3], float), np.array(roca[4], float)
+    im = Image.open(os.path.join(RAIZ, "arte", "objetos", "roca.png")).convert("RGB")
+    salida = os.path.join(RAIZ, "arte3d", "objetos")
+    os.makedirs(salida, exist_ok=True)
+    for cara, datos in _caras_bloque().items():
+        t = np.array(im.transform((LADO, LADO), Image.AFFINE, datos, resample=Image.BICUBIC)).astype(float)
+        base = arriba if cara == "arriba" else lado
+        factor = (t / base).mean(axis=2)
+        g = np.clip(np.round(factor / PATRON_MAX * 255), 0, 255).astype(np.uint8)
+        Image.fromarray(g, "L").save(os.path.join(salida, f"patron_{cara}.png"))
+        print("patrón", cara, "factor medio", round(float(factor.mean()), 3))
+
+
 if __name__ == "__main__":
     print("personajes:", exportar_personajes(), "modelos")
     exportar_terreno()
+    exportar_muneco()
+    exportar_patron_cubo()
