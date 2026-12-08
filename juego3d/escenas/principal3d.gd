@@ -1,14 +1,19 @@
 extends Node3D
-## Escena principal 3D (Fase 1b): mundo 3D + jugador + muñeco + cámara isométrica + HUD de la Fase 1.
+## Escena principal 3D: mundo 3D por trozos (juego/datos/mundo.json; el Pantano Pulga de prueba sigue en
+## juego/datos/pantano_pulga.json, se elige en Mundo3D > ruta_datos) + jugador + muñeco + cámara + HUD.
 
 @onready var mundo = $Mundo3D
 @onready var jugador = $Jugador3D
 @onready var muneco = $Muneco3D
 @onready var camara = $Camara
 @onready var hud = $HUD
+@onready var aviso_region = $AvisoRegion
 
 
 func _ready() -> void:
+	mundo.preparar(mundo.inicio)      # trozos alrededor de la aparición antes de poner al jugador
+	mundo.objetivo = jugador
+	mundo.region_cambiada.connect(aviso_region.mostrar)
 	muneco.mundo = mundo
 	muneco.colocar(mundo.pos_muneco)
 	jugador.camara = camara
