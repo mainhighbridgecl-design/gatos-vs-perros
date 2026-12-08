@@ -27,9 +27,38 @@ func _ready() -> void:
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
 
 
+## Nombre y "Raza · Clase" en el panel. Si no caben juntos en la fila, achica la letra y, si aún no cabe,
+## deja solo la clase (la raza ya se ve en el retrato).
+const BORDE_DERECHO := 492.0        # px dentro del panel
+const SEPARACION := 12.0
+
+
 func poner_jugador(n: String, c: String) -> void:
 	nombre.text = n
-	clase.text = c
+	var ls_n: LabelSettings = nombre.label_settings
+	var ls_c: LabelSettings = clase.label_settings
+	var ancho_nombre := _ancho(n, ls_n.font_size)
+	var libre := BORDE_DERECHO - (nombre.position.x + ancho_nombre) - SEPARACION
+	var texto := c
+	var tam := 19
+	while tam > 15 and _ancho(texto, tam) > libre:
+		tam -= 1
+	if _ancho(texto, tam) > libre and " · " in c:
+		texto = c.get_slice(" · ", 1)
+		tam = 19
+		while tam > 15 and _ancho(texto, tam) > libre:
+			tam -= 1
+	var lc := ls_c.duplicate() as LabelSettings
+	lc.font_size = tam
+	clase.label_settings = lc
+	clase.text = texto
+	clase.size = Vector2(_ancho(texto, tam) + 2, clase.size.y)
+	clase.position.x = BORDE_DERECHO - clase.size.x
+
+
+func _ancho(t: String, tam: int) -> float:
+	var f := nombre.get_theme_default_font()
+	return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 
 
 func poner_retrato(tex: Texture2D) -> void:

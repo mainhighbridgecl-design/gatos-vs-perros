@@ -1,6 +1,8 @@
 extends Control
 ## Pantalla de entrada (Fase 2): cuenta con usuario y contraseña en el servidor y, si aún no tiene,
 ## creación del personaje (bando y raza de su bando). Después entra al mundo (principal3d).
+## "Jugar sin conexión" (siempre visible; resaltado si falla la conexión): el mismo personaje pero guardado en
+## este equipo (user://personaje_local.json), sin servidor.
 ## Arte: paneles del HUD (arte/hud) y retratos de las razas (arte/personajes).
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
@@ -21,6 +23,9 @@ var _botones_bando := {}
 var _grilla: HBoxContainer
 var bando := "gatos"
 var raza := ""
+var boton_sin_conexion: Button
+var _modo_local := false
+var _pulso: Tween = null
 
 
 func _ready() -> void:
@@ -35,6 +40,7 @@ func _ready() -> void:
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(titulo)
 	_armar_cuenta()
+	_armar_sin_conexion()
 	_armar_personaje()
 	caja_personaje.visible = false
 
@@ -139,6 +145,27 @@ func _armar_cuenta() -> void:
 	clave.text_submitted.connect(func(_t: String) -> void: entrar_cuenta(false))
 
 
+func _armar_sin_conexion() -> void:
+	boton_sin_conexion = _boton("Continuar sin conexión" if Red.hay_personaje_local() else "Jugar sin conexión")
+	boton_sin_conexion.set_anchors_preset(Control.PRESET_CENTER)
+	boton_sin_conexion.position = Vector2(-340, 340)
+	boton_sin_conexion.size = Vector2(680, 90)
+	boton_sin_conexion.add_theme_font_size_override("font_size", 38)
+	boton_sin_conexion.pressed.connect(jugar_sin_conexion)
+	add_child(boton_sin_conexion)
+
+
+## Deja el botón "sin conexión" resaltado (más claro y latiendo).
+func _resaltar_sin_conexion() -> void:
+	boton_sin_conexion.add_theme_stylebox_override("normal", _estilo_panel_chico(1.4))
+	boton_sin_conexion.add_theme_color_override("font_color", Color.WHITE)
+	if _pulso != null:
+		_pulso.kill()
+	_pulso = create_tween().set_loops()
+	_pulso.tween_property(boton_sin_conexion, "modulate", Color(1.25, 1.25, 1.25), 0.6)
+	_pulso.tween_property(boton_sin_conexion, "modulate", Color.WHITE, 0.6)
+
+
 func _armar_personaje() -> void:
 	caja_personaje = _panel(Vector2(1500, 700))
 	add_child(caja_personaje)
@@ -234,16 +261,39 @@ func entrar_cuenta(crear: bool) -> void:
 		err = await Red.cargar_personaje()
 	_ocupado(false)
 	if err != "":
-		mensaje.text = err
+		if err.begins_with("No se pudo conectar"):
+			mensaje.text = "No se pudo conectar al servidor. Puedes jugar sin conexión."
+			_resaltar_sin_conexion()
+		else:
+			mensaje.text = err
 		return
 	if Red.personaje.is_empty():
 		caja_cuenta.visible = false
+		boton_sin_conexion.visible = false
 		caja_personaje.visible = true
 	else:
 		await _al_mundo(mensaje)
 
 
+func jugar_sin_conexion() -> void:
+	Red.entrar_sin_conexion()
+	if not Red.personaje.is_empty():
+		get_tree().change_scene_to_file(MUNDO)
+		return
+	_modo_local = true
+	caja_cuenta.visible = false
+	boton_sin_conexion.visible = false
+	caja_personaje.visible = true
+
+
 func crear_personaje() -> void:
+	if _modo_local:
+		var e := Red.crear_personaje_local(bando, raza)
+		if e != "":
+			mensaje_personaje.text = e
+			return
+		get_tree().change_scene_to_file(MUNDO)
+		return
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
 	var err: String = await Red.crear_personaje(bando, raza)

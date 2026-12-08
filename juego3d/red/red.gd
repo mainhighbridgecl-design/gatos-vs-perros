@@ -2,6 +2,7 @@ extends Node
 ## Cliente de red (autoload "Red"): cuenta, personaje y partida del mundo en Nakama.
 ## Usa la API REST de Nakama (HTTPRequest) y su socket en tiempo real (WebSocketPeer, formato JSON),
 ## sin librerías externas. Ver servidor/LEEME.md.
+## Modo sin conexión: el personaje vive en user://personaje_local.json y no se abre ninguna conexión.
 
 signal estado(lista: Array)            # todos los jugadores del mundo, 10 veces por segundo
 signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
@@ -16,6 +17,9 @@ const OP_GOLPE := 11
 const OP_KO := 12
 const OP_REAPARECER := 13
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
+const RUTA_LOCAL := "user://personaje_local.json"
+const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
+const Razas := preload("res://juego3d/jugador/razas.gd")
 
 var servidor := "127.0.0.1"
 var puerto := 7350
@@ -27,6 +31,7 @@ var nombre := ""
 var personaje := {}                    # {bando, raza, nivel, x, y, z}
 var partida_id := ""
 var en_mundo := false
+var sin_conexion := false              # jugando sin servidor (personaje local)
 
 var _ws: WebSocketPeer = null
 var _cid := 0
@@ -69,6 +74,7 @@ func entrar(usuario: String, clave: String, crear: bool) -> String:
 			return "Usuario o contraseña incorrectos." if not crear else str(r["error"])
 		return str(r["error"])
 	token = str(r.get("token", ""))
+	sin_conexion = false
 	var carga := _jwt(token)
 	usuario_id = str(carga.get("uid", ""))
 	nombre = str(carga.get("usn", usuario))
@@ -98,6 +104,54 @@ func rpc_servidor(id: String, datos: Dictionary) -> Dictionary:
 		return r
 	var p = JSON.parse_string(str(r.get("payload", "{}")))
 	return p if p is Dictionary else {}
+
+
+# ------------------------------------------------------------------ sin conexión
+
+## Personaje guardado en este equipo ({} si no hay).
+func leer_personaje_local() -> Dictionary:
+	if not FileAccess.file_exists(RUTA_LOCAL):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_LOCAL))
+	if not d is Dictionary or not Razas.BANDOS.has(str(d.get("bando", ""))) \
+			or not str(d.get("raza", "")) in Razas.BANDOS[str(d["bando"])]:
+		return {}
+	d["nivel"] = int(d.get("nivel", 1))
+	return d
+
+
+func hay_personaje_local() -> bool:
+	return not leer_personaje_local().is_empty()
+
+
+## Pasa a jugar sin servidor con el personaje local (si existe). No abre conexiones.
+func entrar_sin_conexion() -> void:
+	salir_mundo()
+	token = ""
+	sin_conexion = true
+	personaje = leer_personaje_local()
+	nombre = NOMBRE_SIN_CONEXION
+
+
+func crear_personaje_local(bando: String, raza: String) -> String:
+	if not Razas.BANDOS.has(bando) or not raza in Razas.BANDOS[bando]:
+		return "La raza no es de ese bando."
+	personaje = {"bando": bando, "raza": raza, "nivel": 1}
+	nombre = NOMBRE_SIN_CONEXION
+	return guardar_personaje_local()
+
+
+## Guarda el personaje local; con `posicion` actualiza también x, y, z.
+func guardar_personaje_local(posicion = null) -> String:
+	if posicion is Vector3:
+		personaje["x"] = snappedf(posicion.x, 0.01)
+		personaje["y"] = snappedf(posicion.y, 0.01)
+		personaje["z"] = snappedf(posicion.z, 0.01)
+	var f := FileAccess.open(RUTA_LOCAL, FileAccess.WRITE)
+	if f == null:
+		return "No se pudo guardar el personaje en este equipo."
+	f.store_string(JSON.stringify(personaje))
+	return ""
 
 
 # ------------------------------------------------------------------ mundo en tiempo real

@@ -2,11 +2,13 @@ extends Node3D
 ## Escena principal 3D: mundo por zonas (juego/datos/mundo/indice.json, cargado por trozos) + jugador +
 ## muñeco + cámara + HUD. El Pantano Pulga de prueba sigue en el repo con juego3d/mundo/mundo3d.gd.
 ## Con sesión online (Red, desde juego3d/escenas/entrada.tscn) usa el personaje del servidor (raza, bando,
-## última posición o la base de su bando) y muestra a los demás jugadores; sin sesión funciona solo.
+## última posición o la base de su bando) y muestra a los demás jugadores. Sin conexión (Red.sin_conexion) usa
+## el personaje local, sin red: no hay otros jugadores y la posición se guarda en el equipo cada 10 s y al salir.
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
+const GUARDAR_LOCAL_CADA := 10.0
 
 @onready var mundo = $Mundo3D
 @onready var jugador = $Jugador3D
@@ -15,13 +17,16 @@ const Sincronia := preload("res://juego3d/red/sincronia.gd")
 @onready var hud = $HUD
 @onready var aviso_region = $AvisoRegion
 
+var _local := false
+
 
 func _ready() -> void:
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
 	var inicio: Vector2i = mundo.inicio
 	var online: bool = Red.en_mundo
-	if online:
+	_local = Red.sin_conexion and not online and not Red.personaje.is_empty()
+	if online or _local:
 		nombre = Red.nombre
 		raza = str(Red.personaje.get("raza", raza))
 		var p: Dictionary = Red.personaje
@@ -57,6 +62,13 @@ func _ready() -> void:
 	hud.poner_monedas(0)
 	hud.poner_dia(true)
 
+	if _local:
+		var t := Timer.new()
+		t.wait_time = GUARDAR_LOCAL_CADA
+		t.autostart = true
+		t.timeout.connect(_guardar_local)
+		add_child(t)
+		_guardar_local()
 	if online:
 		var s := Sincronia.new()
 		s.name = "Sincronia"
@@ -64,3 +76,19 @@ func _ready() -> void:
 		s.mundo = mundo
 		s.hud = hud
 		add_child(s)
+
+
+func _guardar_local() -> void:
+	if _local and is_instance_valid(jugador) and not jugador.ko:
+		# al salir el jugador puede estar ya fuera del árbol: su position es la global (cuelga de esta escena en el origen)
+		Red.guardar_personaje_local(jugador.global_position if jugador.is_inside_tree() else jugador.position)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
+			or what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_guardar_local()
+
+
+func _exit_tree() -> void:
+	_guardar_local()
