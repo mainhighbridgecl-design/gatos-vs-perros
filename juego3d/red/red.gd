@@ -9,13 +9,18 @@ signal golpe(datos: Dictionary)        # {atacante, objetivo, danio, vida}
 signal ko(datos: Dictionary)           # {atacante, objetivo}
 signal reaparecer(datos: Dictionary)   # {objetivo}
 signal desconectado
+signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
+signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
 
 const OP_MOVER := 1
 const OP_ATACAR := 2
+const OP_PROGRESO := 3
 const OP_ESTADO := 10
 const OP_GOLPE := 11
 const OP_KO := 12
 const OP_REAPARECER := 13
+const OP_PROGRESO_SERVIDOR := 14
+const OP_EXP := 15
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
 const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
@@ -88,6 +93,7 @@ func cargar_personaje() -> String:
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
+	_normalizar_progreso(personaje)
 	return ""
 
 
@@ -96,6 +102,7 @@ func crear_personaje(bando: String, raza: String) -> String:
 	if r.has("error"):
 		return str(r["error"])
 	personaje = r
+	_normalizar_progreso(personaje)
 	return ""
 
 
@@ -118,6 +125,7 @@ func leer_personaje_local() -> Dictionary:
 			or not str(d.get("raza", "")) in Razas.BANDOS[str(d["bando"])]:
 		return {}
 	d["nivel"] = int(d.get("nivel", 1))
+	_normalizar_progreso(d)
 	return d
 
 
@@ -189,8 +197,31 @@ func atacar(objetivo_id: String) -> void:
 	_enviar_dato(OP_ATACAR, {"objetivo": objetivo_id})
 
 
+## Manda el progreso al servidor (al subir de nivel, al gastar puntos y al salir). El servidor lo valida.
+func enviar_progreso() -> void:
+	if progreso != null:
+		personaje["progreso"] = progreso.a_diccionario()
+		personaje["nivel"] = progreso.nivel
+		_enviar_dato(OP_PROGRESO, personaje["progreso"])
+
+
+## El JSON del servidor puede traer un diccionario vacío como [] (Lua no distingue): se deja como {}.
+static func _normalizar_progreso(p: Dictionary) -> void:
+	var pr = p.get("progreso", null)
+	if not pr is Dictionary:
+		p.erase("progreso")
+		return
+	for k in ["stats", "rangos"]:
+		if not pr.get(k, {}) is Dictionary:
+			pr[k] = {}
+	for k in ["activas", "pasivas"]:
+		if not pr.get(k, []) is Array:
+			pr[k] = []
+
+
 func salir_mundo() -> void:
 	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
+		enviar_progreso()
 		_enviar({"match_leave": {"match_id": partida_id}})
 		_ws.poll()
 		_ws.close()
@@ -235,6 +266,14 @@ func _recibir(m: Dictionary) -> void:
 		OP_REAPARECER:
 			if datos is Dictionary:
 				reaparecer.emit(datos)
+		OP_EXP:
+			if datos is Dictionary:
+				exp_ganada.emit(int(datos.get("cantidad", 0)))
+		OP_PROGRESO_SERVIDOR:
+			if datos is Dictionary and datos.get("progreso") is Dictionary:
+				var p := {"progreso": datos["progreso"]}
+				_normalizar_progreso(p)
+				progreso_servidor.emit(p["progreso"], str(datos.get("motivo", "")))
 
 
 func _enviar_dato(op: int, datos: Dictionary) -> void:
