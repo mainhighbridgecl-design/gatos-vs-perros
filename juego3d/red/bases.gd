@@ -28,6 +28,9 @@ static func _cargar() -> void:
 	if not indice is Dictionary:
 		return
 	var carpeta := RUTA_INDICE.get_base_dir()
+	for lado in indice.get("aparicion", {}):          # si el índice trae las apariciones, valen esas
+		var a: Dictionary = indice["aparicion"][lado]
+		_bases[lado] = Vector3(float(a["x"]) + 0.5, float(a.get("y", 0)), float(a["z"]) + 0.5)
 	for z in indice.get("zonas", []):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(carpeta.path_join(str(z["archivo"]))))
 		if not d is Dictionary:
@@ -36,5 +39,7 @@ static func _cargar() -> void:
 			if str(o.get("tipo", "")) == "muneco_entrenamiento":
 				_muneco = Vector2i(int(o["x"]), int(o["z"]))
 		for lado in d.get("aparicion", {}):
+			if _bases.has(lado):
+				continue
 			var p: Dictionary = d["aparicion"][lado]
 			_bases[lado] = Vector3(float(p["x"]) + 0.5, float(p.get("y", 0)), float(p["z"]) + 0.5)
