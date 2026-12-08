@@ -1,11 +1,15 @@
 extends Camera3D
 ## Cámara ortográfica orbital que sigue al jugador (misma proyección que el arte 2D al empezar:
-## 45° de giro y 35.26° de inclinación).
-##   Girar:   de a 45°. PC: Q / E.  Celular: los dos botones de flecha del HUD (girar()).
+## 45° de giro y 35.26° de inclinación). Gira libre a cualquier ángulo, suave.
+##   Girar e inclinar: PC: arrastrar con clic derecho o medio; Q / E mantenidas giran continuo; R / F inclinan.
+##                     Celular: arrastrar un dedo en una zona libre (no joystick ni botones);
+##                     los dos botones de flecha giran mientras se mantienen apretados (girar_continuo()).
 ##   Zoom:    rueda del mouse, pellizco y trackpad.
-##   Inclinar: entre 35° y 60°. PC: R / F.  Celular: arrastrar con dos dedos hacia arriba / abajo.
+##   Inclinación entre 35° y 60°.
 ## El jugador camina relativo a la cámara (jugador3d.gd usa global_basis de esta cámara).
 ## Con zoom 1 un bloque mide en pantalla lo mismo que en el arte (110.5 px de medio ancho).
+
+const Hud := preload("res://juego/hud/hud.gd")
 
 const ZOOM_MIN := 0.45
 const ZOOM_MAX := 1.6
@@ -14,13 +18,14 @@ const PASO_RUEDA := 1.1
 const DISTANCIA := 40.0
 const SUAVIZADO := 8.0
 const GIRO_INICIAL := 45.0
-const PASO_GIRO := 45.0
-const VELOCIDAD_GIRO := 10.0
+const VELOCIDAD_GIRO := 10.0           # suavizado hacia el ángulo pedido
+const GIRO_CONTINUO := 75.0            # grados por segundo con Q / E o los botones de flecha
+const GIRO_POR_PIXEL := 0.3            # arrastre (mouse o dedo)
+const INCLINACION_POR_PIXEL_ARRASTRE := 0.15
 const INCLINACION_INICIAL := 35.264
 const INCLINACION_MIN := 35.0
 const INCLINACION_MAX := 60.0
 const PASO_INCLINACION := 5.0    # por cada R / F
-const INCLINACION_POR_PIXEL := 0.15   # arrastre con dos dedos
 ## Alto visible (en unidades del mundo) con zoom 1 en una pantalla de 1080 px de alto.
 const TAMANO_ZOOM_1 := 1080.0 / (127.6 / 0.81649658)
 
@@ -33,8 +38,7 @@ var inclinacion_objetivo := INCLINACION_INICIAL
 var _dedos := {}
 var _distancia_inicial := 0.0
 var _zoom_inicial := 1.0
-var _centro_inicial := Vector2.ZERO
-var _inclinacion_inicial := INCLINACION_INICIAL
+var _girando := 0                      # +1 / -1 mientras se mantiene un botón de flecha
 
 
 func _ready() -> void:
@@ -49,6 +53,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var sentido := _girando
+	if Input.is_physical_key_pressed(KEY_Q):
+		sentido += 1
+	if Input.is_physical_key_pressed(KEY_E):
+		sentido -= 1
+	if sentido != 0:
+		giro_objetivo += GIRO_CONTINUO * delta * signf(sentido)
 	var t := clampf(VELOCIDAD_GIRO * delta, 0.0, 1.0)
 	giro = lerpf(giro, giro_objetivo, t)
 	inclinacion = lerpf(inclinacion, inclinacion_objetivo, t)
@@ -73,9 +84,14 @@ func _destino() -> Vector3:
 	return objetivo.global_position + Vector3(0, 1.0, 0) + global_basis.z * DISTANCIA
 
 
-## Gira la cámara alrededor del jugador: +1 / -1 pasos de 45°.
-func girar(pasos: int) -> void:
-	giro_objetivo += PASO_GIRO * pasos
+## Botones de flecha: +1 / -1 gira continuo mientras están apretados, 0 para.
+func girar_continuo(sentido: int) -> void:
+	_girando = sentido
+
+
+func arrastrar(rel: Vector2) -> void:
+	giro_objetivo -= rel.x * GIRO_POR_PIXEL
+	inclinar(rel.y * INCLINACION_POR_PIXEL_ARRASTRE)
 
 
 func inclinar(grados: float) -> void:
@@ -85,10 +101,6 @@ func inclinar(grados: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
-			KEY_Q:
-				girar(1)
-			KEY_E:
-				girar(-1)
 			KEY_R:
 				inclinar(PASO_INCLINACION)
 			KEY_F:
@@ -108,10 +120,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			var a: Vector2 = p[0]
 			var b: Vector2 = p[1]
 			_fijar_zoom(_zoom_inicial * a.distance_to(b) / _distancia_inicial)
-			# dos dedos hacia abajo = mirar más desde arriba
-			var dy := (a + b).y / 2.0 - _centro_inicial.y
-			inclinacion_objetivo = clampf(_inclinacion_inicial + dy * INCLINACION_POR_PIXEL, INCLINACION_MIN, INCLINACION_MAX)
-			get_viewport().set_input_as_handled()
+		elif _dedos.size() == 1 and Hud.tactil():   # en PC el clic izquierdo emula un dedo: ahí no gira
+			# un dedo en zona libre (el joystick y los botones ya se quedaron con los suyos)
+			arrastrar(event.relative)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+		arrastrar(event.relative)
 	elif event is InputEventMagnifyGesture:
 		_fijar_zoom(zoom * event.factor)
 	elif event is InputEventMouseButton and event.pressed:
@@ -128,8 +142,6 @@ func _reiniciar_pellizco() -> void:
 		var b: Vector2 = p[1]
 		_distancia_inicial = a.distance_to(b)
 		_zoom_inicial = zoom
-		_centro_inicial = (a + b) / 2.0
-		_inclinacion_inicial = inclinacion_objetivo
 	else:
 		_distancia_inicial = 0.0
 

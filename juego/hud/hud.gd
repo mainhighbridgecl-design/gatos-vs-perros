@@ -4,7 +4,7 @@ extends CanvasLayer
 
 signal movimiento(vector: Vector2)
 signal ataque
-signal girar_camara(pasos: int)     # +1 / -1: botones de flecha (solo celular)
+signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
@@ -36,9 +36,21 @@ const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
 func _ready() -> void:
 	joystick.movido.connect(func(v: Vector2) -> void: movimiento.emit(v))
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
-	if forzar_botones_celular or DisplayServer.is_touchscreen_available():
+	if tactil():
 		_armar_botones_girar()
+	else:
+		# PC sin pantalla táctil: se mueve con WASD / flechas y gira con Q / E o el mouse
+		joystick.visible = false
+		joystick.set_process_input(false)
 	_armar_progreso()
+
+
+## ¿Pantalla táctil (celular)? En PC sin táctil se esconden el joystick y los botones de girar.
+## (is_touchscreen_available() da true en PC porque el proyecto emula toques con el mouse: se mira la plataforma.)
+static func tactil() -> bool:
+	if forzar_botones_celular or OS.has_feature("mobile"):
+		return true
+	return OS.has_feature("web") and OS.has_feature("web_android") or OS.has_feature("web_ios")
 
 
 ## Dos botones redondos bajo el minimapa: girar a la izquierda y a la derecha.
@@ -56,6 +68,7 @@ func _armar_botones_girar() -> void:
 		b.offset_bottom = 358.0
 		var pasos := 1 if i == 0 else -1
 		b.presionado.connect(func() -> void: girar_camara.emit(pasos))
+		b.soltado.connect(func() -> void: girar_camara.emit(0))
 		$Raiz.add_child(b)
 
 
@@ -206,7 +219,7 @@ func _controles_activos(si: bool) -> void:
 		if n == panel_progreso:
 			continue
 		n.set_process_input(si)
-	joystick.set_process_input(si)
+	joystick.set_process_input(si and tactil())
 	if not si and joystick.has_method("_soltar"):
 		joystick._soltar()
 
