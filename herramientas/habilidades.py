@@ -474,6 +474,8 @@ EFECTOS = {
 #   bloqueo|objetivos_extra|primer_golpe|inderribable|invulnerable|sin_ko|veneno_golpes|...: valor}
 #   mov: {tipo: adelante|atras|detras|salto, dist}   invoca: {tipo, n, pct, cada}   robo: % del daño que cura
 #   aliados: también afecta a aliados   jefes: % extra contra jefes   quita_estados: limpia estados malos
+#   estado2: segundo estado   ejecuta: % de vida bajo el cual hace el doble   trampas: cuántas pone alrededor
+#   estados nuevos: debilitado (pega valor% menos), marcado (recibe valor% más daño)
 MECANICA = {
     # Maine Coon
     "Tajo giratorio": {"forma": "circulo", "radio": 2.2, "pct": 140},
@@ -557,6 +559,85 @@ MECANICA = {
     "Esquive": {"forma": "propio", "mov": {"tipo": "adelante", "dist": 3}, "duracion": 3, "mejora": {"esquivar_proximo": 1}},
     "Bocadillo": {"forma": "propio", "duracion": 3, "cura_s": 10},
     "Gato con suerte": {"forma": "propio", "duracion": 10, "mejora": {"velocidad": 30, "esquivar": 30, "botin": 1}},
+    # Mastín tibetano
+    "Golpe de escudo": {"forma": "objetivo", "alcance": 2, "pct": 120, "estado": {"tipo": "aturdido", "s": 1}},
+    "Provocar": {"forma": "circulo", "radio": 5, "pct": 0, "estado": {"tipo": "provocado", "s": 5}},
+    "Bastión": {"forma": "propio", "duracion": 8, "mejora": {"bloqueo": 50}},
+    "Mazazo": {"forma": "objetivo", "alcance": 2, "pct": 180},
+    "Temblor": {"forma": "circulo", "radio": 3, "pct": 110, "retraso": 0.25, "estado": {"tipo": "frenado", "s": 3, "valor": 40}},
+    "Avalancha": {"forma": "carga", "alcance": 6, "pct": 300, "arrastra": True, "estado": {"tipo": "empujado", "s": 0.4, "valor": 2}},
+    "Pelaje de nieve": {"forma": "propio", "duracion": 6, "escudo": 25},
+    "Aullido helado": {"forma": "cono", "alcance": 4, "angulo": 90, "pct": 0, "estado": {"tipo": "debilitado", "s": 5, "valor": 20}},
+    "Guardián del Himalaya": {"forma": "propio", "duracion": 6, "mejora": {"sin_ko": 1}},
+    # Golden retriever
+    "Tótem de vida": {"forma": "area", "alcance": 1.5, "radio": 4, "duracion": 8, "cura_s": 4, "aliados": True},
+    "Toque sanador": {"forma": "aliado", "alcance": 6, "cura": 25},
+    "Gran espíritu": {"forma": "aliado", "alcance": 6, "revive": 30, "todos": True},
+    "Espíritu del río": {"forma": "proyectil", "alcance": 7, "pct": 130, "estado": {"tipo": "empujado", "s": 0.4, "valor": 2}},
+    "Lluvia sanadora": {"forma": "area", "alcance": 4, "radio": 3, "duracion": 5, "cada": 1, "pct": 0, "cura_s": 3,
+                        "aliados": True, "estado": {"tipo": "frenado", "s": 1.2, "valor": 20}},
+    "Tormenta del espíritu": {"forma": "area", "alcance": 5, "radio": 3, "pct": 350, "retraso": 0.6, "cura": 10, "aliados": True},
+    "Raíces atrapantes": {"forma": "area", "alcance": 5, "radio": 2.5, "pct": 80, "retraso": 0.3, "estado": {"tipo": "enredado", "s": 2}},
+    "Piel de roble": {"forma": "propio", "duracion": 6, "mejora": {"defensa": 30}},
+    "Bosque vivo": {"forma": "area", "alcance": 4, "radio": 3, "pct": 100, "cada": 1, "duracion": 6, "retraso": 0.6},
+    # Labrador
+    "Hueso bumerán": {"forma": "linea", "alcance": 7, "pct": 100, "perfora": True, "golpes": 2, "cada": 0.7, "retraso": 0.25},
+    "Triple hueso": {"forma": "cono", "alcance": 7, "angulo": 45, "pct": 90, "flechas": 3, "retraso": 0.25},
+    "Lluvia de huesos": {"forma": "area", "alcance": 6, "radio": 3, "pct": 90, "cada": 1, "duracion": 5, "retraso": 0.5},
+    "A buscar": {"forma": "carga", "alcance": 6, "pct": 150},
+    "Pelota saltarina": {"forma": "cadena", "alcance": 6, "rebotes": 3, "pct": 80},
+    "Hora de jugar": {"forma": "propio", "duracion": 8, "mejora": {"velocidad_ataque": 40, "velocidad": 40}},
+    "Chapuzón": {"forma": "circulo", "radio": 2.5, "pct": 100, "estado": {"tipo": "frenado", "s": 2, "valor": 30}},
+    "Nadador": {"forma": "propio", "duracion": 6, "mejora": {"velocidad": 40, "cura_golpe": 2}},
+    "Ola gigante": {"forma": "linea", "alcance": 9, "ancho": 2.5, "pct": 320, "perfora": True, "retraso": 0.3,
+                    "estado": {"tipo": "empujado", "s": 0.5, "valor": 3}},
+    # Beagle
+    "Virote certero": {"forma": "proyectil", "alcance": 9, "pct": 150},
+    "Ráfaga": {"forma": "objetivo", "alcance": 9, "pct": 60, "golpes": 4, "cada": 0.15, "retraso": 0.15},
+    "Disparo de cacería": {"forma": "linea", "alcance": 12, "pct": 400, "perfora": True, "retraso": 0.3},
+    "Marcar presa": {"forma": "objetivo", "alcance": 9, "pct": 0, "estado": {"tipo": "marcado", "s": 8, "valor": 10}},
+    "Aullido de cacería": {"forma": "circulo", "radio": 5, "duracion": 6, "aliados": True, "mejora": {"velocidad": 20}},
+    "Jauría": {"forma": "invocar", "alcance": 8, "duracion": 12, "invoca": {"tipo": "sabueso", "n": 3, "pct": 40, "cada": 1}},
+    "Cepo": {"forma": "trampa", "alcance": 2, "radio": 1, "pct": 120, "duracion": 30, "estado": {"tipo": "enredado", "s": 3}},
+    "Red": {"forma": "area", "alcance": 5, "radio": 2.5, "pct": 0, "retraso": 0.5, "estado": {"tipo": "frenado", "s": 3, "valor": 60}},
+    "Campo minado": {"forma": "trampa", "alcance": 0, "radio": 1, "pct": 120, "duracion": 30, "trampas": 6,
+                     "estado": {"tipo": "enredado", "s": 3}},
+    # Rottweiler
+    "Doble hachazo": {"forma": "objetivo", "alcance": 2, "pct": 100, "golpes": 2, "cada": 0.2},
+    "Torbellino de hachas": {"forma": "circulo", "radio": 2.3, "pct": 70, "golpes": 3, "cada": 0.25},
+    "Ejecutar": {"forma": "objetivo", "alcance": 2, "pct": 300, "ejecuta": 30, "retraso": 0.25},
+    "Rabia": {"forma": "propio", "duracion": 8, "mejora": {"danio": 30, "defensa": -20}},
+    "Salto furioso": {"forma": "objetivo", "alcance": 5, "pct": 150, "mov": {"tipo": "al_objetivo", "dist": 5}, "retraso": 0.45,
+                      "estado": {"tipo": "derribado", "s": 1}},
+    "Frenesí": {"forma": "propio", "duracion": 10, "mejora": {"velocidad_ataque": 50, "cura_golpe": 3}},
+    "Gruñido": {"forma": "circulo", "radio": 4, "pct": 0, "estado": {"tipo": "debilitado", "s": 5, "valor": 20}},
+    "Segundo aire": {"forma": "propio", "cura": 25},
+    "Imparable": {"forma": "propio", "duracion": 6, "mejora": {"defensa": 30, "inderribable": 1, "inmune": 1}},
+    # Pastor alemán
+    "Estocada": {"forma": "linea", "alcance": 3, "pct": 140, "perfora": True},
+    "Barrido": {"forma": "cono", "alcance": 2.5, "angulo": 180, "pct": 120, "estado": {"tipo": "empujado", "s": 0.3, "valor": 2}},
+    "Lanza del guardián": {"forma": "linea", "alcance": 10, "pct": 350, "perfora": True, "retraso": 0.2},
+    "Cubrir aliado": {"forma": "aliado", "alcance": 6, "duracion": 5, "cubre": 50, "mov": {"tipo": "al_aliado", "dist": 6}},
+    "Muro de escudos": {"forma": "propio", "duracion": 4, "mejora": {"bloqueo": 50}},
+    "Bandera del bando": {"forma": "area", "alcance": 1.5, "radio": 4, "duracion": 10, "aliados": True,
+                          "mejora": {"defensa": 20, "danio": 20}},
+    "Silbato": {"forma": "objetivo", "alcance": 3, "pct": 0, "estado": {"tipo": "aturdido", "s": 1.5}},
+    "Persecución": {"forma": "carga", "alcance": 6, "pct": 110, "estado": {"tipo": "frenado", "s": 3, "valor": 40}},
+    "Orden de arresto": {"forma": "objetivo", "alcance": 6, "pct": 0, "estado": {"tipo": "enredado", "s": 3},
+                         "estado2": {"tipo": "marcado", "s": 3, "valor": 25}},
+    # Husky siberiano
+    "Piolet": {"forma": "objetivo", "alcance": 2, "pct": 150},
+    "Escalada": {"forma": "propio", "mov": {"tipo": "salto", "dist": 3}, "duracion": 0.6},
+    "Grieta de hielo": {"forma": "linea", "alcance": 8, "pct": 300, "perfora": True, "retraso": 0.4,
+                        "estado": {"tipo": "congelado", "s": 2}},
+    "Aliento helado": {"forma": "cono", "alcance": 3.5, "angulo": 70, "pct": 110, "estado": {"tipo": "frenado", "s": 2, "valor": 30}},
+    "Bola de nieve": {"forma": "proyectil", "alcance": 8, "pct": 150, "radio": 1.2},
+    "Tormenta del norte": {"forma": "circulo", "radio": 3.5, "pct": 70, "cada": 1, "duracion": 6,
+                           "estado": {"tipo": "frenado", "s": 1.2, "valor": 50}},
+    "Carrera": {"forma": "propio", "duracion": 4, "mejora": {"velocidad": 50}},
+    "Aullido de manada": {"forma": "circulo", "radio": 5, "duracion": 6, "aliados": True, "mejora": {"danio": 15}},
+    "Trineo": {"forma": "circulo", "radio": 1.4, "pct": 200, "golpes": 10, "cada": 0.5, "duracion": 5,
+               "mejora": {"velocidad": 40}},
 }
 
 PASIVAS_EFECTO = "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza."

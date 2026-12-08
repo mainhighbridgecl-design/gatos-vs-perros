@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## Jugador 3D: modelos de vóxeles de arte3d/personajes/<raza>/{quieto,camina1,camina2}.glb.
-## Se mueve con el joystick del HUD (relativo a la cámara), gira suave hacia donde camina
+## Se mueve con el joystick del HUD o, en PC, con WASD / flechas (relativo a la cámara), gira suave hacia donde camina
 ## (8 direcciones) y SALTA para subir: al caminar contra un desnivel que cabe en su salto, salta solo.
 ## Salto base = 1 bloque del mapa (3 bloques del juego); algunas profesiones saltarán 2 (bloques_salto).
 
@@ -18,7 +18,11 @@ const GIRO := 14.0                # rapidez del giro suave
 const SUAVIZADO_SUBIDA := 14.0    # el modelo sube el escalón suave aunque el cuerpo salte
 const TIEMPO_PASO := 0.16
 const ALCANCE_ATAQUE := 1.6
-const ENFRIAMIENTO_ATAQUE := 0.45
+const ENFRIAMIENTO_ATAQUE := 1.0  # ~1 golpe por segundo; la velocidad de ataque (stats, equipo, habilidades) lo acorta
+## Animación del ataque básico (cuadros ataque1 = preparación, ataque2 = golpe) al ritmo del enfriamiento:
+## dura ANIM_ATAQUE del enfriamiento, el daño entra al pasar a ataque2 (PREPARACION de la animación).
+const ANIM_ATAQUE := 0.8
+const PREPARACION := 0.4
 const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
@@ -33,6 +37,11 @@ var _moviendo := false
 var _t_paso := 0.0
 var _paso := 0
 var _enfriamiento := 0.0
+var _t_ataque := 0.0              # tiempo que queda de la animación de ataque
+var _dur_ataque := 0.0
+var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataque2
+var _danio_pendiente := 0
+var golpes := 0                   # ataques hechos (la red lo manda para que los demás vean la animación)
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
 var progreso: Progresion = null   # stats del personaje (juego3d/progresion/progresion.gd)
@@ -50,6 +59,7 @@ var fallo_estados := 0.0          # cegado: probabilidad de fallar el golpe
 var control_externo := false      # una habilidad lo está moviendo (embestida, salto, teletransporte)
 var invisible := false            # los monstruos no lo ven
 var inderribable_hasta := 0.0
+var inmune_hasta := 0.0           # no lo frenan, aturden ni derriban (Imparable)
 
 @onready var modelo: Node3D = $Modelo
 
@@ -165,6 +175,7 @@ func colocar(punto: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	_avanzar_ataque(delta)
 	_regenerar(delta)
 	if control_externo:
 		_animar(delta)
@@ -193,16 +204,22 @@ func _physics_process(delta: float) -> void:
 	_animar(delta)
 
 
-## Joystick (pantalla) -> dirección en el suelo según la cámara.
+## Joystick (pantalla) o WASD / flechas -> dirección en el suelo según la cámara.
 func _direccion_mundo() -> Vector3:
-	var largo: float = minf(entrada.length(), 1.0)
+	var teclas := Vector2(
+		float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))
+				- float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
+		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
+				- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	var ent := entrada if teclas == Vector2.ZERO else teclas.normalized()
+	var largo: float = minf(ent.length(), 1.0)
 	if largo < 0.15 or camara == null:
 		return Vector3.ZERO
 	var derecha := camara.global_basis.x
 	derecha.y = 0.0
 	var abajo := camara.global_basis.z     # hacia la cámara = abajo en la pantalla
 	abajo.y = 0.0
-	var d := derecha.normalized() * entrada.x + abajo.normalized() * entrada.y
+	var d := derecha.normalized() * ent.x + abajo.normalized() * ent.y
 	return d.normalized() * largo
 
 
@@ -238,15 +255,28 @@ func _animar(delta: float) -> void:
 		_t_paso = 0.0
 		_paso = 0
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
+	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
+		var hecho := _dur_ataque - _t_ataque
+		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * PREPARACION else Razas.CUADRO_ATAQUE2
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 
 
-## Ataque cuerpo a cuerpo: golpea al objetivo más cercano dentro del alcance.
+## Enfriamiento del ataque básico ahora (1 s a velocidad normal, menos con velocidad de ataque).
+func enfriamiento_ataque() -> float:
+	return ENFRIAMIENTO_ATAQUE / (_mult_velocidad() * (lanzador.mult_ataque() if lanzador else 1.0))
+
+
+## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance
+## cuando el arma baja (cuadro ataque2).
 func atacar() -> void:
 	if _enfriamiento > 0.0 or ko or not puede_atacar_estados or control_externo:
 		return
-	_enfriamiento = ENFRIAMIENTO_ATAQUE / (_mult_velocidad() * (lanzador.mult_ataque() if lanzador else 1.0))
+	_enfriamiento = enfriamiento_ataque()
+	_dur_ataque = _enfriamiento * ANIM_ATAQUE
+	_t_ataque = _dur_ataque
+	_impacto = null
+	golpes += 1
 	var mejor: Node3D = null
 	var mejor_d := ALCANCE_ATAQUE
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
@@ -271,10 +301,25 @@ func atacar() -> void:
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
 		return
-	if lanzador:
-		danio = lanzador.al_atacar(mejor, danio)
-	mejor.recibir_golpe(danio)
-	golpe_dado.emit(mejor, danio)
+	_impacto = mejor
+	_danio_pendiente = danio
+
+
+## Lleva la animación del ataque y, al pasar a ataque2, aplica el golpe preparado.
+func _avanzar_ataque(delta: float) -> void:
+	if _t_ataque <= 0.0:
+		return
+	_t_ataque = maxf(0.0, _t_ataque - delta)
+	if _impacto != null and _dur_ataque - _t_ataque >= _dur_ataque * PREPARACION:
+		var mejor := _impacto
+		_impacto = null
+		if ko or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
+			return
+		var danio := _danio_pendiente
+		if lanzador:
+			danio = lanzador.al_atacar(mejor, danio)
+		mejor.recibir_golpe(danio)
+		golpe_dado.emit(mejor, danio)
 
 
 func _mult_velocidad() -> float:

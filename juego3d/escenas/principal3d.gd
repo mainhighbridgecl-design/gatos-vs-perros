@@ -78,7 +78,7 @@ func _ready() -> void:
 
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
-	hud.girar_camara.connect(camara.girar)
+	hud.girar_camara.connect(camara.girar_continuo)
 
 	# habilidades: maná, enfriamientos, lanzar desde los slots (o teclas 1-4 en PC)
 	lanzador = Lanzador.new()
@@ -100,7 +100,7 @@ func _ready() -> void:
 	_nombre = nombre
 	_raza = raza
 	hud.poner_retrato(Razas.retrato(raza))
-	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)])
+	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
 	hud.poner_monedas(0)

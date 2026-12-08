@@ -127,7 +127,7 @@ def exportar_personajes():
         os.makedirs(carpeta, exist_ok=True)
         W = 15 + p.get("ancho", 0)
         centro = (W / 2.0, 5.5)          # centro del torso (x 0..W, z 2..9)
-        for tag, paso in pv2.CUADROS:
+        for tag, paso in pv2.CUADROS_3D:      # quieto, camina1, camina2, ataque1, ataque2
             m = pv2.personaje(lado, p, paso)
             P, N, T, C, I = malla(m.v, centro)
             escribir_glb(os.path.join(carpeta, f"{tag}.glb"), f"{nombre}_{tag}", P, N, T, C, I)

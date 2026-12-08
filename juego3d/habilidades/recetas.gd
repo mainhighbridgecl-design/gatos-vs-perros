@@ -5,7 +5,7 @@ class_name Recetas
 ## Recibe ctx (Lanzador.ejecutar): quien, desde, dir, punto, principal, aliado, destino, t_impacto, mec, escena,
 ## solo_visual. Puede dejar en ctx funciones que el motor llama en el momento justo:
 ##   al_golpe(obj)  al_saltar(desde, obj, n)  al_chocar(obj)  crear_invocacion(i) -> Node3D
-##   golpe_invocacion(nodo, obj)  modelo_trampa  al_activar_trampa(pos, obj)
+##   golpe_invocacion(nodo, obj)  modelo_trampa / crear_trampa(k)  al_activar_trampa(pos, obj, modelo)
 ## Las recetas de los perros están en recetas_perros.gd.
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
@@ -62,7 +62,7 @@ const G_GATO_SUERTE_2 := ["X.....X.X", "XX...XXXX", "XXXXXXX.X", "XkXXXkX..", "X
 
 # ------------------------------------------------------------------ entrada
 
-static func ejecutar(id: String, ctx: Dictionary) -> void:
+static func dibujar(id: String, ctx: Dictionary) -> void:
 	var nombre := id.get_slice("__", 1)
 	if _yo == null:
 		_yo = Recetas.new()
@@ -575,7 +575,7 @@ static func trampa_de_espinas(ctx: Dictionary) -> void:
 	var flor := Kit.vox([[-1, 0, -1, 3, 1, 3, VERDE[2]], [0, 1, 0, 1, 1, 1, Color(0.85, 0.35, 0.45)], [-2, 0, 0, 1, 1, 1, VERDE[0]],
 			[2, 0, 0, 1, 1, 1, VERDE[0]], [0, 0, -2, 1, 1, 1, VERDE[0]], [0, 0, 2, 1, 1, 1, VERDE[0]]], 0.1)
 	ctx["modelo_trampa"] = flor
-	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D) -> void:
+	ctx["al_activar_trampa"] = func(pos: Vector3, _obj: Node3D, _modelo_t: Node3D) -> void:
 		flor.visible = false
 		var espinas := []
 		for i in 10:

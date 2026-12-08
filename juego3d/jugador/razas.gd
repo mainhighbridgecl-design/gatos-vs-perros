@@ -36,12 +36,18 @@ static func retrato(raza: String) -> Texture2D:
 	return load("res://arte/personajes/%s/%s_frente_izq_quieto.png" % [raza, raza])
 
 
-## Los 3 modelos de vóxeles (quieto, camina1, camina2) de una raza, como hijos de `padre`.
+## Cuadros de cada personaje, en este orden (índice en la lista de modelos): ataque1 = preparación, ataque2 = golpe.
+const CUADROS := ["quieto", "camina1", "camina2", "ataque1", "ataque2"]
+const CUADRO_ATAQUE1 := 3
+const CUADRO_ATAQUE2 := 4
+
+
+## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`.
 static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var lista: Array[Node3D] = []
-	for cuadro in ["quieto", "camina1", "camina2"]:
+	for cuadro in CUADROS:
 		var n: Node3D = (load("res://arte3d/personajes/%s/%s.glb" % [raza, cuadro]) as PackedScene).instantiate()
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = material
@@ -61,7 +67,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	if not eq.has("arma"):
 		eq["arma"] = "normal"
 	var lista: Array[Node3D] = []
-	for cuadro in ["quieto", "camina1", "camina2"]:
+	for cuadro in CUADROS:
 		var raiz := Node3D.new()
 		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [raza, cuadro]]
 		for slot in eq:

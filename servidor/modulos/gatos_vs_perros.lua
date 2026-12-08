@@ -9,13 +9,15 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m}     posición, ángulo y si camina
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd}  posición, ángulo, si camina, ataques hechos y lo que dura su animación
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq, g, gd}]  cada tick
+                         (g sube con cada ataque básico: los demás animan el golpe)
+                         (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo}         el cliente lo pone en la base de su bando
@@ -29,7 +31,12 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   Progreso: el servidor manda en nivel y experiencia (la del PvP la da él: 40 x nivel del derrotado). Del cliente
   solo acepta la experiencia del muñeco de práctica (hasta nivel 3) y el gasto de puntos, que valida: nivel 1..15,
   puntos que cuadren con el nivel, habilidades de su raza con su nivel y la anterior de la rama, slots válidos.
-  Los ids de habilidades salen de juego/datos/habilidades.json (docker-compose lo monta junto a este módulo).
+  Experiencia de monstruos (los monstruos aún son del cliente): OP_EXP_MONSTRUO {monstruo} por cada derrota; el
+  servidor usa la exp de monstruos.json, revisa que el monstruo sea de la zona donde está el jugador y que no pase
+  de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
+  Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
+  Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
+  junto a este módulo como datos/.
   Al KO, a los 3 s reaparece con la vida llena. Las posiciones se guardan al salir y cada 10 s.
 ]]
 
@@ -50,18 +57,21 @@ local OP_ESTADO, OP_GOLPE, OP_KO, OP_REAPARECER = 10, 11, 12, 13
 local OP_PROGRESO_SERVIDOR, OP_EXP = 14, 15
 local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
 local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
+local OP_EXP_MONSTRUO = 7
+local MAX_DERROTAS_MINUTO = 25
 
 local TICKS = 10
 local VIDA_MAX = 2000
 local DANIO_MIN, DANIO_MAX = 60, 80          -- igual que el ataque contra el muñeco
 local ALCANCE = 2.2                          -- 1.6 del cliente + margen por la latencia
-local ENFRIAMIENTO = 4                       -- ticks (0.4 s)
+local ENFRIAMIENTO = 5                       -- ticks (0.5 s): el cliente pega cada 1 s, más rápido con velocidad de ataque (tope ×2)
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
 
 -- progresión (mismas reglas que juego3d/progresion/progresion.gd)
-local NIVEL_MAX = 15
-local RANGO_MAX = 3
+local NIVEL_MAX = 50
+local RANGO_MAX = 5
+local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
 local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "critico" }
@@ -69,7 +79,7 @@ local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "veloci
 -- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
 local HABILIDADES = {}
 do
-  local ok, txt = pcall(nk.file_read, "habilidades.json")
+  local ok, txt = pcall(nk.file_read, "datos/habilidades.json")
   if ok and txt then
     local datos = nk.json_decode(txt)
     for _, r in ipairs(datos.razas or {}) do
@@ -89,6 +99,43 @@ do
   end
 end
 
+local function leer_json(ruta)
+  local ok, txt = pcall(nk.file_read, ruta)
+  if ok and txt then
+    return nk.json_decode(txt)
+  end
+  nk.logger_error("no se pudo leer " .. ruta)
+  return {}
+end
+
+-- equipo: OBJETOS[id] = {slot, nivel, razas = {raza = true}, bonos}
+local OBJETOS = {}
+for _, o in ipairs(leer_json("datos/equipo.json").objetos or {}) do
+  local razas = {}
+  for _, r in ipairs(o.razas or {}) do razas[r] = true end
+  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
+end
+
+-- monstruos y zonas: MONSTRUOS[id] = {zona, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
+local MONSTRUOS, EXP_MAX_ZONA, ZONAS = {}, {}, {}
+for _, m in ipairs(leer_json("datos/monstruos.json").monstruos or {}) do
+  MONSTRUOS[m.id] = { zona = m.zona, exp = m.exp or 0 }
+  EXP_MAX_ZONA[m.zona] = math.max(EXP_MAX_ZONA[m.zona] or 0, m.exp or 0)
+end
+for _, z in ipairs(leer_json("datos/mundo/indice.json").zonas or {}) do
+  local o = z.origen or { x = 0, z = 0 }
+  table.insert(ZONAS, { id = z.id, x0 = o.x, z0 = o.z, x1 = o.x + (z.ancho or 0), z1 = o.z + (z.largo or 0) })
+end
+
+local function zona_de(x, z)
+  for _, zn in ipairs(ZONAS) do
+    if x >= zn.x0 and x < zn.x1 and z >= zn.z0 and z < zn.z1 then
+      return zn.id
+    end
+  end
+  return nil
+end
+
 local function raza_corta(raza)
   return (string.gsub(string.gsub(raza or "", "^gato_", ""), "^perro_", ""))
 end
@@ -106,7 +153,7 @@ local function progreso_nuevo()
     st[s] = 0
   end
   return { nivel = 1, exp = 0, puntos_stat = 0, puntos_habilidad = 1, stats = st, rangos = {},
-           activas = { "", "", "", "" }, pasivas = { "", "" } }
+           activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {} }
 end
 
 local function entero(v, minimo, maximo)
@@ -215,8 +262,27 @@ local function validar_progreso(pr, raza, base)
   if not activas or not pasivas then
     return nil, "slots inválidos"
   end
+  -- equipo {slot: id}: que exista, en su slot, de la raza y con nivel suficiente; inventario: que exista, máx 40
+  local equipo, inventario = {}, {}
+  local rc = raza_corta(raza)
+  for slot, id in pairs(type(pr.equipo) == "table" and pr.equipo or {}) do
+    local o = OBJETOS[id]
+    if not o or o.slot ~= slot or not o.razas[rc] or o.nivel > nivel then
+      return nil, "equipo no válido: " .. tostring(id)
+    end
+    equipo[slot] = id
+  end
+  for i, id in ipairs(type(pr.inventario) == "table" and pr.inventario or {}) do
+    if not OBJETOS[id] then
+      return nil, "objeto que no existe: " .. tostring(id)
+    end
+    if i > INVENTARIO_MAX then
+      return nil, "inventario lleno"
+    end
+    table.insert(inventario, id)
+  end
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
-           stats = st, rangos = rangos, activas = activas, pasivas = pasivas }
+           stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.
@@ -322,17 +388,55 @@ nk.register_rpc(rpc_mundo_unirse, "mundo_unirse")
 
 local valor_guardable                        -- se define con la partida (más abajo)
 
--- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente).
+-- Valores del personaje (mismas fórmulas que Progresion.valores() del cliente): puntos + bonos del equipo.
+local function stat(pr, s)
+  local v = pr.stats[s] or 0
+  for _, id in pairs(pr.equipo or {}) do
+    local o = OBJETOS[id]
+    if o then v = v + (o.bonos[s] or 0) end
+  end
+  return v
+end
+
 local function poder_de(pr)
-  return 40 + 6 * (pr.stats.habilidad or 0) + 2 * (pr.nivel - 1)
+  return 40 + 6 * stat(pr, "habilidad") + 2 * (pr.nivel - 1)
 end
 
 local function ataque_medio(pr)
-  return 47.5 + 5 * (pr.stats.fuerza or 0) + 2 * (pr.nivel - 1)
+  return 47.5 + 5 * stat(pr, "fuerza") + 2 * (pr.nivel - 1)
 end
 
 local function prob_critico(pr)
-  return 0.05 + 0.02 * (pr.stats.critico or 0)
+  return math.min(0.6, 0.05 + 0.02 * stat(pr, "critico"))
+end
+
+-- Experiencia por derrotar un monstruo (del cliente): de su zona y a un ritmo razonable.
+local function exp_monstruo(state, yo, datos)
+  local m = MONSTRUOS[datos.monstruo]
+  if not m or not yo.x then
+    return
+  end
+  local zona = zona_de(yo.x, yo.z)
+  if zona and m.zona ~= zona then
+    nk.logger_info("exp rechazada: " .. tostring(datos.monstruo) .. " no es de la zona " .. zona)
+    return
+  end
+  if m.exp > (EXP_MAX_ZONA[m.zona] or 0) then
+    return
+  end
+  yo.derrotas = yo.derrotas or {}
+  local recientes = {}
+  for _, t in ipairs(yo.derrotas) do
+    if t > state.tick - 60 * TICKS then table.insert(recientes, t) end
+  end
+  if #recientes >= MAX_DERROTAS_MINUTO then
+    yo.derrotas = recientes
+    nk.logger_info("exp rechazada: demasiadas derrotas por minuto")
+    return
+  end
+  table.insert(recientes, state.tick)
+  yo.derrotas = recientes
+  sumar_exp(yo.progreso, m.exp)
 end
 
 local function mejora_rango(pr, id)
@@ -394,6 +498,16 @@ local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, h
       guardar_personajes({ { user_id = id_atacante, value = valor_guardable(yo) } })
     end
   end
+end
+
+-- {slot: rareza} de lo que lleva puesto (los demás arman su modelo con eso).
+local function rarezas_puestas(pr)
+  local r = {}                              -- vacío puede llegar como [] (el cliente lo toma como {})
+  for slot, id in pairs(pr.equipo or {}) do
+    local o = OBJETOS[id]
+    if o then r[slot] = o.rareza end
+  end
+  return r
 end
 
 local function distancia2(a, b)
@@ -576,6 +690,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         if type(datos.x) == "number" and type(datos.y) == "number" and type(datos.z) == "number" then
           yo.x, yo.y, yo.z = datos.x, datos.y, datos.z
           yo.a = tonumber(datos.a) or 0
+          if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
+          if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
           yo.m = datos.m and true or false
         end
       elseif msg.op_code == OP_PROGRESO then
@@ -587,6 +703,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso, motivo = motivo }),
             { yo.presencia })
         end
+      elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" then
+        exp_monstruo(state, yo, datos)
       elseif msg.op_code == OP_HABILIDAD and yo.ko == 0 and type(datos.id) == "string" then
         lanzar_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_HABILIDAD_GOLPE and type(datos.id) == "string" then
@@ -634,7 +752,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   for id, j in pairs(state.jugadores) do
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
-                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0 })
+                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
+                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8 })
     end
   end
   if #lista > 0 then
