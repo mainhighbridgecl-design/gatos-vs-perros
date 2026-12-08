@@ -10,16 +10,18 @@ const VIDA_MAX := 1000
 const ESPERA_RECARGA := 2.5
 const ESPERA_SI_VACIO := 0.8
 const VELOCIDAD_RECARGA := 800.0
-## Posiciones en px del arte respecto al centro de la cara de arriba de su celda (como en 2D).
-const BARRA_ARTE := Vector2(-60.0, -300.0)
+## Barra y número: en px del arte (127.6 px = 1 bloque de alto) sobre la cabeza del modelo.
+const BARRA_SOBRE_CABEZA := 40.0
+const NUMERO_SOBRE_CABEZA := 22.0
+const MEDIO_ANCHO_BARRA := 60.0
 const ESCALA_BARRA := 0.364
-const NUMERO_ARTE := Vector2(0.0, -282.0)
 const ALTO_BLOQUE_PX := 127.6
 const TIEMPO_GOLPE := 0.15        # segundos que se ve la pose de golpe
 
 var mundo: Node = null
 var vida := float(VIDA_MAX)
 var _sin_golpes := 0.0
+var _alto_px := 228.0             # alto del modelo en px del arte (se calcula al colocarlo)
 var _t_golpe := 0.0
 var _normal: Node3D = null
 var _golpe: Node3D = null
@@ -41,6 +43,10 @@ func colocar(c: Vector2i) -> void:
 	_normal = _modelo("normal", material)
 	_golpe = _modelo("golpe", material)
 	_golpe.visible = false
+	var alto := 0.0
+	for mi in _normal.find_children("*", "MeshInstance3D", true, false):
+		alto = maxf(alto, (mi as MeshInstance3D).get_aabb().end.y)
+	_alto_px = alto * ALTO_BLOQUE_PX
 
 
 func _modelo(pose: String, material: Material) -> Node3D:
@@ -78,12 +84,12 @@ func recibir_golpe(danio: int) -> void:
 	if _normal != null:
 		_normal.visible = false
 		_golpe.visible = true
-	NumeroFlotante.crear(superposicion, _en_pantalla(NUMERO_ARTE), danio)
+	NumeroFlotante.crear(superposicion, _en_pantalla(Vector2(0.0, -_alto_px - NUMERO_SOBRE_CABEZA)), danio)
 
 
 func _process(delta: float) -> void:
 	var e := _escala()
-	barra.position = _en_pantalla(BARRA_ARTE)
+	barra.position = _en_pantalla(Vector2(-MEDIO_ANCHO_BARRA, -_alto_px - BARRA_SOBRE_CABEZA))
 	barra.scale = Vector2.ONE * ESCALA_BARRA * e
 	if _t_golpe > 0.0:
 		_t_golpe -= delta

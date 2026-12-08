@@ -5,7 +5,8 @@ Uso:  python3 herramientas/exportar_3d.py
 1) Personajes: arma los modelos de vóxeles de herramientas/personajes_v2.py (los mismos
    que dibujan los PNG aprobados) y los guarda como .glb, 3 por raza:
        arte3d/personajes/<lado>_<raza>/{quieto,camina1,camina2}.glb
-   - 1 vóxel = 1/16 de bloque. Origen en los pies, al centro del cuerpo; el frente mira a +Z.
+   - 1 vóxel = 1/24 de bloque (Fase 1d: el Maine Coon mide 44 vóxeles = ~1,8 bloques).
+     Origen en los pies, al centro del cuerpo; el frente mira a +Z.
    - Solo caras visibles (las caras tapadas por otro vóxel se descartan).
    - Color por vértice = color del vóxel con la misma variación de ±4 % que voxel_base.render.
    - UV 0..1 en cada cara de vóxel: el shader de Godot dibuja el borde oscuro (×0.88)
@@ -31,7 +32,7 @@ from PIL import Image
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-VOXEL = 1.0 / 16.0
+VOXEL = 1.0 / 24.0          # Fase 1d: personaje de ~1,8 bloques de alto (antes 1/16: ~2,7)
 
 spec = importlib.util.spec_from_file_location("pv2", os.path.join(AQUI, "personajes_v2.py"))
 pv2 = importlib.util.module_from_spec(spec)
@@ -186,9 +187,9 @@ def _caras_bloque():
 
 # ---------------------------------------------------------------- muñeco y patrón de cubos
 PATRON_MAX = 1.25
-# muneco_entrenamiento.png se dibujó con vóxeles de 12 px (voxel_base con S = 12*SS): medio ancho
-# de un vóxel = 12*0.866 px frente a 110.5 px de un bloque. Así mide en 3D lo mismo que en 2D.
-VOXEL_MUNECO = 12 * 0.866 / HW
+# muneco_entrenamiento.png se dibujó con vóxeles de 12 px y los personajes con 8 px (voxel_base):
+# se mantiene esa proporción respecto de los personajes (12/8 de su vóxel).
+VOXEL_MUNECO = VOXEL * 12.0 / 8.0
 
 
 def exportar_muneco():
