@@ -83,6 +83,7 @@ func _al_derrotar(idx: int) -> void:
 	var d: Dictionary = _datos[str(_puntos[idx]["tipo"])]
 	_vuelve_en[idx] = float(d["reaparece"])
 	if Red.progreso != null:
+		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
 		Red.progreso.sumar_exp(int(d["exp"]))
 		_soltar_botin(d)
 

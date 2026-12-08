@@ -17,6 +17,7 @@ signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor r
 const OP_MOVER := 1
 const OP_ATACAR := 2
 const OP_PROGRESO := 3
+const OP_EXP_MONSTRUO := 7         # derroté a un monstruo (el servidor suma su exp, validada)
 const OP_HABILIDAD := 4            # lancé una habilidad (los demás la ven)
 const OP_HABILIDAD_GOLPE := 5      # una habilidad mía le pegó a otro jugador (el servidor calcula el daño)
 const OP_HABILIDAD_APOYO := 6      # una habilidad de apoyo mía tocó a un aliado (cura, escudo, revivir)
@@ -211,6 +212,10 @@ func lanzar_habilidad(id: String, d: Dictionary) -> void:
 	for k in ["x", "z", "dx", "dz", "px", "pz"]:
 		datos[k] = snappedf(float(datos.get(k, 0.0)), 0.01)
 	_enviar_dato(OP_HABILIDAD, datos)
+
+
+func exp_monstruo(monstruo_id: String) -> void:
+	_enviar_dato(OP_EXP_MONSTRUO, {"monstruo": monstruo_id})
 
 
 func golpe_habilidad(id: String, objetivo_id: String) -> void:
