@@ -15,13 +15,13 @@
    "reaparece": 25,
    "vida": 190,
    "ataque": 16,
-   "exp": 32
+   "exp": 33
   },
   {
    "id": "ardilla_bellotera",
    "nombre": "Ardilla bellotera",
    "zona": "bosque",
-   "nivel": 2,
+   "nivel": 3,
    "rango": "normal",
    "agresivo": false,
    "velocidad": 2.8,
@@ -30,15 +30,15 @@
    "alcance": 1.3,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 260,
-   "ataque": 22,
-   "exp": 44
+   "vida": 330,
+   "ataque": 28,
+   "exp": 61
   },
   {
    "id": "erizo",
    "nombre": "Erizo",
    "zona": "bosque",
-   "nivel": 3,
+   "nivel": 6,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 1.8,
@@ -47,15 +47,15 @@
    "alcance": 1.21,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 330,
-   "ataque": 28,
-   "exp": 56
+   "vida": 540,
+   "ataque": 46,
+   "exp": 114
   },
   {
    "id": "buho",
    "nombre": "Búho",
    "zona": "bosque",
-   "nivel": 4,
+   "nivel": 10,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.2,
@@ -64,15 +64,15 @@
    "alcance": 1.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "vida": 1600,
-   "ataque": 44,
-   "exp": 340
+   "vida": 3280,
+   "ataque": 91,
+   "exp": 1000
   },
   {
    "id": "cuervo",
    "nombre": "Cuervo",
    "zona": "pueblo",
-   "nivel": 4,
+   "nivel": 5,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
@@ -81,15 +81,15 @@
    "alcance": 1.25,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 400,
-   "ataque": 34,
-   "exp": 68
+   "vida": 470,
+   "ataque": 40,
+   "exp": 95
   },
   {
    "id": "rata_granero",
    "nombre": "Rata de granero",
    "zona": "pueblo",
-   "nivel": 5,
+   "nivel": 8,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.6,
@@ -98,15 +98,15 @@
    "alcance": 1.34,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 470,
-   "ataque": 40,
-   "exp": 80
+   "vida": 680,
+   "ataque": 58,
+   "exp": 154
   },
   {
    "id": "mapache",
    "nombre": "Mapache",
    "zona": "pueblo",
-   "nivel": 6,
+   "nivel": 12,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
@@ -115,15 +115,15 @@
    "alcance": 1.3,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 540,
-   "ataque": 46,
-   "exp": 92
+   "vida": 960,
+   "ataque": 82,
+   "exp": 250
   },
   {
    "id": "gallo_bravo",
    "nombre": "Gallo bravo",
    "zona": "pueblo",
-   "nivel": 7,
+   "nivel": 15,
    "rango": "minijefe",
    "agresivo": true,
    "velocidad": 2.6,
@@ -132,15 +132,15 @@
    "alcance": 1.4,
    "enfriamiento": 2.0,
    "reaparece": 120,
-   "vida": 2440,
-   "ataque": 68,
-   "exp": 520
+   "vida": 4680,
+   "ataque": 130,
+   "exp": 1675
   },
   {
    "id": "sapo",
    "nombre": "Sapo",
    "zona": "pantano",
-   "nivel": 6,
+   "nivel": 20,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.0,
@@ -149,15 +149,15 @@
    "alcance": 1.21,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 540,
-   "ataque": 46,
-   "exp": 92
+   "vida": 1520,
+   "ataque": 130,
+   "exp": 500
   },
   {
    "id": "pulga_gigante",
    "nombre": "Pulga gigante",
    "zona": "pantano",
-   "nivel": 7,
+   "nivel": 24,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.0,
@@ -166,15 +166,15 @@
    "alcance": 1.3,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 610,
-   "ataque": 52,
-   "exp": 104
+   "vida": 1800,
+   "ataque": 154,
+   "exp": 654
   },
   {
    "id": "caracol_barro",
    "nombre": "Caracol de barro",
    "zona": "pantano",
-   "nivel": 8,
+   "nivel": 27,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 1.2,
@@ -183,15 +183,15 @@
    "alcance": 1.27,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 680,
-   "ataque": 58,
-   "exp": 116
+   "vida": 2010,
+   "ataque": 172,
+   "exp": 781
   },
   {
    "id": "cocodrilo",
    "nombre": "Cocodrilo",
    "zona": "pantano",
-   "nivel": 9,
+   "nivel": 30,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -200,15 +200,15 @@
    "alcance": 2.77,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 10500,
-   "ataque": 109,
-   "exp": 2560
+   "vida": 31080,
+   "ataque": 323,
+   "exp": 18400
   },
   {
    "id": "cangrejo",
    "nombre": "Cangrejo",
    "zona": "puerto",
-   "nivel": 8,
+   "nivel": 15,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
@@ -217,15 +217,15 @@
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 680,
-   "ataque": 58,
-   "exp": 116
+   "vida": 1170,
+   "ataque": 100,
+   "exp": 335
   },
   {
    "id": "gaviota",
    "nombre": "Gaviota",
    "zona": "puerto",
-   "nivel": 9,
+   "nivel": 20,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.0,
@@ -234,15 +234,15 @@
    "alcance": 1.38,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 750,
-   "ataque": 64,
-   "exp": 128
+   "vida": 1520,
+   "ataque": 130,
+   "exp": 500
   },
   {
    "id": "pulpo",
    "nombre": "Pulpo",
    "zona": "puerto",
-   "nivel": 11,
+   "nivel": 25,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 1.8,
@@ -251,15 +251,15 @@
    "alcance": 1.69,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 12460,
-   "ataque": 129,
-   "exp": 3040
+   "vida": 26180,
+   "ataque": 272,
+   "exp": 13900
   },
   {
    "id": "cabra_montes",
    "nombre": "Cabra montés",
    "zona": "montana",
-   "nivel": 11,
+   "nivel": 30,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.8,
@@ -268,15 +268,15 @@
    "alcance": 1.46,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 890,
-   "ataque": 76,
-   "exp": 152
+   "vida": 2220,
+   "ataque": 190,
+   "exp": 920
   },
   {
    "id": "oso_nieves",
    "nombre": "Oso de las nieves",
    "zona": "montana",
-   "nivel": 12,
+   "nivel": 35,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.2,
@@ -285,15 +285,15 @@
    "alcance": 1.52,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 960,
-   "ataque": 82,
-   "exp": 164
+   "vida": 2570,
+   "ataque": 220,
+   "exp": 1175
   },
   {
    "id": "dragon_esmeralda",
    "nombre": "Dragón Esmeralda",
    "zona": "montana",
-   "nivel": 15,
+   "nivel": 40,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -302,15 +302,15 @@
    "alcance": 3.42,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 16380,
-   "ataque": 170,
-   "exp": 4000
+   "vida": 40880,
+   "ataque": 425,
+   "exp": 29200
   },
   {
    "id": "escorpion",
    "nombre": "Escorpión",
    "zona": "fort",
-   "nivel": 12,
+   "nivel": 40,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.4,
@@ -319,15 +319,15 @@
    "alcance": 1.44,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 960,
-   "ataque": 82,
-   "exp": 164
+   "vida": 2920,
+   "ataque": 250,
+   "exp": 1460
   },
   {
    "id": "murcielago",
    "nombre": "Murciélago",
    "zona": "fort",
-   "nivel": 13,
+   "nivel": 44,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 3.2,
@@ -336,15 +336,15 @@
    "alcance": 1.48,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1030,
-   "ataque": 88,
-   "exp": 176
+   "vida": 3200,
+   "ataque": 274,
+   "exp": 1710
   },
   {
    "id": "salamandra_lava",
    "nombre": "Salamandra de lava",
    "zona": "fort",
-   "nivel": 14,
+   "nivel": 47,
    "rango": "normal",
    "agresivo": true,
    "velocidad": 2.6,
@@ -353,15 +353,15 @@
    "alcance": 1.61,
    "enfriamiento": 1.6,
    "reaparece": 25,
-   "vida": 1100,
-   "ataque": 94,
-   "exp": 188
+   "vida": 3410,
+   "ataque": 292,
+   "exp": 1909
   },
   {
    "id": "dragon_fuego",
    "nombre": "Dragón de Fuego",
    "zona": "fort",
-   "nivel": 15,
+   "nivel": 50,
    "rango": "jefe",
    "agresivo": true,
    "velocidad": 2.0,
@@ -370,9 +370,9 @@
    "alcance": 3.07,
    "enfriamiento": 2.0,
    "reaparece": 600,
-   "vida": 16380,
-   "ataque": 170,
-   "exp": 4000
+   "vida": 50680,
+   "ataque": 527,
+   "exp": 42400
   }
  ]
 }

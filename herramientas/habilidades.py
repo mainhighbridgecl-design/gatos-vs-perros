@@ -1,8 +1,8 @@
 """Habilidades de las 14 razas (fuente única). Escribe juego/datos/habilidades.json.
 
-Cada raza: una pasiva propia + 3 ramas. Cada rama: 3 activas (nv 1, 6 y 15, la última es la definitiva) y 1 pasiva (nv 10).
+Cada raza: una pasiva propia + 3 ramas. Cada rama: 3 activas (nv 1, 10 y 30, la última es la definitiva) y 1 pasiva (nv 20).
 El jugador pone 4 activas en los slots alrededor del botón de ataque y 2 pasivas en los slots hexagonales,
-mezclando ramas como quiera (build). 1 punto de talento por nivel: desbloquea o mejora (hasta rango 5).
+mezclando ramas como quiera (build). 1 punto de talento por nivel: desbloquea o mejora (hasta rango 5). Nivel máximo 50.
 Daño en % del ataque. Iconos = arte/hud/habilidad_<icono>.png y pasiva_<icono>.png.
 Todo para todo público: sin sangre, los derrotados quedan KO con estrellitas.
 
@@ -22,7 +22,7 @@ def P(nombre, icono, texto):
 
 
 def rama(nombre, icono, a1, a2, pas, defin):
-    a1["nivel"], a2["nivel"], pas["nivel"], defin["nivel"] = 1, 6, 10, 15
+    a1["nivel"], a2["nivel"], pas["nivel"], defin["nivel"] = 1, 10, 20, 30
     defin["definitiva"] = True
     return {"nombre": nombre, "icono": icono, "habilidades": [a1, a2, pas, defin]}
 
@@ -299,10 +299,10 @@ def main():
         salida.append({"bando": bando, "id": rid, "nombre": nombre, "clase": clase, "pasiva_raza": pas, "ramas": ramas})
     reglas = {
         "slots_activas": 4, "slots_pasivas": 2,
-        "nivel_max": 15, "puntos_por_nivel": 1, "rango_max": 3,
+        "nivel_max": 50, "puntos_por_nivel": 1, "rango_max": 5,
         "mejora_por_rango": "+15% del efecto por rango (daño, curación, duración o escudo)",
-        "orden_rama": "activa nv 1 -> activa nv 6 -> pasiva nv 10 -> definitiva nv 15; cada una pide la anterior de su rama",
-        "niveles_rama": {"activa_1": 1, "activa_2": 6, "pasiva": 10, "definitiva": 15},
+        "orden_rama": "activa nv 1 -> activa nv 10 -> pasiva nv 20 -> definitiva nv 30; cada una pide la anterior de su rama",
+        "niveles_rama": {"activa_1": 1, "activa_2": 10, "pasiva": 20, "definitiva": 30},
         "efectos_pasivas": PASIVAS_EFECTO,
     }
     ruta = os.path.join(RAIZ, "juego", "datos", "habilidades.json")

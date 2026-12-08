@@ -25,30 +25,30 @@ def _cargar(nombre, archivo):
 ex = _cargar("exportar_3d", "exportar_3d.py")
 md = _cargar("monstruos_diseno", "monstruos_diseno.py")
 
-# id, nombre, función del diseño, zona, nivel, rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
+# id, nombre, función del diseño, zona, nivel (1..50), rango ("normal" | "minijefe" | "jefe"), agresivo, velocidad (bloques/s)
 MONSTRUOS = [
     ("raton_ladron", "Ratón ladrón", md.raton_ladron, "bosque", 1, "normal", False, 2.6),
-    ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 2, "normal", False, 2.8),
-    ("erizo", "Erizo", md.erizo, "bosque", 3, "normal", True, 1.8),
-    ("buho", "Búho", md.buho, "bosque", 4, "minijefe", True, 2.2),
-    ("cuervo", "Cuervo", md.cuervo, "pueblo", 4, "normal", True, 2.8),
-    ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 5, "normal", True, 2.6),
-    ("mapache", "Mapache", md.mapache, "pueblo", 6, "normal", True, 2.4),
-    ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 7, "minijefe", True, 2.6),
-    ("sapo", "Sapo", md.sapo, "pantano", 6, "normal", True, 2.0),
-    ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 7, "normal", True, 3.0),
-    ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 8, "normal", True, 1.2),
-    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 9, "jefe", True, 2.0),
-    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 8, "normal", True, 2.2),
-    ("gaviota", "Gaviota", md.gaviota, "puerto", 9, "normal", True, 3.0),
-    ("pulpo", "Pulpo", md.pulpo, "puerto", 11, "jefe", True, 1.8),
-    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 11, "normal", True, 2.8),
-    ("oso_nieves", "Oso de las nieves", md.oso_nieves, "montana", 12, "normal", True, 2.2),
-    ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 15, "jefe", True, 2.0),
-    ("escorpion", "Escorpión", md.escorpion, "fort", 12, "normal", True, 2.4),
-    ("murcielago", "Murciélago", md.murcielago, "fort", 13, "normal", True, 3.2),
-    ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 14, "normal", True, 2.6),
-    ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 15, "jefe", True, 2.0),
+    ("ardilla_bellotera", "Ardilla bellotera", md.ardilla_bellotera, "bosque", 3, "normal", False, 2.8),
+    ("erizo", "Erizo", md.erizo, "bosque", 6, "normal", True, 1.8),
+    ("buho", "Búho", md.buho, "bosque", 10, "minijefe", True, 2.2),
+    ("cuervo", "Cuervo", md.cuervo, "pueblo", 5, "normal", True, 2.8),
+    ("rata_granero", "Rata de granero", md.rata_granero, "pueblo", 8, "normal", True, 2.6),
+    ("mapache", "Mapache", md.mapache, "pueblo", 12, "normal", True, 2.4),
+    ("gallo_bravo", "Gallo bravo", md.gallo_bravo, "pueblo", 15, "minijefe", True, 2.6),
+    ("sapo", "Sapo", md.sapo, "pantano", 20, "normal", True, 2.0),
+    ("pulga_gigante", "Pulga gigante", md.pulga_gigante, "pantano", 24, "normal", True, 3.0),
+    ("caracol_barro", "Caracol de barro", md.caracol_barro, "pantano", 27, "normal", True, 1.2),
+    ("cocodrilo", "Cocodrilo", md.cocodrilo, "pantano", 30, "jefe", True, 2.0),
+    ("cangrejo", "Cangrejo", md.cangrejo, "puerto", 15, "normal", True, 2.2),
+    ("gaviota", "Gaviota", md.gaviota, "puerto", 20, "normal", True, 3.0),
+    ("pulpo", "Pulpo", md.pulpo, "puerto", 25, "jefe", True, 1.8),
+    ("cabra_montes", "Cabra montés", md.cabra_montes, "montana", 30, "normal", True, 2.8),
+    ("oso_nieves", "Oso de las nieves", md.oso_nieves, "montana", 35, "normal", True, 2.2),
+    ("dragon_esmeralda", "Dragón Esmeralda", None, "montana", 40, "jefe", True, 2.0),
+    ("escorpion", "Escorpión", md.escorpion, "fort", 40, "normal", True, 2.4),
+    ("murcielago", "Murciélago", md.murcielago, "fort", 44, "normal", True, 3.2),
+    ("salamandra_lava", "Salamandra de lava", md.salamandra_lava, "fort", 47, "normal", True, 2.6),
+    ("dragon_fuego", "Dragón de Fuego", md.dragon_fuego, "fort", 50, "jefe", True, 2.0),
 ]
 
 # cuánto pesa cada rango sobre la base del nivel
@@ -67,7 +67,7 @@ def stats(nivel, rango):
     return {
         "vida": int(round((120 + 70 * nivel) * mv)),
         "ataque": int(round((10 + 6 * nivel) * ma)),
-        "exp": int(round((20 + 12 * nivel) * me)),
+        "exp": int(round((20 + 12 * nivel + 0.6 * nivel * nivel) * me)),
     }
 
 

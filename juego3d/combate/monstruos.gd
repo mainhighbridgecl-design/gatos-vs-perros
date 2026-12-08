@@ -94,9 +94,9 @@ func _soltar_botin(d: Dictionary) -> void:
 		return
 	var pesos: Array = PESOS.get(rango, PESOS["normal"]).duplicate()
 	var nv := int(d.get("nivel", 1))
-	if nv < 3: pesos[1] = 0
-	if nv < 7: pesos[2] = 0
-	if nv < 11: pesos[3] = 0
+	if nv < 8: pesos[1] = 0
+	if nv < 20: pesos[2] = 0
+	if nv < 35: pesos[3] = 0
 	var total := 0
 	for w in pesos:
 		total += int(w)

@@ -26,7 +26,7 @@ ex = _cargar("exportar_3d", "exportar_3d.py")
 eq = _cargar("equipo", "equipo.py")
 pv2 = eq.pv2
 
-NIVEL = {"normal": 1, "superior": 4, "epico": 8, "legendario": 12}
+NIVEL = {"normal": 1, "superior": 10, "epico": 25, "legendario": 40}
 MULT = {"normal": 1, "superior": 2, "epico": 3, "legendario": 5}
 # bonos base (en puntos de stat, se suman a los que reparte el jugador)
 BONO_SLOT = {

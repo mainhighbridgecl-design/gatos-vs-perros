@@ -812,8 +812,8 @@ ZONAS = {
     "fort": (36, 0, 36, 28), "puerto": (36, 28, 36, 15), "pantano": (36, 43, 36, 29),
 }
 DATOS = {k: dict(nombre=n, nivel=nv, bando={"cat": "gatos", "war": "disputa", "dog": "perros"}[o]) for k, ((_c), n, nv, o) in REG.items()}
-# niveles de las zonas con el nivel máximo actual (15); van con los monstruos de juego/datos/monstruos.json
-NIVELES = {"bosque": "Nv 1–4", "pueblo": "Nv 4–7", "pantano": "Nv 6–9", "puerto": "Nv 8–11", "montana": "Nv 11–15", "fort": "Nv 12–15"}
+# niveles de las zonas (nivel máximo actual: 50); van con los monstruos de juego/datos/monstruos.json
+NIVELES = {"bosque": "Nv 1–10", "pueblo": "Nv 5–15", "puerto": "Nv 15–25", "pantano": "Nv 20–30", "montana": "Nv 30–40", "fort": "Nv 40–50"}
 for _k, _nv in NIVELES.items():
     DATOS[_k]["nivel"] = _nv
 

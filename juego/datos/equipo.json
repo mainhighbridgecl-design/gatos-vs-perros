@@ -43,7 +43,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "defensa": 2
@@ -61,7 +61,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "defensa": 3
@@ -79,7 +79,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "defensa": 5
@@ -115,7 +115,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 4,
     "defensa": 4
@@ -133,7 +133,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 6,
     "defensa": 6
@@ -151,7 +151,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 10,
     "defensa": 10
@@ -187,7 +187,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "resistencia": 2
@@ -205,7 +205,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "resistencia": 3
@@ -223,7 +223,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "resistencia": 5
@@ -259,7 +259,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "velocidad": 2,
     "defensa": 2
@@ -277,7 +277,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "velocidad": 3,
     "defensa": 3
@@ -295,7 +295,7 @@
     "pastor_aleman",
     "rottweiler"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "velocidad": 5,
     "defensa": 5
@@ -329,7 +329,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "defensa": 2
@@ -346,7 +346,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "defensa": 3
@@ -363,7 +363,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "defensa": 5
@@ -397,7 +397,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 4,
     "defensa": 4
@@ -414,7 +414,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 6,
     "defensa": 6
@@ -431,7 +431,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 10,
     "defensa": 10
@@ -465,7 +465,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "resistencia": 2
@@ -482,7 +482,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "resistencia": 3
@@ -499,7 +499,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "resistencia": 5
@@ -533,7 +533,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "velocidad": 2,
     "defensa": 2
@@ -550,7 +550,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "velocidad": 3,
     "defensa": 3
@@ -567,7 +567,7 @@
     "esfinge",
     "golden_retriever"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "velocidad": 5,
     "defensa": 5
@@ -607,7 +607,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "defensa": 2
@@ -627,7 +627,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "defensa": 3
@@ -647,7 +647,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "defensa": 5
@@ -687,7 +687,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 4,
     "defensa": 4
@@ -707,7 +707,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 6,
     "defensa": 6
@@ -727,7 +727,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 10,
     "defensa": 10
@@ -767,7 +767,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "resistencia": 2
@@ -787,7 +787,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "resistencia": 3
@@ -807,7 +807,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "resistencia": 5
@@ -847,7 +847,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "velocidad": 2,
     "defensa": 2
@@ -867,7 +867,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "velocidad": 3,
     "defensa": 3
@@ -887,7 +887,7 @@
     "labrador",
     "mau_egipcio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "velocidad": 5,
     "defensa": 5
@@ -917,7 +917,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "defensa": 2
@@ -932,7 +932,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "defensa": 3
@@ -947,7 +947,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "defensa": 5
@@ -977,7 +977,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 4,
     "defensa": 4
@@ -992,7 +992,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 6,
     "defensa": 6
@@ -1007,7 +1007,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 10,
     "defensa": 10
@@ -1037,7 +1037,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "vida": 2,
     "resistencia": 2
@@ -1052,7 +1052,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "vida": 3,
     "resistencia": 3
@@ -1067,7 +1067,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "vida": 5,
     "resistencia": 5
@@ -1097,7 +1097,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "velocidad": 2,
     "defensa": 2
@@ -1112,7 +1112,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "velocidad": 3,
     "defensa": 3
@@ -1127,7 +1127,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "velocidad": 5,
     "defensa": 5
@@ -1157,7 +1157,7 @@
    "razas": [
     "maine_coon"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "critico": 2
@@ -1172,7 +1172,7 @@
    "razas": [
     "maine_coon"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "critico": 3
@@ -1187,7 +1187,7 @@
    "razas": [
     "maine_coon"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "critico": 5
@@ -1218,7 +1218,7 @@
     "angora",
     "esfinge"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "habilidad": 6
    }
@@ -1233,7 +1233,7 @@
     "angora",
     "esfinge"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "habilidad": 9
    }
@@ -1248,7 +1248,7 @@
     "angora",
     "esfinge"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "habilidad": 15
    }
@@ -1277,7 +1277,7 @@
    "razas": [
     "mau_egipcio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 2,
     "critico": 4
@@ -1292,7 +1292,7 @@
    "razas": [
     "mau_egipcio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 3,
     "critico": 6
@@ -1307,7 +1307,7 @@
    "razas": [
     "mau_egipcio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 5,
     "critico": 10
@@ -1337,7 +1337,7 @@
    "razas": [
     "gato_negro"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 2,
     "critico": 4
@@ -1352,7 +1352,7 @@
    "razas": [
     "gato_negro"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 3,
     "critico": 6
@@ -1367,7 +1367,7 @@
    "razas": [
     "gato_negro"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 5,
     "critico": 10
@@ -1397,7 +1397,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 2,
     "velocidad": 4
@@ -1412,7 +1412,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 3,
     "velocidad": 6
@@ -1427,7 +1427,7 @@
    "razas": [
     "siames"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 5,
     "velocidad": 10
@@ -1457,7 +1457,7 @@
    "razas": [
     "gato_rubio"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "velocidad": 2
@@ -1472,7 +1472,7 @@
    "razas": [
     "gato_rubio"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "velocidad": 3
@@ -1487,7 +1487,7 @@
    "razas": [
     "gato_rubio"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "velocidad": 5
@@ -1517,7 +1517,7 @@
    "razas": [
     "mastin_tibetano"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "defensa": 2
@@ -1532,7 +1532,7 @@
    "razas": [
     "mastin_tibetano"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "defensa": 3
@@ -1547,7 +1547,7 @@
    "razas": [
     "mastin_tibetano"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "defensa": 5
@@ -1577,7 +1577,7 @@
    "razas": [
     "golden_retriever"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "habilidad": 4,
     "vida": 2
@@ -1592,7 +1592,7 @@
    "razas": [
     "golden_retriever"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "habilidad": 6,
     "vida": 3
@@ -1607,7 +1607,7 @@
    "razas": [
     "golden_retriever"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "habilidad": 10,
     "vida": 5
@@ -1637,7 +1637,7 @@
    "razas": [
     "labrador"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "habilidad": 2
@@ -1652,7 +1652,7 @@
    "razas": [
     "labrador"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "habilidad": 3
@@ -1667,7 +1667,7 @@
    "razas": [
     "labrador"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "habilidad": 5
@@ -1697,7 +1697,7 @@
    "razas": [
     "beagle"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "critico": 2
@@ -1712,7 +1712,7 @@
    "razas": [
     "beagle"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "critico": 3
@@ -1727,7 +1727,7 @@
    "razas": [
     "beagle"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "critico": 5
@@ -1757,7 +1757,7 @@
    "razas": [
     "rottweiler"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "critico": 2
@@ -1772,7 +1772,7 @@
    "razas": [
     "rottweiler"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "critico": 3
@@ -1787,7 +1787,7 @@
    "razas": [
     "rottweiler"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "critico": 5
@@ -1817,7 +1817,7 @@
    "razas": [
     "pastor_aleman"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "defensa": 2
@@ -1832,7 +1832,7 @@
    "razas": [
     "pastor_aleman"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "defensa": 3
@@ -1847,7 +1847,7 @@
    "razas": [
     "pastor_aleman"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "defensa": 5
@@ -1877,7 +1877,7 @@
    "razas": [
     "husky_siberiano"
    ],
-   "nivel": 4,
+   "nivel": 10,
    "bonos": {
     "fuerza": 4,
     "velocidad": 2
@@ -1892,7 +1892,7 @@
    "razas": [
     "husky_siberiano"
    ],
-   "nivel": 8,
+   "nivel": 25,
    "bonos": {
     "fuerza": 6,
     "velocidad": 3
@@ -1907,7 +1907,7 @@
    "razas": [
     "husky_siberiano"
    ],
-   "nivel": 12,
+   "nivel": 40,
    "bonos": {
     "fuerza": 10,
     "velocidad": 5

@@ -1,13 +1,13 @@
 extends RefCounted
 class_name Progresion
-## Progresión del personaje: nivel (máximo 15), experiencia, puntos de stats y de habilidades,
+## Progresión del personaje: nivel (máximo 50 por ahora; se irá subiendo con los capítulos), experiencia, puntos de stats y de habilidades,
 ## árbol de habilidades de su raza (juego/datos/habilidades.json) y lo equipado (4 activas + 2 pasivas).
 ##
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
 ##  - Stats: vida, fuerza, habilidad, defensa, resistencia, velocidad, crítico. Un punto va a cualquiera.
-##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 6) -> pasiva (nv 10) -> definitiva (nv 15);
-##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 3).
+##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 10) -> pasiva (nv 20) -> definitiva (nv 30);
+##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
 ##  - Se equipan 4 activas (slots alrededor del botón de ataque) y 2 pasivas (slots hexagonales).
 ##    La pasiva de la raza siempre está activa y no ocupa slot.
 ##
@@ -22,8 +22,8 @@ const RUTA_HABILIDADES := "res://juego/datos/habilidades.json"
 const RUTA_EQUIPO := "res://juego/datos/equipo.json"
 const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const INVENTARIO_MAX := 40
-const NIVEL_MAX := 15
-const RANGO_MAX := 3
+const NIVEL_MAX := 50
+const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
 const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "critico"]
@@ -132,10 +132,10 @@ func valores() -> Dictionary:
 		"ataque_min": 40 + 5 * f + 2 * nv,
 		"ataque_max": 55 + 5 * f + 2 * nv,
 		"poder": 40 + 6 * h + 2 * nv,                        # base de daño y curación de las habilidades
-		"reduccion_golpes": float(d) / float(d + 100),     # 0.09 al empezar, 0.50 con 15 puntos
-		"reduccion_habilidades": float(r) / float(r + 100),
-		"velocidad": 1.0 + 0.02 * ve,                       # multiplica movimiento y rapidez de ataque
-		"prob_critico": 0.05 + 0.02 * c,
+		"reduccion_golpes": minf(0.75, float(d) / float(d + 100)),     # 0.09 al empezar, 0.50 con 15 puntos, tope 75%
+		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
+		"velocidad": minf(1.6, 1.0 + 0.02 * ve),            # multiplica movimiento y rapidez de ataque (tope +60%)
+		"prob_critico": minf(0.6, 0.05 + 0.02 * c),         # tope 60%
 		"danio_critico": 1.5,
 	}
 
@@ -345,7 +345,7 @@ func quitar(tipo: String, slot: int) -> void:
 		cambio.emit()
 
 
-## Multiplicador de efecto por rango: 1.0, 1.15, 1.30.
+## Multiplicador de efecto por rango: 1.0, 1.15, 1.30, 1.45, 1.60.
 func mejora(id: String) -> float:
 	return 1.0 + 0.15 * maxi(0, rango(id) - 1)
 

@@ -10,7 +10,7 @@
    "id": "montana",
    "archivo": "montana.json",
    "nombre": "Montañas del Hueso",
-   "nivel": "Nv 11–15",
+   "nivel": "Nv 30–40",
    "bando": "perros",
    "origen": {
     "x": 0,
@@ -23,7 +23,7 @@
    "id": "pueblo",
    "archivo": "pueblo.json",
    "nombre": "Pueblo Tejado",
-   "nivel": "Nv 4–7",
+   "nivel": "Nv 5–15",
    "bando": "gatos",
    "origen": {
     "x": 0,
@@ -36,7 +36,7 @@
    "id": "bosque",
    "archivo": "bosque.json",
    "nombre": "Bosque de los Bigotes",
-   "nivel": "Nv 1–4",
+   "nivel": "Nv 1–10",
    "bando": "gatos",
    "origen": {
     "x": 0,
@@ -49,7 +49,7 @@
    "id": "fort",
    "archivo": "fort.json",
    "nombre": "Fortaleza del Huargo",
-   "nivel": "Nv 12–15",
+   "nivel": "Nv 40–50",
    "bando": "perros",
    "origen": {
     "x": 324,
@@ -62,7 +62,7 @@
    "id": "puerto",
    "archivo": "puerto.json",
    "nombre": "Puerto Sardina",
-   "nivel": "Nv 8–11",
+   "nivel": "Nv 15–25",
    "bando": "disputa",
    "origen": {
     "x": 324,
@@ -75,7 +75,7 @@
    "id": "pantano",
    "archivo": "pantano.json",
    "nombre": "Pantano Pulga",
-   "nivel": "Nv 6–9",
+   "nivel": "Nv 20–30",
    "bando": "disputa",
    "origen": {
     "x": 324,
