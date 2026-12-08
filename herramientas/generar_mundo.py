@@ -9,6 +9,8 @@ cada cubo del mapa (terreno, río, puentes, muelle, castillo, faro, casas, carpa
 con sus luces. Aquí cada vóxel de V pasa a ser un cubo de ESCALA x ESCALA x ESCALA bloques del juego
 (72 x 72 -> 216 x 216 bloques) con el mismo color (incluida la misma variación de ±3,5 % por cubo que usa el
 render del concepto), y cada luz de EMIT pasa a una luz cálida. No se agrega ni se quita ningún cubo.
+Excepción pedida por el dueño: los ÁRBOLES (lo que pone tree() del concepto) se dibujan más chicos, cada
+vóxel = ESCALA_ARBOL bloque, con el mismo dibujo y el tronco al centro de su celda.
 Los desniveles son de un bloque del mapa (ESCALA bloques del juego): el jugador los sube SALTANDO
 (salto base = 1 bloque del mapa; algunas profesiones saltarán 2). La validación usa el salto base.
 El marcador "Estás aquí" del concepto no es parte del mundo: ahí aparecen los gatos.
@@ -19,7 +21,7 @@ Salida (regla de arquitectura del mundo, TAREAS.md):
     referencias/mundo_bloques_vista.png        vista isométrica del resultado (como mapa_mundial.png)
     referencias/mundo_bloques_comparacion.png  referencia y resultado lado a lado
 Formato de una zona: "cubos" = lista plana de enteros, 8 por cubo: x, y, z, lado, r, g, b, clase
-(coordenadas globales en bloques de la esquina menor; lado = 3 = un vóxel del concepto;
+(coordenadas globales en bloques de la esquina menor; lado = 3 = un vóxel del concepto, 1 en los árboles;
 clase 0 sólido, 1 agua, 2 lava). "luces": [x, y, z, r, g, b, alcance] en bloques.
 Una función por región (zona_bosque, ...) elige qué parte del mapa y qué extras (apariciones) lleva.
 """
@@ -44,8 +46,24 @@ CAMINO = (196, 160, 104)
 def cargar_concepto():
     ruta = os.path.join(RAIZ, "herramientas", "mapa_mundo_concepto.py")
     src = open(ruta, encoding="utf-8").read()
+    src = src[:src.index("# player marker")]                                  # hasta antes del marcador
+    # se anota qué cubos pone cada llamada a tree() (sin cambiar nada del concepto) para dibujar los
+    # árboles más chicos: cada vóxel de árbol = 1 bloque en vez de ESCALA
+    src = src.replace("def tree(", "def _tree_concepto(", 1)
+    src = src.replace("def house(", """ARBOLES = []
+
+
+def tree(x, z, kind="oak"):
+    antes = dict(V)
+    _tree_concepto(x, z, kind)
+    nuevos = {k: v for k, v in V.items() if antes.get(k) != v}
+    if nuevos:
+        ARBOLES.append((x, ground(x, z), z, nuevos))
+
+
+def house(""", 1)
     g = {"__name__": "concepto"}
-    exec(compile(src[:src.index("# player marker")], ruta, "exec"), g)       # hasta antes del marcador
+    exec(compile(src, ruta, "exec"), g)
     marcador = None
     # posición del marcador "Estás aquí" (misma fórmula del concepto): aparición de los gatos
     bx_, bz_ = g["P"]["bosque"]
@@ -55,6 +73,11 @@ def cargar_concepto():
 
 G, MARCADOR = cargar_concepto()
 V, EMIT, REG, P_REG = G["V"], G["EMIT"], G["REG"], G["P"]
+ESCALA_ARBOL = 1              # los árboles: cada vóxel = 1 bloque (un tercio del resto del mundo)
+# cubos de árbol que siguen siendo de árbol al final (otra construcción no los tapó después)
+ARBOLES = [(x, g, z, {k: c for k, c in nuevos.items() if V.get(k) == c}) for (x, g, z, nuevos) in G["ARBOLES"]]
+VOX_ARBOL = {k for (_, _, _, nuevos) in ARBOLES for k in nuevos}
+TRONCOS = {(x, z) for (x, _, z, _) in ARBOLES}
 
 # misma variación por cubo que el render del concepto (random.Random(1) en el mismo orden)
 _rnd = random.Random(1)
@@ -71,7 +94,8 @@ def clase(c):
 # columnas del concepto: piso = arriba del primer tramo continuo desde y = 0
 COL = defaultdict(list)
 for (x, y, z) in V:
-    COL[(x, z)].append(y)
+    if (x, y, z) not in VOX_ARBOL:
+        COL[(x, z)].append(y)
 for k in COL:
     COL[k].sort()
 
@@ -123,9 +147,21 @@ def armar_zona(zid, extras=None):
     x0, z0, w, l = d["rect"]
     cubos = []
     for (x, y, z), c in V.items():
+        if (x, y, z) in VOX_ARBOL:
+            continue
         if x0 <= x < x0 + w and z0 <= z < z0 + l:
             col = COLOR[(x, y, z)]
             cubos += [x * ESCALA, y * ESCALA, z * ESCALA, ESCALA, col[0], col[1], col[2], clase(V[(x, y, z)])]
+    # árboles más chicos: mismo dibujo, cada vóxel = ESCALA_ARBOL bloques, con el tronco al centro de su celda
+    for (tx, tg, tz, nuevos) in ARBOLES:
+        if not (x0 <= tx < x0 + w and z0 <= tz < z0 + l):
+            continue
+        bx0 = tx * ESCALA + (ESCALA - ESCALA_ARBOL) // 2
+        bz0 = tz * ESCALA + (ESCALA - ESCALA_ARBOL) // 2
+        for (x, y, z), c in nuevos.items():
+            col = COLOR[(x, y, z)]
+            cubos += [bx0 + (x - tx) * ESCALA_ARBOL, tg * ESCALA + (y - tg) * ESCALA_ARBOL, bz0 + (z - tz) * ESCALA_ARBOL,
+                      ESCALA_ARBOL, col[0], col[1], col[2], clase(c)]
     luces = []
     for (ex, ey, ez, col, r) in EMIT:
         if x0 <= ex < x0 + w and z0 <= ez < z0 + l:
@@ -173,14 +209,14 @@ def suelo(x, z):
 
 def camino_libre(x, z):
     """Celda de camino del concepto sin nada encima."""
-    return tipo_piso(x, z) == "camino" and COL[(x, z)][-1] == piso(x, z) - 1
+    return tipo_piso(x, z) == "camino" and COL[(x, z)][-1] == piso(x, z) - 1 and (x, z) not in TRONCOS
 
 
 def despejada(x, z):
     """Celda de terreno sin nada encima (ni tronco ni copa) y con vecinos iguales."""
     def libre(a, b):
         g = suelo(a, b)
-        return g >= 2 and COL.get((a, b)) and COL[(a, b)][-1] == g - 1 and tipo_piso(a, b) == "suelo"
+        return g >= 2 and COL.get((a, b)) and COL[(a, b)][-1] == g - 1 and tipo_piso(a, b) == "suelo" and (a, b) not in TRONCOS
     return libre(x, z) and all(libre(x + dx, z + dz) and suelo(x + dx, z + dz) == suelo(x, z)
                                for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))
 
