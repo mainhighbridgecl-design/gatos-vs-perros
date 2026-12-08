@@ -1,12 +1,20 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://juego3d/escenas/principal3d.gd" id="1"]
-[ext_resource type="Script" path="res://juego3d/mundo/mundo3d.gd" id="2"]
+[ext_resource type="Script" path="res://juego3d/mundo/mundo_zonas.gd" id="2"]
 [ext_resource type="PackedScene" path="res://juego3d/jugador/jugador3d.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://juego3d/combate/muneco3d.tscn" id="4"]
 [ext_resource type="Script" path="res://juego3d/jugador/camara3d.gd" id="5"]
 [ext_resource type="PackedScene" path="res://juego/hud/hud.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://juego3d/hud/aviso_region.tscn" id="7"]
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 1
+background_color = Color(0.2, 0.43, 0.72, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 1.0
+tonemap_mode = 0
 
 [node name="Principal3D" type="Node3D"]
 script = ExtResource("1")
@@ -24,3 +32,6 @@ script = ExtResource("5")
 [node name="HUD" parent="." instance=ExtResource("6")]
 
 [node name="AvisoRegion" parent="." instance=ExtResource("7")]
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")

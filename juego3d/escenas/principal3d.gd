@@ -1,6 +1,6 @@
 extends Node3D
-## Escena principal 3D: mundo 3D por trozos (juego/datos/mundo.json; el Pantano Pulga de prueba sigue en
-## juego/datos/pantano_pulga.json, se elige en Mundo3D > ruta_datos) + jugador + muñeco + cámara + HUD.
+## Escena principal 3D: mundo por zonas (juego/datos/mundo/indice.json, cargado por trozos) + jugador +
+## muñeco + cámara + HUD. El Pantano Pulga de prueba sigue en el repo con juego3d/mundo/mundo3d.gd.
 
 @onready var mundo = $Mundo3D
 @onready var jugador = $Jugador3D
