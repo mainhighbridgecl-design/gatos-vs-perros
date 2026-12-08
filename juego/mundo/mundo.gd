@@ -151,7 +151,8 @@ func _dibujar() -> void:
 			var t := tipo(x, z)
 			# solo bloques visibles: el superior y los que asoman por delante (+x / +z)
 			var h_frente := mini(altura(x + 1, z), altura(x, z + 1))
-			for y in range(maxi(1, h_frente + 1), h + 1):
+			# el bloque de arriba siempre se dibuja; los de abajo solo si asoman por delante
+			for y in range(clampi(h_frente + 1, 1, h), h + 1):
 				var nombre := _bloque_para(t, y, h)
 				if nombre == "":
 					continue

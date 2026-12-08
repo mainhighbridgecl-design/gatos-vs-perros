@@ -12,7 +12,11 @@ var _distancia_inicial := 0.0
 var _zoom_inicial := 1.0
 
 
+const ZOOM_INICIAL := 0.6   # se ve más mapa al empezar (antes 1.0)
+
+
 func _ready() -> void:
+	zoom = Vector2(ZOOM_INICIAL, ZOOM_INICIAL)
 	make_current()
 
 
