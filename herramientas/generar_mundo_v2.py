@@ -376,8 +376,15 @@ def libre(x, z, r=1, plano=True):
     return True
 
 
-def marcar(x, z, r):
+FIJO = np.zeros((N, N), bool)          # celdas con edificios y objetos: su terreno no se suaviza
+ARBOLES = []                           # (cx, cz, tipo): se construyen al final con bloques chicos sobre el terreno fino
+DECO_SUELO = []                        # índices de `deco` apoyados en el suelo: su altura se recalcula al final
+
+
+def marcar(x, z, r, fijo=True):
     ocupado_obj[max(0, z - r):z + r + 1, max(0, x - r):x + r + 1] = True
+    if fijo:
+        FIJO[max(0, z - r):z + r + 1, max(0, x - r):x + r + 1] = True
 
 
 # ---- torre de captura (estilo del acercamiento)
@@ -416,41 +423,9 @@ def casa(cx, cz, techo):
 
 # ---- árboles del acercamiento
 def arbol(cx, cz, tipo):
-    g = suelo(cx, cz)
-    if tipo == "roble":
-        for y in range(g, g + 3):
-            poner(cx, y, cz, var((124, 84, 50)))
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                for y in (g + 3, g + 4):
-                    poner(cx + dx, y, cz + dz, var((52, 128, 60)))
-        poner(cx, g + 5, cz, var((70, 150, 72)))
-        for _ in range(rnd.randint(1, 3)):                                   # frutos rojos
-            fx, fz = rnd.choice([(2, 0), (0, 2), (2, 1), (1, 2)])
-            deco.append(((cx - 1) * E + fx * E + rnd.randint(0, 2), (g + 3) * E + rnd.randint(1, 4), (cz - 1) * E + fz * E + 2 + (1 if fz == 2 else 0) * 0, (220, 56, 52)))
-    elif tipo == "abedul":
-        for y in range(g, g + 4):
-            poner(cx, y, cz, var((230, 226, 214)))
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                poner(cx + dx, g + 4, cz + dz, var((120, 180, 70)))
-        poner(cx, g + 5, cz, var((150, 204, 90)))
-    elif tipo == "pino":
-        for y in range(g, g + 2):
-            poner(cx, y, cz, var((100, 66, 42)))
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                poner(cx + dx, g + 2, cz + dz, var((40, 96, 66)))
-        poner(cx, g + 3, cz, var((40, 96, 66)))
-        poner(cx, g + 4, cz, NIEVE if g >= 8 else var((60, 120, 80)))
-    elif tipo == "pantano":
-        for y in range(g, g + 3):
-            poner(cx, y, cz, var((84, 70, 54)))
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                poner(cx + dx, g + 3, cz + dz, var((84, 104, 64)))
-        deco.append(((cx - 1) * E + 1, (g + 3) * E - 1, (cz) * E + 1, (110, 140, 80)))
-    marcar(cx, cz, 1)
+    """Se anota; se arma al final con bloques de 1 (unas 3 veces el alto del personaje), ver arbol_chico()."""
+    ARBOLES.append((cx, cz, tipo))
+    marcar(cx, cz, 0, fijo=False)
 
 
 # ---- castillo de la Fortaleza del Huargo
@@ -577,13 +552,13 @@ def retop(x, z, c):
         col[(x, g - 1, z)] = (cc, cl, var(c, 0.03))
 
 
+FAROLES = []
+
+
 def farol(x, z):
-    g = suelo(x, z)
-    poner(x, g, z, (70, 56, 46))
-    deco.append((x * E + 1, (g + 1) * E, z * E + 1, (70, 56, 46), 1))
-    deco.append((x * E + 0.75, (g + 1) * E + 1, z * E + 0.75, (255, 226, 140), 1.5))
-    luces.append((x * E + 1.5, (g + 1) * E + 2, z * E + 1.5, 255, 210, 120, 4.0))
-    marcar(x, z, 0)
+    """Se arma al final sobre el terreno fino: poste de 1 bloque de ancho y 3 de alto con farol encendido."""
+    FAROLES.append((x, z))
+    marcar(x, z, 0, fijo=False)
 
 
 # Pueblo Michi: fuente en la plaza, huertos y el molino de la loma
@@ -656,13 +631,8 @@ def nido(cx, cz):
 
 # Fortaleza del Huargo: árboles secos, huesos y el cráter del volcán
 def arbol_seco(cx, cz):
-    g = suelo(cx, cz)
-    for y in range(g, g + 3):
-        poner(cx, y, cz, var((70, 56, 46)))
-    deco.append(((cx + 1) * E, (g + 2) * E + 1, cz * E + 1, (70, 56, 46), 1))
-    deco.append(((cx - 1) * E + 2, (g + 2) * E, cz * E + 1, (70, 56, 46), 1))
-    deco.append((cx * E + 1, (g + 3) * E, cz * E + 1, (70, 56, 46), 1))
-    marcar(cx, cz, 1)
+    ARBOLES.append((cx, cz, "seco"))
+    marcar(cx, cz, 1, fijo=False)
 
 
 # Puerto: botes, cajas y barriles en el muelle
@@ -708,14 +678,14 @@ if FARO:
                 deco.append((_x * E + 0.6, g * E + 0.5, _z * E + 0.6, (90, 60, 40), 1.4))
 
 # ---- árboles: tan tupidos como en la referencia (separados por 3 celdas, sobre suelo parejo)
-PROB = {"bosque": 0.34, "pueblo": 0.09, "pantano": 0.16, "puerto": 0.08, "montana": 0.18, "fort": 0.05}
+PROB = {"bosque": 0.5, "pueblo": 0.12, "pantano": 0.22, "puerto": 0.1, "montana": 0.25, "fort": 0.07}
 celdas = [(x, z) for z in range(2, N - 2) for x in range(2, N - 2) if isla[z, x]]
 rnd.shuffle(celdas)
 for (x, z) in celdas:
     k = region[z, x]
     if rnd.random() > PROB[k]:
         continue
-    if not libre(x, z, 1):
+    if not libre(x, z, 1, plano=False):
         continue
     if any(np.hypot(x - a, z - b) < 6 for (a, b) in [APAR_G, APAR_P, NODOS["pantano"], PUEBLO]):
         continue
@@ -735,6 +705,7 @@ for (x, z) in celdas:
 
 # ---- adornos: arbustos, piedras, flores y pasto, con las mismas medidas y mezcla de la referencia
 FLORES = [(255, 236, 110), (255, 160, 190), (250, 250, 255), (190, 160, 255)]
+_d0 = len(deco)
 for (x, z) in celdas:
     k = region[z, x]
     if camino[z, x] or lava[z, x] or ocupado_obj[z, x] or rio[z, x] or pozas[z, x]:
@@ -763,12 +734,16 @@ for (x, z) in celdas:
     else:
         deco.append((bx, by, bz, (80, 158, 66), 1.6 / 3))
 
+DECO_SUELO.extend(range(_d0, len(deco)))
+
 # ------------------------------------------------------------------ estampar el Pantano Pulga
 for k_ in [k_ for k_ in col if REFM[k_[2], k_[0]]]:
     del col[k_]
 deco[:] = [d_ for d_ in deco if not REFM[int(d_[2]) // E, int(d_[0]) // E]]
 AGUA_REF = PP["WATER"]
 for (x, y, z), (lados, arriba) in PP["BLK"].items():
+    if (x, y, z) in PP["TREE_KEYS"]:
+        continue
     cl = 1 if (y == 0 and arriba == AGUA_REF) else 0
     wx, wz = W(x, z)
     poner(wx, y, wz, lados, cl, arriba if arriba != lados else None)
@@ -781,13 +756,25 @@ for _x in range(PP["GX"]):                          # la referencia no dibujaba 
         for y in range(h):
             if (wx, y, wz) not in col:
                 poner(wx, y, wz, PP["STONE"] if (h >= 8 or (h - y) > 3) else PP["DIRT"])
-for (dx_, dy_, dz_, tam, c_) in PP["DECOR"]:        # adornos: 9 unidades por cubo grande = 3 por bloque
+for i_, (dx_, dy_, dz_, tam, c_) in enumerate(PP["DECOR"]):   # adornos: 9 unidades por cubo grande = 3 por bloque
+    if i_ in PP["TREE_DECOR"]:
+        continue                                    # frutos de los árboles grandes
+    if dy_ == PP["hm"][min(PP["GX"] - 1, int(dx_ // 9)), min(PP["GZ"] - 1, int(dz_ // 9))] * 9:
+        DECO_SUELO.append(len(deco))
     deco.append((RX * E + dz_ / 3.0, dy_ / 3.0, RZ * E + dx_ / 3.0, c_, tam / 3.0))
+for (tx_, tz_, kind_) in PP["TREES"]:
+    wx, wz = W(tx_, tz_)
+    ARBOLES.append((wx, wz, {"oak": "roble", "pine": "pino", "birch": "abedul"}[kind_]))
+for (x, y, z) in PP["BLK"]:                         # casas, carpas, torre y puentes de la referencia fijan su terreno
+    if (x, y, z) not in PP["TREE_KEYS"] and PP["isl"][x, z] and y >= PP["hm"][x, z]:
+        wx, wz = W(x, z)
+        FIJO[wz, wx] = True
 luces.append(((TORRE_P[0] + 2) * E + 0.5, 8 * E, TORRE_P[1] * E + 1.5, 255, 200, 120, 4.0))   # farol en la puerta de la torre
 
 # ------------------------------------------------------------------ apariciones y muñeco
 def centro(c):
-    return {"x": c[0] * E + 1, "z": c[1] * E + 1, "y": suelo(*c) * E}
+    y = int(HB[c[1], c[0]]) if HB is not None else suelo(*c) * E
+    return {"x": c[0] * E + 1, "z": c[1] * E + 1, "y": y}
 
 
 MUNECO = libre_nodo((APAR_G[0] + 3, APAR_G[1] + 2))
@@ -825,8 +812,119 @@ def zona_de_celda(x, z):
     return None
 
 
+# ------------------------------------------------------------------ terreno fino: desniveles de 1 bloque
+HB = None                    # altura del terreno en BLOQUES por celda (la calcula terreno_fino)
+LOSAS = []                   # (bx, by, bz, alto, color, clase, color_arriba): el resto de la columna (1 o 2 bloques)
+CHICOS = {}                  # (bx, by, bz) -> (color, clase): cubos de 1 bloque (árboles chicos)
+TRONCOS = set()              # celdas con tronco (no se pisan)
+
+
+def terreno_fino():
+    """Las alturas de la tierra pasan de cubos de 3 bloques a bloques de 1: se suaviza la altura (en bloques) para
+    que los desniveles sean de 1 bloque (a veces 2 o 3). No se tocan: agua, lava, puentes ni las celdas con
+    edificios y objetos (FIJO), que quedan a su altura de siempre. Cada columna se arma con cubos de 3 y, arriba,
+    una losa de 1 o 2 bloques con el color de arriba (pasto, arena, nieve...)."""
+    global HB
+    agua = rio | pozas | REF_AGUA | puente
+    fijo = FIJO | agua | lava | ~isla
+    base = np.where(isla, H * float(E), 0.0)
+    masa = isla.astype(float)
+    sig = 1.15
+    hs = ndimage.gaussian_filter(base * masa, sig) / np.maximum(ndimage.gaussian_filter(masa, sig), 1e-6)
+    HB = np.where(fijo, base, np.round(hs)).astype(int)
+    HB = np.where(isla & ~fijo, np.maximum(HB, 2), HB)
+    cambio = 0
+    for z in range(N):
+        for x in range(N):
+            if fijo[z, x]:
+                continue
+            h = int(H[z, x])
+            pila = [col.get((x, y, z)) for y in range(h)]
+            if not pila or pila[-1] is None:
+                continue
+            arriba_c, _cl, arriba_top = pila[-1]
+            for y in range(h):
+                col.pop((x, y, z), None)
+            hb = int(HB[z, x])
+            llenos, resto = divmod(hb, E)
+            for y in range(llenos):
+                desde_arriba = llenos - 1 - y + (1 if resto else 0)
+                c_ = pila[max(0, h - 1 - desde_arriba)] or pila[0]
+                es_tope = (y == llenos - 1 and resto == 0)
+                col[(x, y, z)] = (c_[0], 0, arriba_top if es_tope else None)
+            if resto:
+                LOSAS.append((x * E, llenos * E, z * E, resto, arriba_c, 0, arriba_top))
+            cambio += 1
+    # adornos del suelo sobre la altura nueva
+    for i in DECO_SUELO:
+        d_ = deco[i]
+        cx_, cz_ = int(d_[0]) // E, int(d_[2]) // E
+        if 0 <= cx_ < N and 0 <= cz_ < N:
+            deco[i] = (d_[0], float(HB[cz_, cx_]), d_[2]) + tuple(d_[3:])
+    for (cx_, cz_, tipo) in ARBOLES:
+        arbol_chico(cx_, cz_, tipo)
+    for (fx, fz) in FAROLES:
+        g = int(HB[fz, fx]); bx, bz = fx * E + 1, fz * E + 1
+        TRONCOS.add((fx, fz))
+        for y in range(g, g + 3):
+            _chico(bx, y, bz, (70, 56, 46))
+        _chico(bx, g + 3, bz, (255, 226, 140))
+        luces.append((bx + 0.5, g + 3.5, bz + 0.5, 255, 210, 120, 4.0))
+    print(f"terreno fino: {cambio} columnas suavizadas, {len(LOSAS)} losas, {len(ARBOLES)} árboles chicos ({len(CHICOS)} bloques)")
+
+
+def _chico(bx, by, bz, c):
+    CHICOS[(bx, by, bz)] = c
+
+
+def arbol_chico(cx, cz, tipo):
+    """Árbol de bloques de 1 (unas 3 veces el alto del personaje): tronco en el centro de la celda y copa de 5x5."""
+    g = int(HB[cz, cx])
+    x, z = cx * E + 1, cz * E + 1
+    TRONCOS.add((cx, cz))
+    def copa(y, r, col_, esquinas=False):
+        for dx in range(-r, r + 1):
+            for dz in range(-r, r + 1):
+                if r >= 2 and abs(dx) == r and abs(dz) == r and not esquinas:
+                    continue
+                _chico(x + dx, y, z + dz, var(col_))
+    if tipo == "roble":
+        for y in range(g, g + 3):
+            _chico(x, y, z, var((124, 84, 50)))
+        copa(g + 3, 2, (52, 128, 60)); copa(g + 4, 2, (60, 138, 64)); copa(g + 5, 1, (70, 150, 72))
+        for _ in range(rnd.randint(0, 3)):                                     # manzanitas
+            dx, dz = rnd.choice([(2, 0), (-2, 1), (1, 2), (0, -2), (2, -1)])
+            deco.append((x + dx + 0.3 + (0.7 if dx > 0 else -0.4 if dx < 0 else 0), g + 3.3, z + dz + 0.3 + (0.7 if dz > 0 else -0.4 if dz < 0 else 0), (220, 56, 52), 0.4))
+    elif tipo == "abedul":
+        for y in range(g, g + 4):
+            _chico(x, y, z, (60, 58, 56) if y in (g + 1, g + 3) and (x + y) % 2 else var((230, 226, 214)))
+        copa(g + 3, 1, (120, 180, 70)); copa(g + 4, 2, (128, 188, 76)); copa(g + 5, 1, (150, 204, 90))
+    elif tipo == "pino":
+        for y in range(g, g + 2):
+            _chico(x, y, z, var((100, 66, 42)))
+        nieve = g >= 8 * E
+        copa(g + 2, 2, (40, 96, 66)); copa(g + 3, 1, (46, 104, 70)); copa(g + 4, 1, (52, 112, 76))
+        _chico(x, g + 5, z, NIEVE if nieve else var((60, 120, 80)))
+        if nieve:
+            for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                _chico(x + dx, g + 4, z + dz, NIEVE)
+    elif tipo == "pantano":
+        for y in range(g, g + 3):
+            _chico(x, y, z, var((84, 70, 54)))
+        copa(g + 3, 2, (84, 104, 64)); copa(g + 4, 1, (96, 116, 70))
+        for (dx, dz) in ((2, 1), (-2, -1), (1, -2), (-1, 2)):                  # lianas colgando
+            for k_ in range(2):
+                deco.append((x + dx + 0.3, g + 2.0 - k_ * 0.5, z + dz + 0.3, (110, 140, 80), 0.4))
+    elif tipo == "seco":
+        for y in range(g, g + 3):
+            _chico(x, y, z, var((70, 56, 46)))
+        for (dx, dy, dz) in ((1, 2, 0), (2, 3, 0), (-1, 2, 0), (-1, 3, -1), (0, 3, 1), (0, 4, 1)):
+            _chico(x + dx, g + dy, z + dz, var((70, 56, 46)))
+
+
 def armar():
-    salida = {k: {"cubos": [], "luces": []} for k in ZONAS}
+    terreno_fino()
+    salida = {k: {"cubos": [], "luces": [], "losas": []} for k in ZONAS}
     for (x, y, z), (c, cl, top) in col.items():
         k = zona_de_celda(x, z)
         if k:
@@ -834,6 +932,19 @@ def armar():
             if top is not None and tuple(top) != tuple(c):
                 cod += 4 * (int(top[0]) << 16 | int(top[1]) << 8 | int(top[2]))
             salida[k]["cubos"] += [x * E, y * E, z * E, E, int(c[0]), int(c[1]), int(c[2]), cod]
+    def cod_de(c, cl, top):
+        cod = cl
+        if top is not None and tuple(top) != tuple(c):
+            cod += 4 * (int(top[0]) << 16 | int(top[1]) << 8 | int(top[2]))
+        return cod
+    for (bx, by, bz, alto, c, cl, top) in LOSAS:
+        k = zona_de_celda(bx // E, bz // E)
+        if k:
+            salida[k]["losas"] += [bx, by, bz, E, alto, int(c[0]), int(c[1]), int(c[2]), cod_de(c, cl, top)]
+    for (bx, by, bz), c in CHICOS.items():
+        k = zona_de_celda(bx // E, bz // E)
+        if k:
+            salida[k]["cubos"] += [bx, by, bz, 1, int(c[0]), int(c[1]), int(c[2]), 0]
     for d_ in deco:
         bx, by, bz, c = d_[:4]
         lado = d_[4] if len(d_) > 4 else 1
@@ -848,7 +959,7 @@ def armar():
     zonas = {}
     for k, (x0, z0, w, l) in ZONAS.items():
         d = dict(id=k, **DATOS[k], origen={"x": x0 * F * E, "z": z0 * F * E}, ancho=w * F * E, largo=l * F * E, escala=E,
-                 cubos=salida[k]["cubos"], luces=salida[k]["luces"], uniones=[], aparicion={}, objetos=[])
+                 cubos=salida[k]["cubos"], losas=salida[k]["losas"], luces=salida[k]["luces"], uniones=[], aparicion={}, objetos=[])
         zonas[k] = d
     zonas[zona_de_celda(*APAR_G)]["aparicion"]["gatos"] = centro(APAR_G)
     zonas[zona_de_celda(*APAR_P)]["aparicion"]["perros"] = centro(APAR_P)
@@ -868,20 +979,24 @@ def armar():
 
 
 def validar():
-    """Celdas pisables (no agua, lava, poza ni edificio/tronco); se pasa a una vecina si el desnivel es <= 1 cubo."""
-    bloque = set()
-    tope = {}
+    """Celdas pisables con el terreno fino: no agua, lava ni edificio/tronco; se pasa a una vecina si el desnivel
+    es de 3 bloques o menos (el salto de 1 bloque del mapa). Los puentes se pisan a la altura de su tabla."""
+    altura = {}
     for z in range(N):
         for x in range(N):
-            y = 0
-            while (x, y, z) in col:
-                y += 1
-            tope[(x, z)] = y
-            if y > 0 and col[(x, y - 1, z)][1] in (1, 2):     # arriba hay agua o lava
-                bloque.add((x, z))
-    def pisable(c):
-        x, z = c
-        return 0 <= x < N and 0 <= z < N and c not in bloque and (tope[c] == suelo(x, z) or camino[z, x] or puente[z, x]) and tope[c] > 0
+            if not isla[z, x]:
+                continue
+            if puente[z, x]:
+                tope = max((y for (cx, y, cz) in [(x, yy, z) for yy in range(0, 6)] if (cx, y, cz) in col), default=0)
+                altura[(x, z)] = (tope + 1) * E
+                continue
+            if (rio[z, x] or pozas[z, x] or REF_AGUA[z, x] or lava[z, x]) or (x, z) in TRONCOS:
+                continue
+            hb = int(HB[z, x])
+            # algo construido encima del suelo (casa, muro, torre...): no se pisa
+            if any((x, y, z) in col for y in range(hb // E + (1 if hb % E else 0), hb // E + 3)) and not camino[z, x]:
+                continue
+            altura[(x, z)] = hb
     ini = APAR_G
     vis = {ini}
     cola = [ini]
@@ -889,7 +1004,7 @@ def validar():
         c = cola.pop()
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n_ = (c[0] + dx, c[1] + dz)
-            if n_ not in vis and pisable(n_) and abs(tope[n_] - tope[c]) <= 1:
+            if n_ not in vis and n_ in altura and abs(altura[n_] - altura[c]) <= E:
                 vis.add(n_)
                 cola.append(n_)
     faltan = [k for k, c in NODOS.items() if c not in vis]

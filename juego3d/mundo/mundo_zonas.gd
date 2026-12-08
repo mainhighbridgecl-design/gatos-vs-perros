@@ -5,7 +5,8 @@ extends Node3D
 ## de TROZO×TROZO bloques alrededor del jugador, cruzando zonas sin pantallas de carga.
 ## Agregar una zona = agregar su archivo y una línea en el índice; este código no cambia.
 ##
-## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava, 3 decoración sin colisión).
+## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava, 3 decoración sin colisión)
+## y "losas" (x, y, z, ancho, alto, r, g, b, clase): el tope de 1 o 2 bloques de una columna, para desniveles de 1 bloque.
 ## El último número también puede traer el color de la cara de arriba: clase + 4 * (r << 16 | g << 8 | b) (0 = mismo color).
 ## y "luces" (x, y, z, r, g, b, alcance), en bloques y coordenadas globales.
 
@@ -31,6 +32,8 @@ var _carpeta := ""
 var _zonas_cargadas := {}            # id -> {"cubos": [...], "claves": [...]}
 var _cubos_por_trozo := {}           # Vector2i -> {id de zona: Array de cubos (8 enteros c/u)}
 var _luces_por_trozo := {}           # Vector2i -> {id de zona: Array de luces}
+var _losas_por_trozo := {}           # Vector2i -> {id de zona: Array de losas (9 números c/u)}
+var _losa_en := {}                   # Vector2i(x, z) del origen -> [y, alto, clase]: el tope de 1 o 2 bloques de una columna
 var _ocupado := {}                   # Vector4i(x, y, z, lado) -> clase
 var _columnas := {}                  # Vector3i(x, z, lado) -> Array de y (orígenes de cubos)
 var _lados := {}                     # tamaños de cubo usados
@@ -102,7 +105,13 @@ func superficie(c: Vector2i) -> float:
 				t += lado
 			elif int(y) > t:
 				break
+		var l = _losa_en.get(o)
+		if l != null and int(l[0]) == t:
+			t += int(l[1])
 		return float(t)
+	var l0 = _losa_en.get(Vector2i(floori(float(c.x) / 3) * 3, floori(float(c.y) / 3) * 3))
+	if l0 != null and int(l0[0]) == 0:
+		return float(l0[1])
 	return 0.0
 
 
@@ -145,6 +154,14 @@ func _cargar_zona(z: Dictionary) -> void:
 		claves.append(k)
 	for kc in _columnas:
 		_columnas[kc].sort()
+	# losas: x, y, z, ancho, alto, r, g, b, clase (+ color de arriba): la parte de arriba de la columna, de 1 o 2 bloques
+	var losas: Array = d.get("losas", [])
+	var celdas_losa := []
+	for i in range(0, losas.size(), 9):
+		var o := Vector2i(int(losas[i]), int(losas[i + 2]))
+		_losa_en[o] = [int(losas[i + 1]), int(losas[i + 4]), int(losas[i + 8]) & 3]
+		celdas_losa.append(o)
+		_en(_losas_por_trozo, _trozo_de(o), z["id"]).append(losas.slice(i, i + 9))
 	for l in d.get("luces", []):
 		var t := _trozo_de(Vector2i(floori(float(l[0])), floori(float(l[2]))))
 		_en(_luces_por_trozo, t, z["id"]).append(l)
@@ -152,7 +169,7 @@ func _cargar_zona(z: Dictionary) -> void:
 		_bloqueadas[Vector2i(int(o["x"]), int(o["z"]))] = true
 		if str(o["tipo"]) == "muneco_entrenamiento":
 			pos_muneco = Vector2i(int(o["x"]), int(o["z"]))
-	_zonas_cargadas[z["id"]] = {"claves": claves, "rect": z["rect"]}
+	_zonas_cargadas[z["id"]] = {"claves": claves, "rect": z["rect"], "losas": celdas_losa}
 
 
 func _en(mapa: Dictionary, t: Vector2i, id) -> Array:
@@ -180,9 +197,11 @@ func _descargar_zonas_lejanas(centro: Vector2i) -> void:
 		for k in info["claves"]:
 			_ocupado.erase(k)
 			_columnas.erase(Vector3i(k.x, k.z, k.w))
+		for o in info.get("losas", []):
+			_losa_en.erase(o)
 		for tx in range(floori(float(r.position.x) / TROZO), floori(float(r.end.x - 1) / TROZO) + 1):
 			for tz in range(floori(float(r.position.y) / TROZO), floori(float(r.end.y - 1) / TROZO) + 1):
-				for mapa in [_cubos_por_trozo, _luces_por_trozo]:
+				for mapa in [_cubos_por_trozo, _luces_por_trozo, _losas_por_trozo]:
 					if mapa.has(Vector2i(tx, tz)):
 						mapa[Vector2i(tx, tz)].erase(id)
 		_zonas_cargadas.erase(id)
@@ -231,6 +250,7 @@ func _armar_trozo(t: Vector2i) -> void:
 	add_child(nodo)
 	_trozos[t] = nodo
 	_armar_cubos(nodo, _juntar(_cubos_por_trozo, t))
+	_armar_losas(nodo, _juntar(_losas_por_trozo, t))
 	var r := _rect_trozo(t)
 	for c in _bloqueadas:
 		if r.has_point(c):
@@ -280,6 +300,8 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 				continue
 			if cl != 3 and _ocupado.has(Vector4i(x + d.x * s, y + d.y * s, z + d.z * s, s)):
 				continue
+			if d.y == 1 and cl != 3 and _losa_en.has(Vector2i(x, z)) and int(_losa_en[Vector2i(x, z)][0]) == y + s:
+				continue                    # la tapa una losa
 			var q := _cara(pos, lado, d)
 			var n := Vector3(d)
 			var uv := [Vector2(0, 0), Vector2(lado, 0), Vector2(lado, lado), Vector2(0, lado)]
@@ -310,6 +332,84 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 	padre.add_child(mi)
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "Colision"
+	var forma := ConcavePolygonShape3D.new()
+	forma.backface_collision = true
+	forma.set_faces(choque)
+	var cs2 := CollisionShape3D.new()
+	cs2.shape = forma
+	cuerpo.add_child(cs2)
+	padre.add_child(cuerpo)
+	padre.add_child(muros)
+
+
+## Losas (topes de 1 o 2 bloques de las columnas): caja ancho x alto x ancho, mismo material y colisión que los cubos.
+func _armar_losas(padre: Node3D, lista: Array) -> void:
+	if lista.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var choque := PackedVector3Array()
+	var muros := StaticBody3D.new()
+	for c in lista:
+		var x := int(c[0]); var y := int(c[1]); var z := int(c[2]); var a := int(c[3]); var h := int(c[4])
+		var cl := int(c[8]) & 3
+		var col := Color8(int(c[5]), int(c[6]), int(c[7]))
+		var arriba := int(c[8]) >> 2
+		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
+		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
+		for d in _DIRS:
+			if d.y == -1:
+				continue
+			if d.y == 0:
+				# lado tapado por la columna vecina (cubo de 3 a la misma altura o losa igual o más alta)
+				var v := Vector2i(x + d.x * a, z + d.z * a)
+				if _ocupado.has(Vector4i(v.x, y, v.y, a)):
+					continue
+				var lv = _losa_en.get(v)
+				if lv != null and int(lv[0]) == y and int(lv[1]) >= h:
+					continue
+			var q: Array
+			var uv: Array
+			if d.y == 1:
+				q = [Vector3(x0, y1, z0), Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x0, y1, z1)]
+				uv = [Vector2(0, 0), Vector2(a, 0), Vector2(a, a), Vector2(0, a)]
+			elif d.x == 1:
+				q = [Vector3(x1, y1, z0), Vector3(x1, y1, z1), Vector3(x1, y0, z1), Vector3(x1, y0, z0)]
+				uv = [Vector2(0, 0), Vector2(a, 0), Vector2(a, h), Vector2(0, h)]
+			elif d.x == -1:
+				q = [Vector3(x0, y1, z1), Vector3(x0, y1, z0), Vector3(x0, y0, z0), Vector3(x0, y0, z1)]
+				uv = [Vector2(0, 0), Vector2(a, 0), Vector2(a, h), Vector2(0, h)]
+			elif d.z == 1:
+				q = [Vector3(x0, y1, z1), Vector3(x1, y1, z1), Vector3(x1, y0, z1), Vector3(x0, y0, z1)]
+				uv = [Vector2(0, 0), Vector2(a, 0), Vector2(a, h), Vector2(0, h)]
+			else:
+				q = [Vector3(x1, y1, z0), Vector3(x0, y1, z0), Vector3(x0, y0, z0), Vector3(x1, y0, z0)]
+				uv = [Vector2(0, 0), Vector2(a, 0), Vector2(a, h), Vector2(0, h)]
+			var n := Vector3(d)
+			if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
+				q = [q[0], q[3], q[2], q[1]]
+				uv = [uv[0], uv[3], uv[2], uv[1]]
+			for i in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.set_color(col_arriba if d.y == 1 else col)
+				st.set_uv(uv[i])
+				st.set_uv2(Vector2(cl, 0))
+				st.add_vertex(q[i])
+			choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
+			if d.y == 1 and (cl == 1 or cl == 2):
+				var cs := CollisionShape3D.new()
+				var b := BoxShape3D.new()
+				b.size = Vector3(a, ALTO_MURO, a)
+				cs.shape = b
+				cs.position = Vector3(x + a * 0.5, y + h + ALTO_MURO * 0.5, z + a * 0.5)
+				muros.add_child(cs)
+	st.set_material(_material)
+	var mi := MeshInstance3D.new()
+	mi.name = "Losas"
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	padre.add_child(mi)
+	var cuerpo := StaticBody3D.new()
 	var forma := ConcavePolygonShape3D.new()
 	forma.backface_collision = true
 	forma.set_faces(choque)
@@ -352,6 +452,9 @@ func _revisar_region(c: Vector2i) -> void:
 ## ¿La columna termina en agua o lava? (los monstruos no la pisan)
 func es_agua_o_lava(c: Vector2i) -> bool:
 	var h := superficie(c)
+	var l = _losa_en.get(Vector2i(floori(float(c.x) / 3) * 3, floori(float(c.y) / 3) * 3))
+	if l != null and int(l[0]) + int(l[1]) == int(h):
+		return int(l[2]) == 1 or int(l[2]) == 2
 	for lado in _lados:
 		var o := Vector2i(floori(float(c.x) / lado) * lado, floori(float(c.y) / lado) * lado)
 		var cl = _ocupado.get(Vector4i(o.x, int(h) - int(lado), o.y, int(lado)), -1)
