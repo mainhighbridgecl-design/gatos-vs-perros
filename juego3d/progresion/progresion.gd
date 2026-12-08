@@ -126,18 +126,56 @@ func valores() -> Dictionary:
 	var ve := int(t.get("velocidad", 0))
 	var c := int(t.get("critico", 0))
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
+	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
+	var vel := 1.0 + 0.02 * ve
 	return {
-		"vida_max": 600 + 60 * v + 20 * nv,
-		"mana_max": 200 + 15 * h + 5 * nv,
-		"ataque_min": 40 + 5 * f + 2 * nv,
-		"ataque_max": 55 + 5 * f + 2 * nv,
+		"vida_max": int(round((600 + 60 * v + 20 * nv) * (1.0 + b["vida"] / 100.0))),
+		"mana_max": int(round((200 + 15 * h + 5 * nv) * (1.0 + b["mana"] / 100.0))),
+		"ataque_min": int(round((40 + 5 * f + 2 * nv) * (1.0 + b["ataque"] / 100.0))),
+		"ataque_max": int(round((55 + 5 * f + 2 * nv) * (1.0 + b["ataque"] / 100.0))),
 		"poder": 40 + 6 * h + 2 * nv,                        # base de daño y curación de las habilidades
-		"reduccion_golpes": minf(0.75, float(d) / float(d + 100)),     # 0.09 al empezar, 0.50 con 15 puntos, tope 75%
+		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
-		"velocidad": minf(1.6, 1.0 + 0.02 * ve),            # multiplica movimiento y rapidez de ataque (tope +60%)
+		"velocidad": minf(1.6, vel * (1.0 + b["velocidad"] / 100.0)),   # movimiento y rapidez de ataque (tope +60%)
 		"prob_critico": minf(0.6, 0.05 + 0.02 * c),         # tope 60%
 		"danio_critico": 1.5,
 	}
+
+
+## Pasivas que suben stats siempre (la de raza y las equipadas en los slots hexagonales), en %:
+## {vida, mana, ataque, defensa, velocidad}. Las que actúan en un momento están en juego3d/habilidades/lanzador.gd.
+const PASIVAS_STATS := {
+	# de raza
+	"maine_coon__melena_de_leon": {"vida": 8},
+	"esfinge__mente_antigua": {"mana": 10},
+	"mastin_tibetano__muralla_viva": {"vida": 15},
+	"rottweiler__mandibula_de_hierro": {"ataque": 10},
+	"husky_siberiano__hijo_de_la_nieve": {"velocidad": 10},
+	# equipables
+	"piel_dura": {"defensa": 10},
+	"carcaj_ligero": {"velocidad": 10},
+	"pies_ligeros": {"velocidad": 12},
+	"cuerpo_templado": {"vida": 10, "defensa": 10},
+	"brazos_fuertes": {"ataque": 10},
+	"duro_de_roer": {"vida": 12},
+	"pelaje_impermeable": {"defensa": 10},
+}
+
+
+func bonos_pasivas() -> Dictionary:
+	var b := {"vida": 0.0, "mana": 0.0, "ataque": 0.0, "defensa": 0.0, "velocidad": 0.0}
+	var ids: Array = [str(pasiva_raza().get("id", ""))]
+	for id in pasivas:
+		ids.append(str(id))
+	for id in ids:
+		if id == "":
+			continue
+		var clave: String = id if PASIVAS_STATS.has(id) else id.get_slice("__", 1)
+		if id == str(pasiva_raza().get("id", "")) and not PASIVAS_STATS.has(id):
+			continue                          # una pasiva de raza solo cuenta con su id completo
+		for k in PASIVAS_STATS.get(clave, {}):
+			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k])
+	return b
 
 
 ## Puntos de stat repartidos + los bonos del equipo puesto.
