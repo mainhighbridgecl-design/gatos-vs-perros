@@ -15,7 +15,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
                          OP_HABILIDAD_GOLPE {id, objetivo}        esa activa le pegó a un jugador del otro bando
                          OP_HABILIDAD_APOYO {id, objetivo}        esa activa curó, protegió o revivió a un aliado
-    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko}]  cada tick
+    servidor -> todos    OP_ESTADO  [{id, nombre, bando, raza, x, y, z, a, m, vida, ko, eq}]  cada tick
+                         (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
                          OP_REAPARECER {objetivo}         el cliente lo pone en la base de su bando
@@ -111,7 +112,7 @@ local OBJETOS = {}
 for _, o in ipairs(leer_json("datos/equipo.json").objetos or {}) do
   local razas = {}
   for _, r in ipairs(o.razas or {}) do razas[r] = true end
-  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {} }
+  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
 end
 
 -- monstruos y zonas: MONSTRUOS[id] = {zona, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
@@ -498,6 +499,16 @@ local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, h
   end
 end
 
+-- {slot: rareza} de lo que lleva puesto (los demás arman su modelo con eso).
+local function rarezas_puestas(pr)
+  local r = {}                              -- vacío puede llegar como [] (el cliente lo toma como {})
+  for slot, id in pairs(pr.equipo or {}) do
+    local o = OBJETOS[id]
+    if o then r[slot] = o.rareza end
+  end
+  return r
+end
+
 local function distancia2(a, b)
   local dx, dz = a.x - b.x, a.z - b.z
   return dx * dx + dz * dz
@@ -738,7 +749,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   for id, j in pairs(state.jugadores) do
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
-                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0 })
+                            x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
+                            eq = rarezas_puestas(j.progreso) })
     end
   end
   if #lista > 0 then

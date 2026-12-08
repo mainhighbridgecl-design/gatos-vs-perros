@@ -16,6 +16,7 @@ var bando := ""
 var raza := ""
 var vida := 2000
 var ko := false
+var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
 
 var _modelo := Node3D.new()
 var _modelos: Array[Node3D] = []
@@ -59,11 +60,25 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 
 
 func actualizar(d: Dictionary) -> void:
+	_poner_equipo(d.get("eq", {}))
 	_destino = _pos(d)
 	_angulo = float(d.get("a", 0.0))
 	_caminando = bool(d.get("m", false))
 	vida = int(d.get("vida", vida))
 	poner_ko(bool(d.get("ko", false)))
+
+
+## Rearma el modelo con el equipo puesto ({slot: rareza}) si cambió.
+func _poner_equipo(eq) -> void:
+	if not eq is Dictionary:
+		eq = {}
+	var txt := JSON.stringify(eq, "", true)
+	if txt == _equipo_txt:
+		return
+	_equipo_txt = txt
+	for m in _modelos:
+		m.queue_free()
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq)
 
 
 func poner_ko(valor: bool) -> void:
