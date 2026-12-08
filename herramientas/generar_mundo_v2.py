@@ -61,30 +61,26 @@ region = np.array(claves)[np.argmin(np.stack([dist[k] for k in claves]), 0)]    
 nA, nB, nC, nD = suave(31, 30), suave(32, 12), suave(33, 6), suave(34, 4)
 
 
-def alt_region(k):
-    if k == "bosque":
-        return 2.0 + 3.6 * nB + 1.6 * (nA - 0.5)
-    if k == "pueblo":
-        return 2.6 + 2.0 * (nA - 0.5) + 1.6 * (nB - 0.5)
-    if k == "pantano":
-        return 2.0 + 2.2 * (nB - 0.5) + 0.8 * (nC - 0.5)
-    if k == "puerto":
-        return 2.4 + 2.4 * (nB - 0.5)
-    if k == "montana":
-        cx, cz = CENT["montana"]
-        d = np.hypot(xx - cx, zz - cz)
-        return 3.4 + 2.0 * nB + 13.0 * np.clip(1 - d / 72.0, 0, 1) ** 0.8 * (0.6 + 0.7 * nA)
-    if k == "fort":
-        return 3.2 + 2.4 * nB
-    return 2.0
-
-
-pesos = {k: np.exp(-(dist[k] / 26.0) ** 2) + 1e-6 for k in claves}
-tot = sum(pesos.values())
-alt = sum(pesos[k] * alt_region(k) for k in claves) / tot
-# costa: baja en terrazas hasta la playa
+# ---- relieve al estilo del Pantano Pulga: base en escalones (la misma fórmula) + cerros puestos a mano en cada zona
+N1, N2 = suave(41, 10), suave(42, 4)
+alt = 3 + 5 * (N1 - 0.35) + 1.2 * (N2 - 0.5)
+CERROS = [                  # (x, z, radio, alto) en celdas del mundo, puestos sobre la tierra de cada región
+    # Montaña Bigote: el macizo nevado (cumbre = nido del dragón) y sus hombros
+    (58, 52, 34, 11.0), (36, 44, 12, 4.0), (92, 52, 12, 4.0), (44, 76, 10, 2.5),
+    # Pueblo Michi: lomas alrededor del valle (la del oeste lleva el molino)
+    (34, 96, 12, 4.0), (30, 128, 10, 3.0), (60, 136, 9, 2.0),
+    # Bosque Bigotes: colinas boscosas
+    (44, 160, 12, 5.0), (88, 190, 12, 4.0), (70, 204, 8, 3.0), (54, 176, 9, 3.0),
+    # Fortaleza del Huargo: el volcán y sus laderas
+    (124, 42, 13, 8.0), (130, 78, 9, 3.0),
+    # Puerto: la loma del este
+    (196, 84, 10, 2.5),
+]
+for (_cx, _cz, _r, _h) in CERROS:
+    alt = alt + _h * np.clip(1 - np.hypot(xx - _cx, zz - _cz) / _r, 0, 1)
+alt = alt + 1.2 * (region == "fort")                      # roca volcánica, más alta
 dmar = ndimage.distance_transform_edt(isla)
-alt = np.minimum(alt, 1 + dmar / 1.6)
+alt = np.minimum(alt, 1.5 + dmar * 1.1)                   # costa con acantilados cortos, como la referencia
 H = np.where(isla, np.clip(np.round(alt), 1, 16), 0).astype(int)
 
 # ------------------------------------------------------------------ río con valle
@@ -100,7 +96,7 @@ for (sx, sz) in seg[::2]:
     drio = np.minimum(drio, np.hypot(xx - sx, zz - sz))
 ancho = 1.6 + (np.clip((xx - pts[0][0]) / (pts[-1][0] - pts[0][0]), 0, 1)) * 1.2
 rio = (drio <= ancho) & (zz > 0)
-valle = np.clip(2 + (drio - ancho) // 2, 1, 99).astype(int)
+valle = np.clip(1 + np.ceil(drio - ancho), 2, 99).astype(int)    # como la referencia: 2, 3, 4... desde la orilla
 H = np.where(isla & ~rio, np.minimum(H, np.maximum(valle, 2)), H)
 
 # pozas del pantano
@@ -159,6 +155,14 @@ isla |= _canal
 H[_canal] = 1
 REFZ = ndimage.binary_dilation(REFM, iterations=3)  # sin árboles ni casas del mundo pegados a la referencia
 
+# laguna del Bosque Bigotes
+LAGO = (64, 188)
+_dl = np.hypot(xx - LAGO[0], zz - LAGO[1])
+_lago = isla & (_dl < 4.8)
+H = np.where(isla & ~_lago & (_dl < 8), np.minimum(H, (1 + np.ceil(_dl - 4.8)).astype(int)).clip(2), H)
+rio |= _lago
+H[_lago] = 1
+
 # ------------------------------------------------------------------ hitos (centros en celdas finas)
 TORRE_P = W(PP["TOWER"][0] + 1, PP["TOWER"][1] + 1)               # la Torre del Puente de la referencia
 CAST = (CENT["fort"][0], CENT["fort"][1] - 2)
@@ -183,18 +187,30 @@ def meseta(c, r1, h1, r2=None, h2=None):
 
 
 meseta(CAST, 13, 5, 16, 4)
-meseta(PUEBLO, 9, 3)
+meseta(PUEBLO, 10, 4)
+CUMBRE = (58, 52)                                              # nido del dragón
+meseta(CUMBRE, 6, int(H[CUMBRE[1], CUMBRE[0]]))
+VOLCAN = (124, 42)
+_dv = np.hypot(xx - VOLCAN[0], zz - VOLCAN[1])
+_hv = int(H[VOLCAN[1], VOLCAN[0]])
+H[(_dv < 4.5) & isla] = _hv                                     # borde del cráter
+CRATER = isla & (_dv < 2.6)
+H[CRATER] = _hv - 1
+MOLINO = (34, 96)
+meseta(MOLINO, 3.5, int(H[MOLINO[1], MOLINO[0]]))
 meseta(TORRE_PU, 3.5, 3)
 
 # lava de la fortaleza: vetas y charcos, fuera del castillo
 lava = isla & (region == "fort") & ~rio & ((np.abs(nC - 0.5) < 0.035) | (nD > 0.86)) & (np.hypot(xx - CAST[0], zz - CAST[1]) > 17)
+lava |= CRATER
 
 # ------------------------------------------------------------------ caminos (A*, escalones de 1 cubo)
 APAR_G = (CENT["bosque"][0], CENT["bosque"][1] - 4)
+meseta(APAR_G, 6, int(H[APAR_G[1], APAR_G[0]]))                 # claro del campamento gatuno
 APAR_P = (CAST[0], CAST[1] + 19)
 _cam_ref = [c for c, v in PP["pathset"].items() if v == "path"]
 _c = min(_cam_ref, key=lambda c: abs(c[0] - 31) + abs(c[1] - 40))   # camino que sube a la torre
-NODOS = {"bosque": APAR_G, "pueblo": PUEBLO, "pantano": W(*_c), "puerto": (TORRE_PU[0], TORRE_PU[1] + 5),
+NODOS = {"bosque": APAR_G, "pueblo": (PUEBLO[0], PUEBLO[1] + 3), "pantano": W(*_c), "puerto": (TORRE_PU[0], TORRE_PU[1] + 5),
          "fort": APAR_P, "montana": CENT["montana"]}
 ARISTAS = [("bosque", "pueblo"), ("bosque", "pantano"), ("pueblo", "montana"), ("pueblo", "pantano"),
            ("pantano", "puerto"), ("puerto", "fort"), ("montana", "fort")]
@@ -528,69 +544,224 @@ for ang in np.linspace(0, 2 * math.pi, 11)[:-1]:
         if 0 < x < N - 1 and 0 < z < N - 1 and libre(x, z, 1):
             casa(x, z, COLORES_TECHO[puestas % len(COLORES_TECHO)]); puestas += 1
             break
-for (dx, dz) in [(-8, 6), (8, 5), (6, -10)]:                                  # casas del puerto (techo azul)
-    x, z = CENT["puerto"][0] + dx, CENT["puerto"][1] + dz
-    if libre(x, z, 1):
-        casa(x, z, (70, 136, 192))
-camp = (CAST[0] + 20, CAST[1] + 12)
+def cerca_libre(c, r=1, maxr=8):
+    for rr in range(0, maxr):
+        for dx in range(-rr, rr + 1):
+            for dz in range(-rr, rr + 1):
+                if max(abs(dx), abs(dz)) == rr and 0 < c[0] + dx < N - 1 and 0 < c[1] + dz < N - 1 and libre(c[0] + dx, c[1] + dz, r):
+                    return (c[0] + dx, c[1] + dz)
+    return None
+
+
+for (dx, dz) in [(-10, 2), (-4, -8), (8, -6), (14, 2)]:                         # casas del puerto (techo azul)
+    c = cerca_libre((FARO[0] + dx, FARO[1] + dz))
+    if c:
+        casa(c[0], c[1], (70, 136, 192))
+camp = (APAR_P[0] + 3, APAR_P[1] + 3)                                           # campamento perruno junto a la base
 for (dx, dz) in [(0, 0), (5, 1), (2, 5), (7, 6)]:
-    x, z = camp[0] + dx, camp[1] + dz
-    if 0 < x < N - 1 and 0 < z < N - 1 and libre(x, z, 1):
-        carpa(x, z)
+    c = cerca_libre((camp[0] + dx, camp[1] + dz), 1, 4)
+    if c:
+        carpa(*c)
 for t in np.linspace(0, math.pi * 1.3, 30):                                    # empalizada de hueso
     x, z = int(camp[0] + 4 + 9 * math.cos(t + 2.3)), int(camp[1] + 3 + 8 * math.sin(t + 2.3))
     if 0 <= x < N and 0 <= z < N and isla[z, x] and not camino[z, x] and not lava[z, x] and not ocupado_obj[z, x]:
         g = suelo(x, z)
         poner(x, g, z, var(MADERA)); poner(x, g + 1, z, (240, 232, 210))
 
-# árboles por región (densidad moderada)
-DENS = {"bosque": 0.011, "pueblo": 0.003, "pantano": 0.006, "puerto": 0.003, "montana": 0.008, "fort": 0.0}
+# ---- hitos hechos a mano por zona -------------------------------------------------
+def retop(x, z, c):
+    """Cambia el color de arriba de la columna (huertos, plaza)."""
+    g = suelo(x, z)
+    if (x, g - 1, z) in col:
+        cc, cl, _t = col[(x, g - 1, z)]
+        col[(x, g - 1, z)] = (cc, cl, var(c, 0.03))
+
+
+def farol(x, z):
+    g = suelo(x, z)
+    poner(x, g, z, (70, 56, 46))
+    deco.append((x * E + 1, (g + 1) * E, z * E + 1, (70, 56, 46), 1))
+    deco.append((x * E + 0.75, (g + 1) * E + 1, z * E + 0.75, (255, 226, 140), 1.5))
+    luces.append((x * E + 1.5, (g + 1) * E + 2, z * E + 1.5, 255, 210, 120, 4.0))
+    marcar(x, z, 0)
+
+
+# Pueblo Michi: fuente en la plaza, huertos y el molino de la loma
+def fuente(cx, cz):
+    g = suelo(cx, cz)
+    for dx in range(-2, 3):
+        for dz in range(-2, 3):
+            retop(cx + dx, cz + dz, (186, 178, 168))                         # plaza empedrada
+    for dx in (-1, 0, 1):
+        for dz in (-1, 0, 1):
+            if dx or dz:
+                poner(cx + dx, g, cz + dz, (150, 150, 156), 0, (176, 176, 182))
+    poner(cx, g - 1, cz, (150, 150, 156), 1, AGUA_C)                           # agua al centro
+    deco.append((cx * E + 1, g * E, cz * E + 1, (110, 176, 232), 1))
+    deco.append((cx * E + 1.25, g * E + 1, cz * E + 1.25, (190, 226, 250), 0.5))
+    luces.append((cx * E + 1.5, (g + 1) * E, cz * E + 1.5, 150, 200, 255, 3.0))
+    marcar(cx, cz, 2)
+
+
+def huerto(x0, z0, w, l):
+    for x in range(x0, x0 + w):
+        for z in range(z0, z0 + l):
+            if not libre(x, z, 0, False):
+                continue
+            retop(x, z, (120, 84, 54))
+            g = suelo(x, z)
+            for i in range(3):                                                  # surcos: zanahorias y lechugas
+                c = (240, 130, 40) if (x + z) % 2 else (120, 200, 80)
+                deco.append((x * E + i + 0.3, g * E, z * E + 0.6, (90, 170, 70), 0.4))
+                deco.append((x * E + i + 0.3, g * E, z * E + 1.9, c, 0.4))
+            marcar(x, z, 0)
+
+
+def molino(cx, cz):
+    g = suelo(cx, cz)
+    for y in range(g, g + 6):
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                if abs(dx) + abs(dz) < 2 or y < g + 2:
+                    poner(cx + dx, y, cz + dz, var((236, 220, 186)))
+    for dx in (-1, 0, 1):
+        poner(cx + dx, g + 6, cz, (206, 82, 72)); poner(cx, g + 6, cz + dx, (206, 82, 72))
+    poner(cx, g + 7, cz, (206, 82, 72))
+    poner(cx, g, cz + 1, (130, 84, 46))
+    yc = (g + 4) * E + 1.5
+    for i in range(-5, 6):                                                      # aspas en cruz
+        if i:
+            deco.append(((cx + 1) * E + 1.2, yc + i - 0.5, cz * E + 1, (240, 236, 226), 1))
+            deco.append(((cx + 1) * E + 1.2, yc - 0.5, cz * E + 1 + i, (240, 236, 226), 1))
+    deco.append(((cx + 1) * E + 1.2, yc - 0.5, cz * E + 1, (110, 80, 50), 1))
+    marcar(cx, cz, 3)
+
+
+# Montaña Bigote: el nido del dragón en la cumbre
+def nido(cx, cz):
+    g = suelo(cx, cz)
+    for a in np.linspace(0, 2 * math.pi, 28)[:-1]:
+        x, z = int(round(cx + 4.5 * math.cos(a))), int(round(cz + 4.5 * math.sin(a)))
+        if abs(a - math.pi / 2) > 0.35:                                         # entrada por el sur
+            poner(x, g, z, var((92, 86, 90)), 0, (112, 106, 110))
+            if rnd.random() < 0.4:
+                poner(x, g + 1, z, var((92, 86, 90)))
+    for (dx, dz, c) in [(0, 0, (90, 200, 110)), (1, 0, (220, 70, 60)), (0, 1, (240, 200, 90))]:   # huevos de dragón
+        deco.append(((cx + dx) * E + 0.6, g * E, (cz + dz) * E + 0.6, c, 1.6))
+    for _ in range(14):                                                         # huesos
+        deco.append((cx * E + rnd.uniform(-9, 10), g * E, cz * E + rnd.uniform(-9, 10), (240, 232, 210), rnd.choice([0.5, 0.7])))
+    luces.append((cx * E + 1.5, (g + 1) * E, cz * E + 1.5, 140, 255, 160, 6.0))
+    marcar(cx, cz, 5)
+
+
+# Fortaleza del Huargo: árboles secos, huesos y el cráter del volcán
+def arbol_seco(cx, cz):
+    g = suelo(cx, cz)
+    for y in range(g, g + 3):
+        poner(cx, y, cz, var((70, 56, 46)))
+    deco.append(((cx + 1) * E, (g + 2) * E + 1, cz * E + 1, (70, 56, 46), 1))
+    deco.append(((cx - 1) * E + 2, (g + 2) * E, cz * E + 1, (70, 56, 46), 1))
+    deco.append((cx * E + 1, (g + 3) * E, cz * E + 1, (70, 56, 46), 1))
+    marcar(cx, cz, 1)
+
+
+# Puerto: botes, cajas y barriles en el muelle
+def bote(x, z):
+    for i in range(3):
+        poner(x + i, 1, z, (120, 80, 48), 0, (150, 104, 62))
+    deco.append(((x + 1) * E + 1.2, 2 * E, z * E + 1.2, (110, 80, 50), 0.6))
+    for j in range(4):
+        deco.append(((x + 1) * E + 1.2, 2 * E + 0.6 + j, z * E + 1.2, (110, 80, 50), 0.6))
+    deco.append(((x + 1) * E + 1.8, 2 * E + 1.6, z * E + 0.9, (246, 244, 240), 1.2))
+
+
+fuente(*PUEBLO)
+huerto(PUEBLO[0] - 22, PUEBLO[1] - 4, 6, 4)
+huerto(PUEBLO[0] + 14, PUEBLO[1] + 12, 5, 4)
+huerto(PUEBLO[0] - 6, PUEBLO[1] + 16, 6, 3)
+molino(*MOLINO)
+nido(*CUMBRE)
+for _a in np.linspace(0, 2 * math.pi, 7)[:-1]:                                     # faroles del campamento gatuno
+    _x, _z = int(APAR_G[0] + 5 * math.cos(_a)), int(APAR_G[1] + 5 * math.sin(_a))
+    if libre(_x, _z, 0, False):
+        farol(_x, _z)
+for _a in np.linspace(0, 2 * math.pi, 9)[:-1]:                                     # faroles de la plaza
+    _x, _z = int(PUEBLO[0] + 4 * math.cos(_a)), int(PUEBLO[1] + 4 * math.sin(_a))
+    if libre(_x, _z, 0, False):
+        farol(_x, _z)
+luces.append((VOLCAN[0] * E + 1.5, (_hv + 1) * E, VOLCAN[1] * E + 1.5, 255, 120, 40, 12.0))
+if FARO:
+    for _i in range(3):                                                         # botes amarrados frente al puerto
+        for _r in range(4, 14):
+            _x, _z = FARO[0] + _r, FARO[1] + 4 + _i * 4
+            if 0 < _x < N - 4 and 0 < _z < N - 1 and not isla[_z, _x] and not any(isla[_z, _x + k] for k in range(4)) and (_x, 1, _z) not in col:
+                bote(_x, _z)
+                break
+    for _ in range(10):                                                         # cajas y barriles
+        _x, _z = FARO[0] + rnd.randint(-7, 2), FARO[1] + rnd.randint(-5, 8)
+        if 0 < _x < N and 0 < _z < N and libre(_x, _z, 0, False):
+            g = suelo(_x, _z)
+            if rnd.random() < 0.5:
+                deco.append((_x * E + 0.5, g * E, _z * E + 0.5, (160, 112, 64), 1.5))
+            else:
+                deco.append((_x * E + 0.7, g * E, _z * E + 0.7, (120, 76, 46), 1.2))
+                deco.append((_x * E + 0.6, g * E + 0.5, _z * E + 0.6, (90, 60, 40), 1.4))
+
+# ---- árboles: tan tupidos como en la referencia (separados por 3 celdas, sobre suelo parejo)
+PROB = {"bosque": 0.34, "pueblo": 0.09, "pantano": 0.16, "puerto": 0.08, "montana": 0.18, "fort": 0.05}
 celdas = [(x, z) for z in range(2, N - 2) for x in range(2, N - 2) if isla[z, x]]
 rnd.shuffle(celdas)
 for (x, z) in celdas:
     k = region[z, x]
-    if rnd.random() > DENS[k] * 9:
+    if rnd.random() > PROB[k]:
         continue
     if not libre(x, z, 1):
         continue
-    if any(np.hypot(x - a, z - b) < 6 for (a, b) in [APAR_G, APAR_P, NODOS["pantano"]]):
+    if any(np.hypot(x - a, z - b) < 6 for (a, b) in [APAR_G, APAR_P, NODOS["pantano"], PUEBLO]):
         continue
     h = suelo(x, z)
-    if k == "montana":
+    if k == "fort":
+        arbol_seco(x, z)
+        continue
+    if k == "montana" and h >= 12:
+        continue
+    if k == "montana" or h >= 7:
         t = "pino"
     elif k == "pantano":
         t = "pantano" if rnd.random() < 0.25 else rnd.choice(["roble", "roble", "abedul"])
-    elif h >= 7:
-        t = "pino"
     else:
         t = rnd.choice(["roble", "roble", "abedul"])
-    if k == "montana" and h >= 12:
-        continue
     arbol(x, z, t)
 
-# flores, piedritas y pasto (decoración de 1 bloque, sin colisión)
+# ---- adornos: arbustos, piedras, flores y pasto, con las mismas medidas y mezcla de la referencia
 FLORES = [(255, 236, 110), (255, 160, 190), (250, 250, 255), (190, 160, 255)]
 for (x, z) in celdas:
     k = region[z, x]
     if camino[z, x] or lava[z, x] or ocupado_obj[z, x] or rio[z, x] or pozas[z, x]:
         continue
     h = suelo(x, z)
-    if k == "montana" and h >= 11:
+    if (k == "montana" and h >= 11) or rnd.random() > 0.42:
         continue
-    for _ in range(2):
-        r = rnd.random()
-        ox, oz = rnd.randint(0, 2), rnd.randint(0, 2)
-        b = (x * E + ox, h * E, z * E + oz)
-        if k == "fort":
-            if r < 0.06:
-                deco.append(b + ((70, 60, 60),))
-            continue
-        if r < 0.07:
-            deco.append(b + ((150, 150, 156),))
-        elif r < 0.17:
-            deco.append(b + (rnd.choice(FLORES),))
-        elif r < 0.25:
-            deco.append(b + ((64, 140, 64),))
+    ox, oz = rnd.uniform(0, 1.7), rnd.uniform(0, 1.7)
+    bx, by, bz = x * E + ox, h * E, z * E + oz
+    r = rnd.random()
+    if k == "fort":
+        if r < 0.3:
+            deco.append((bx, by, bz, (70, 60, 60), 1))                         # piedra volcánica
+        elif r < 0.45:
+            deco.append((bx, by, bz, (240, 232, 210), 0.6))                    # hueso
+        continue
+    if k == "puerto" and dmar[z, x] < 3 and r < 0.3:
+        deco.append((bx, by, bz, rnd.choice([(255, 220, 200), (250, 190, 170)]), 0.47))   # conchitas
+        continue
+    if r < 0.18:
+        deco.append((bx, by, bz, (64, 140, 64), 4 / 3))
+    elif r < 0.28:
+        deco.append((bx, by, bz, (150, 150, 156), 1))
+    elif r < 0.65:
+        deco.append((bx, by, bz, rnd.choice(FLORES), 1.4 / 3))
+    else:
+        deco.append((bx, by, bz, (80, 158, 66), 1.6 / 3))
 
 # ------------------------------------------------------------------ estampar el Pantano Pulga
 for k_ in [k_ for k_ in col if REFM[k_[2], k_[0]]]:
