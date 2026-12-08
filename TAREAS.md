@@ -37,6 +37,31 @@ Orden: `z_index = (floor(x)+floor(z))*16 + alto*2 + 1` para personajes.
 - [ ] Cámara que sigue al jugador, zoom con pellizco y rueda.
 - Debe verse como `referencias/combate.png` y `referencias/controles.png`.
 
+
+## FASE 1b — Paso a 3D (aprobado por el dueño)  ⟵ PRIORIDAD ACTUAL
+Motivo: en 2D el personaje se dibuja encima de bloques y árboles y no sube escalones. En 3D hay profundidad y colisión reales.
+Estilo: idéntico al arte aprobado (cubos con la cuadrícula en cada cara, razas v2), cámara isométrica ortográfica fija.
+Godot 4, renderer `gl_compatibility` (Android). Las escenas 2D actuales quedan en el repo hasta que la 3D funcione.
+
+### Parte B — Rober (casi todo)
+- [ ] `herramientas/exportar_3d.py`: exporta a `.glb` (o `.obj` + `.mtl`) los modelos de vóxeles que arma `herramientas/personajes_v2.py`
+      (función `personaje(lado, p, paso)` con `paso` 0/1/-1 = quieto/camina1/camina2). Un vóxel = 1/16 de bloque.
+      Unir caras ocultas (solo caras visibles), color por vértice o atlas de colores, contorno no hace falta.
+      Salida: `arte3d/personajes/<lado>_<raza>/{quieto,camina1,camina2}.glb` para las 14 razas.
+- [ ] Bloques: un `MeshLibrary`/`GridMap` (o MultiMesh) con cubos de 1×1×1 usando como textura las caras de `arte/terreno/bloque_*.png`
+      (o una textura de 4×4 cuadros con líneas oscuras, igual al arte). Caras laterales más oscuras que la de arriba.
+- [ ] `juego3d/mundo/mundo3d.gd`: lee `juego/datos/pantano_pulga.json` (alturas, tipos, objetos) y arma el mapa en 3D, con colisión.
+      Objetos (árboles, torre, rocas, faroles, cofre, arbustos, muñeco): exportarlos también a 3D desde `herramientas/voxel_base.py`
+      o, si no se puede aún, como Sprite3D con billboard desactivado.
+- [ ] Jugador `CharacterBody3D`: joystick del HUD actual, gira hacia donde camina (8 direcciones suaves), alterna los 3 modelos al caminar.
+      **Sube solo cualquier escalón de 1 bloque** (step-up), choca con paredes de 2+ bloques, no entra al agua.
+- [ ] Cámara `Camera3D` ortográfica isométrica (45° de giro, ~35° de inclinación) que sigue al jugador, zoom con pellizco/rueda.
+- [ ] Reusar el HUD actual (`juego/hud/`) y el combate contra el muñeco (daño flotante, barra que se recarga) en 3D.
+- [ ] Escena `juego3d/escenas/principal3d.tscn` como escena principal del proyecto cuando funcione.
+
+### Parte A — cuenta-a (mínimo, para ahorrar uso)
+- Revisar visualmente, ajustar arte y datos del mapa si hace falta, y unir en `main`.
+
 ## Fases siguientes (no empezar hasta aprobación del dueño)
 2. Online con Nakama: cuentas, facciones, ver a otros jugadores, PvP.
 3. Party.

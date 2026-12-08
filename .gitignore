@@ -7,3 +7,4 @@ export/
 *.apk
 *.aab
 *.tmp
+__pycache__/
