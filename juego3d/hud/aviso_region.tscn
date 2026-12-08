@@ -1,0 +1,60 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://juego3d/hud/aviso_region.gd" id="1"]
+[ext_resource type="Texture2D" path="res://arte/hud/panel_chico.png" id="2"]
+
+[sub_resource type="LabelSettings" id="ls_nombre"]
+font_size = 44
+font_color = Color(0.98, 0.92, 0.78, 1)
+outline_size = 6
+outline_color = Color(0.12, 0.08, 0.1, 1)
+
+[sub_resource type="LabelSettings" id="ls_nivel"]
+font_size = 26
+font_color = Color(0.93, 0.86, 0.72, 1)
+outline_size = 4
+outline_color = Color(0.12, 0.08, 0.1, 1)
+
+[node name="AvisoRegion" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1")
+
+[node name="Caja" type="NinePatchRect" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -330.0
+offset_top = 40.0
+offset_right = 330.0
+offset_bottom = 150.0
+grow_horizontal = 2
+mouse_filter = 2
+texture = ExtResource("2")
+patch_margin_left = 20
+patch_margin_top = 20
+patch_margin_right = 20
+patch_margin_bottom = 20
+
+[node name="Nombre" type="Label" parent="Caja"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 8.0
+offset_bottom = 66.0
+grow_horizontal = 2
+text = "Bosque de los Bigotes"
+label_settings = SubResource("ls_nombre")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Nivel" type="Label" parent="Caja"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 64.0
+offset_bottom = 100.0
+grow_horizontal = 2
+text = "Nv 1–10"
+label_settings = SubResource("ls_nivel")
+horizontal_alignment = 1
+vertical_alignment = 1
