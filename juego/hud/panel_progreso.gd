@@ -565,7 +565,7 @@ func _armar_equipo() -> void:
 	_contenido.add_child(t)
 	for i in Progresion.INVENTARIO_MAX:
 		var id := str(p.inventario[i]) if i < p.inventario.size() else ""
-		var b := _casilla(id, Vector2(104, 76))
+		var b := _casilla(id, Vector2(104, 76), "", i)
 		b.position = Vector2(x0 + (i % 8) * 113, 44 + int(i / 8) * 84)
 		b.name = "Inv_%d" % i
 		if id != "":
@@ -580,7 +580,7 @@ func _armar_equipo() -> void:
 
 
 ## Casilla con el marco de la rareza y el nombre del objeto (no hay iconos de objetos en arte/hud).
-func _casilla(id: String, tam: Vector2, slot := "") -> TextureButton:
+func _casilla(id: String, tam: Vector2, slot := "", indice := -1) -> TextureButton:
 	var o := Progresion.objeto(id)
 	var rareza := str(o.get("rareza", "normal"))
 	var b := TextureButton.new()
@@ -591,8 +591,10 @@ func _casilla(id: String, tam: Vector2, slot := "") -> TextureButton:
 	b.focus_mode = Control.FOCUS_NONE
 	if id == "":
 		b.modulate = Color(1, 1, 1, 0.45)
-	var elegido: bool = not _sel_objeto.is_empty() and str(_sel_objeto.get("id", "")) == id and id != "" \
-			and (slot == "" or str(_sel_objeto.get("slot", "")) == slot)
+	# marca solo la casilla tocada (puede haber dos objetos iguales)
+	var elegido: bool = id != "" and not _sel_objeto.is_empty() and str(_sel_objeto.get("id", "")) == id and (
+			(slot != "" and _sel_objeto.get("de") == "equipo" and str(_sel_objeto.get("slot", "")) == slot)
+			or (slot == "" and _sel_objeto.get("de") == "inventario" and int(_sel_objeto.get("indice", -1)) == indice))
 	if elegido:
 		var borde := _Borde.new()
 		borde.position = Vector2(-5, -5)
