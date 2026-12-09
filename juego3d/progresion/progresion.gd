@@ -26,11 +26,20 @@ const NIVEL_MAX := 50
 const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
-const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "critico"]
+const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "agilidad", "critico"]
 const NOMBRE_STAT := {
 	"vida": "Vida", "fuerza": "Fuerza", "habilidad": "Habilidad", "defensa": "Defensa",
-	"resistencia": "Resistencia", "velocidad": "Velocidad", "critico": "Crítico",
+	"resistencia": "Resistencia", "velocidad": "Velocidad", "agilidad": "Agilidad", "critico": "Crítico",
 }
+## Altura de salto de cada raza en bloques (sin agilidad). Caminando se sube solo 1 bloque; para 2 o más hay que
+## saltar (Espacio / botón). Todas pasan 2 bloques; los gatos ágiles saltan más y los perros pesados menos.
+const SALTO_RAZA := {
+	"maine_coon": 2.4, "esfinge": 2.5, "mau_egipcio": 2.9, "angora": 2.5, "gato_negro": 3.0, "siames": 3.0, "gato_rubio": 2.7,
+	"mastin_tibetano": 2.2, "golden_retriever": 2.4, "labrador": 2.4, "beagle": 2.6, "rottweiler": 2.2,
+	"pastor_aleman": 2.5, "husky_siberiano": 2.7,
+}
+const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
+const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
 ## Qué da cada punto (para mostrarlo en la pantalla de stats).
 const TEXTO_STAT := {
 	"vida": "+60 de vida máxima",
@@ -38,7 +47,8 @@ const TEXTO_STAT := {
 	"habilidad": "+6 de poder de habilidades y +15 de maná",
 	"defensa": "menos daño de golpes",
 	"resistencia": "menos daño de habilidades",
-	"velocidad": "+2% de velocidad de movimiento y de ataque",
+	"velocidad": "+2% de velocidad de movimiento",
+	"agilidad": "+2% de velocidad de ataque, un poco de velocidad de movimiento y saltas más alto",
 	"critico": "+2% de probabilidad de golpe crítico",
 }
 
@@ -124,10 +134,11 @@ func valores() -> Dictionary:
 	var d := 10 + 6 * int(t.get("defensa", 0))
 	var r := 10 + 6 * int(t.get("resistencia", 0))
 	var ve := int(t.get("velocidad", 0))
+	var ag := int(t.get("agilidad", 0))
 	var c := int(t.get("critico", 0))
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
-	var vel := 1.0 + 0.02 * ve
+	var vel := 1.0 + 0.02 * ve + 0.005 * ag
 	return {
 		"vida_max": int(round((600 + 60 * v + 20 * nv) * (1.0 + b["vida"] / 100.0))),
 		"mana_max": int(round((200 + 15 * h + 5 * nv) * (1.0 + b["mana"] / 100.0))),
@@ -136,7 +147,10 @@ func valores() -> Dictionary:
 		"poder": 40 + 6 * h + 2 * nv,                        # base de daño y curación de las habilidades
 		"reduccion_golpes": minf(0.75, 1.0 - (1.0 - float(d) / float(d + 100)) * (1.0 - b["defensa"] / 100.0)),  # tope 75%
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
-		"velocidad": minf(1.6, vel * (1.0 + b["velocidad"] / 100.0)),   # movimiento y rapidez de ataque (tope +60%)
+		"velocidad": minf(1.6, vel * (1.0 + b["velocidad"] / 100.0)),   # movimiento (tope +60%)
+		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0)),   # rapidez del ataque básico (tope +80%)
+		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag,   # bloques que alcanza a subir de un salto
+		"sube_caminando": SUBE_CAMINANDO,
 		"prob_critico": minf(0.6, 0.05 + 0.02 * c),         # tope 60%
 		"danio_critico": 1.5,
 	}
