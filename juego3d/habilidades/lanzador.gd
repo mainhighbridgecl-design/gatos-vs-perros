@@ -271,10 +271,12 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	var forma := str(mec.get("forma", "propio"))
 	var alcance := float(mec.get("alcance", 0.0))
 	var radio := float(mec.get("radio", 0.0))
-	var dir := dir_red if dir_red != Vector3.ZERO else _frente_de(quien)
+	# primera persona: apunta hacia donde mira la cámara y solo elige objetivos delante de la vista
+	var mira: Vector3 = jugador.vista() if quien == jugador and jugador.has_method("vista") else Vector3.ZERO
+	var dir := dir_red if dir_red != Vector3.ZERO else (mira if mira != Vector3.ZERO else _frente_de(quien))
 	var principal: Node3D = null
 	if not solo_visual and forma in ["proyectil", "linea", "cono", "area", "objetivo", "cadena", "carga", "muro", "trampa", "invocar"]:
-		principal = _mas_cercano(desde, maxf(alcance + radio, 2.0) + 0.5, [], quien)
+		principal = _mas_cercano(desde, maxf(alcance + radio, 2.0) + 0.5, [], quien, mira)
 		if principal:
 			var hacia := principal.global_position - desde
 			hacia.y = 0.0
@@ -858,13 +860,16 @@ func _plano(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
 
-func _mas_cercano(c: Vector3, alcance: float, excluir: Array = [], quien: Node3D = null) -> Node3D:
+func _mas_cercano(c: Vector3, alcance: float, excluir: Array = [], quien: Node3D = null, cono := Vector3.ZERO) -> Node3D:
 	var mejor: Node3D = null
 	var mejor_d := alcance
 	for o in _enemigos(quien if quien else jugador):
 		if o in excluir:
 			continue
-		var d := _plano(o.global_position - c).length() - _radio(o)
+		var v := _plano(o.global_position - c)
+		if cono != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(cono) < 0.6:
+			continue                                   # fuera de la vista (primera persona)
+		var d := v.length() - _radio(o)
 		if d <= mejor_d:
 			mejor = o
 			mejor_d = d
