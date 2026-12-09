@@ -4,6 +4,7 @@ Uso: python3 herramientas/vista_mundo.py general salida.png
      python3 herramientas/vista_mundo.py perros salida.png [escala]   (un continente: perros = zonas p_*, centro = c_*)
      python3 herramientas/vista_mundo.py <zona> salida.png      (acercamiento con la cuadrícula 4x4 en cada cara)
 Otra carpeta de datos: MUNDO=/ruta python3 herramientas/vista_mundo.py ...
+Con --nombres: nombre y nivel de cada zona, inicios por bando y entradas de mazmorra.
 """
 import json, os, random, sys
 from PIL import Image, ImageDraw
@@ -30,6 +31,43 @@ def cargar(zonas=None):
     return ind, cubos
 
 
+proyeccion = [None]          # la última proyección usada (para poner los nombres encima)
+
+
+def nombres(im, ind, cubos):
+    """Nombre y nivel de cada zona, los inicios por bando y las mazmorras, en la posición del juego."""
+    from PIL import ImageFont
+    Q = proyeccion[0]
+    d = ImageDraw.Draw(im)
+    f1 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 15)
+    f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
+    alto = {}
+    for x, y, z, s_, *_r in cubos:
+        k = (int(x) // 9, int(z) // 9)
+        alto[k] = max(alto.get(k, 0), y + _r[-1])
+    col = {"gatos": (255, 200, 90), "perros": (130, 200, 255), "neutral": (255, 255, 255), "disputa": (255, 255, 255)}
+    def texto(x, z, t, f, c, dy=0):
+        X, Y = Q(x, alto.get((int(x) // 9, int(z) // 9), 6) + 4, z)
+        d.text((X, Y + dy), t, font=f, fill=c, anchor="mm", stroke_width=3, stroke_fill=(20, 20, 30))
+    for zn in ind["zonas"]:
+        if zn["id"].startswith("c_paso"):
+            continue
+        x = zn["origen"]["x"] + zn["ancho"] / 2; z = zn["origen"]["z"] + zn["largo"] / 2
+        texto(x, z, zn["nombre"], f1, (255, 255, 255), -9)
+        texto(x, z, zn["nivel"], f2, col.get(zn["bando"], (255, 255, 255)), 8)
+    for bando, p in ind.get("inicios", {"gatos": ind.get("inicio")}).items():
+        if p:
+            texto(p["x"], p["z"], "INICIO " + bando.upper(), f1, col[bando], 26)
+    for zn in ind["zonas"]:
+        try:
+            dz_ = json.load(open(os.path.join(CARP, zn["archivo"]), encoding="utf-8"))
+        except OSError:
+            continue
+        for o in dz_.get("objetos", []):
+            if o.get("tipo") == "mazmorra":
+                texto(o["x"], o["z"], o["nombre"], f2, (214, 160, 255), 14)
+
+
 def dibujar(cubos, U, rejilla, fondo=(52, 92, 160)):
     A, B = U * 0.866, U * 0.5
     occ = set()
@@ -44,6 +82,7 @@ def dibujar(cubos, U, rejilla, fondo=(52, 92, 160)):
     im = Image.new("RGB", (int(maxx - minx), int(maxy - miny)), fondo)
     d = ImageDraw.Draw(im)
     Q = lambda x, y, z: (P(x, y, z)[0] - minx, P(x, y, z)[1] - miny)
+    proyeccion[0] = Q
     def sh(c, f):
         return tuple(max(0, min(255, int(v * f))) for v in c)
     def cara(p0, du, dv, col, f, clave, nu=4, nv=4):
@@ -85,16 +124,19 @@ def dibujar(cubos, U, rejilla, fondo=(52, 92, 160)):
 
 
 if __name__ == "__main__":
-    que, salida = sys.argv[1], sys.argv[2]
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    que, salida = args[0], args[1]
     if que == "general":
         _, cubos = cargar()
-        im = dibujar(cubos, 1.6, False)
+        im = dibujar(cubos, float(args[2]) if len(args) > 2 else 1.6, False)
     elif que in PREFIJO:
         ind = json.load(open(os.path.join(CARP, "indice.json"), encoding="utf-8"))
         _, cubos = cargar([z["id"] for z in ind["zonas"] if z["id"].startswith(PREFIJO[que])])
-        im = dibujar(cubos, float(sys.argv[3]) if len(sys.argv) > 3 else 1.6, False)
+        im = dibujar(cubos, float(args[2]) if len(args) > 2 else 1.6, False)
     else:
         _, cubos = cargar([que])
         im = dibujar(cubos, 6, True)
+    if "--nombres" in sys.argv:
+        nombres(im, json.load(open(os.path.join(CARP, "indice.json"), encoding="utf-8")), cubos)
     im.save(salida)
     print(im.size)

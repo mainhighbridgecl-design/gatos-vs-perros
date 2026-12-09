@@ -58,6 +58,10 @@ def generar(S):
     if n > 1:
         tam = ndimage.sum(isla, lab, range(1, n + 1))
         isla = lab == (1 + int(np.argmax(tam)))
+    # celdas que son de otro continente (el centro se genera con las islas vecinas para que el istmo calce con su
+    # costa): no son tierra de este y no se escriben, salvo el tablero de los puentes
+    AJ = S["ajenas"](N) if S.get("ajenas") else np.zeros((N, N), bool)
+    isla &= ~AJ
     zz, xx = np.mgrid[0:N, 0:N]
     CENT = {k: (cx * F + 1, cz * F + 1) for k, ((cx, cz), *_r) in REG.items()}
     jit = (suave(23, 30) - 0.5) * 24
@@ -92,9 +96,12 @@ def generar(S):
     for (sx, sz) in seg[::2]:
         drio = np.minimum(drio, np.hypot(xx - sx, zz - sz))
     # se ensancha hacia la desembocadura (en la isla de los gatos corre de oeste a este)
-    _largo = math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
-    _avance = ((xx - pts[0][0]) * (pts[-1][0] - pts[0][0]) + (zz - pts[0][1]) * (pts[-1][1] - pts[0][1])) / _largo ** 2 \
-        if S.get("rio_ancho_por_avance") else (xx - pts[0][0]) / (pts[-1][0] - pts[0][0])
+    if pts:
+        _largo = math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
+        _avance = ((xx - pts[0][0]) * (pts[-1][0] - pts[0][0]) + (zz - pts[0][1]) * (pts[-1][1] - pts[0][1])) / _largo ** 2 \
+            if S.get("rio_ancho_por_avance") else (xx - pts[0][0]) / (pts[-1][0] - pts[0][0])
+    else:
+        _avance = np.zeros((N, N))
     ancho = 1.6 + (np.clip(_avance, 0, 1)) * 1.2
     rio = (drio <= ancho) & (zz > 0)
     valle = np.clip(1 + np.ceil(drio - ancho), 2, 99).astype(int)    # como la referencia: 2, 3, 4... desde la orilla
@@ -174,12 +181,13 @@ def generar(S):
 
     # ------------------------------------------------------------------ hitos (centros en celdas finas)
     TORRE_P = W(PP["TOWER"][0] + 1, PP["TOWER"][1] + 1) if W else None  # la Torre del Puente de la referencia
-    CAST = (CENT[ROL["fort"]][0], CENT[ROL["fort"]][1] - 2)
-    PUEBLO = CENT[ROL["pueblo"]]
+    # hitos de isla (el continente central no tiene pueblo, puerto ni castillo: sus papeles no están en ROL)
+    CAST = (CENT[ROL["fort"]][0], CENT[ROL["fort"]][1] - 2) if "fort" in ROL else None
+    PUEBLO = CENT[ROL["pueblo"]] if "pueblo" in ROL else None
     FARO = None
     MAR = S.get("lado_mar", "este")                                   # hacia dónde mira el puerto (faro y muelle)
-    _cp = CENT[ROL["puerto"]]
-    for r in range(4, 60):                                            # costa del puerto (hacia el mar) más cercana al centro
+    _cp = CENT[ROL["puerto"]] if "puerto" in ROL else None
+    for r in (range(4, 60) if _cp else ()):                                            # costa del puerto (hacia el mar) más cercana al centro
         if MAR == "este":
             cands = [(x, z) for x in range(N) for z in range(_cp[1] - 6, _cp[1] + 7)
                      if isla[z, x] and not rio[z, x] and dmar[z, x] <= 2 and x > _cp[0]]
@@ -189,7 +197,11 @@ def generar(S):
         if cands:
             FARO = min(cands, key=lambda c: abs(c[0] - _cp[0]) + abs(c[1] - _cp[1]))
             break
-    TORRE_PU = (_cp[0] - 8, _cp[1])
+    TORRE_PU = (_cp[0] - 8, _cp[1]) if _cp else None
+
+
+    def _f(c):                      # celda del concepto (de esta grilla) -> celda fina
+        return (int(c[0]) * F + 1, int(c[1]) * F + 1)
 
 
     def meseta(c, r1, h1, r2=None, h2=None):
@@ -201,42 +213,81 @@ def generar(S):
             H[m2] = np.minimum(np.maximum(H[m2], h2), h2)
 
 
-    meseta(CAST, 13, 5, 16, 4)
-    meseta(PUEBLO, 10, 4)
-    CUMBRE = S["cumbre"]                                           # nido del dragón (gatos) o cumbre nevada
-    meseta(CUMBRE, 6, int(H[CUMBRE[1], CUMBRE[0]]))
-    VOLCAN = S["volcan"]
-    _dv = np.hypot(xx - VOLCAN[0], zz - VOLCAN[1])
-    _hv = int(H[VOLCAN[1], VOLCAN[0]])
-    H[(_dv < 4.5) & isla] = _hv                                     # borde del cráter
-    CRATER = isla & (_dv < 2.6)
-    H[CRATER] = _hv - 1
-    MOLINO = S["molino"]
-    meseta(MOLINO, 3.5, int(H[MOLINO[1], MOLINO[0]]))
-    meseta(TORRE_PU, 3.5, 3)
+    if CAST:
+        meseta(CAST, 13, 5, 16, 4)
+    if PUEBLO:
+        meseta(PUEBLO, 10, 4)
+    CUMBRE = S.get("cumbre")                                       # nido del dragón (gatos) o cumbre nevada
+    if CUMBRE:
+        meseta(CUMBRE, 6, int(H[CUMBRE[1], CUMBRE[0]]))
+    VOLCAN = S.get("volcan")
+    CRATER = np.zeros((N, N), bool)
+    _hv = 0
+    if VOLCAN:
+        _dv = np.hypot(xx - VOLCAN[0], zz - VOLCAN[1])
+        _hv = int(H[VOLCAN[1], VOLCAN[0]])
+        H[(_dv < 4.5) & isla] = _hv                                 # borde del cráter
+        CRATER = isla & (_dv < 2.6)
+        H[CRATER] = _hv - 1
+    MOLINO = S.get("molino")
+    if MOLINO:
+        meseta(MOLINO, 3.5, int(H[MOLINO[1], MOLINO[0]]))
+    if TORRE_PU:
+        meseta(TORRE_PU, 3.5, 3)
+    MAZMORRAS = [(_f(c), t, nom, nv) for (c, t, nom, nv) in S.get("mazmorras", [])] if S.get("mazmorras") else []
+    for i_, (_c, _t, _n, _v) in enumerate(MAZMORRAS):            # en tierra firme, lejos de la costa y del río
+        if not (isla[_c[1], _c[0]] and dmar[_c[1], _c[0]] >= 7 and drio[_c[1], _c[0]] > 6):
+            _b = bioma[_c[1], _c[0]]
+            _ok = np.argwhere(isla & (dmar >= 7) & (drio > 6) & (bioma == _b))
+            if len(_ok):
+                _j = np.argmin(np.hypot(_ok[:, 1] - _c[0], _ok[:, 0] - _c[1]))
+                MAZMORRAS[i_] = ((int(_ok[_j][1]), int(_ok[_j][0])), _t, _n, _v)
+    for (_c, _t, _n, _v) in MAZMORRAS:                              # explanada de cada entrada de mazmorra
+        meseta(_c, 5.5, max(2, int(H[_c[1], _c[0]])))
 
     # lava de la fortaleza: vetas y charcos, fuera del castillo
-    lava = isla & (bioma == "volcan") & ~rio & ((np.abs(nC - 0.5) < 0.035) | (nD > 0.86)) & (np.hypot(xx - CAST[0], zz - CAST[1]) > 17)
+    lava = isla & (bioma == "volcan") & ~rio & ((np.abs(nC - 0.5) < 0.035) | (nD > 0.86))
+    if CAST:
+        lava &= np.hypot(xx - CAST[0], zz - CAST[1]) > 17
     lava |= CRATER
 
     # ------------------------------------------------------------------ caminos (A*, escalones de 1 cubo)
     # APAR_G: la base del bando de este continente (gatos: campamento del bosque; perros: Prados del Hueso)
-    _bx, _bz = S["base"]
-    APAR_G = (CENT[ROL["bosque"]][0] + _bx, CENT[ROL["bosque"]][1] + _bz)
-    meseta(APAR_G, 6, int(H[APAR_G[1], APAR_G[0]]))                 # claro del campamento
-    APAR_P = (CAST[0], CAST[1] + 19)                                 # puerta del castillo (en la isla de los gatos, la base perruna vieja)
+    if S.get("base"):
+        _bx, _bz = S["base"]
+        APAR_G = (CENT[ROL["bosque"]][0] + _bx, CENT[ROL["bosque"]][1] + _bz)
+        meseta(APAR_G, 6, int(H[APAR_G[1], APAR_G[0]]))             # claro del campamento
+    else:                           # continente sin base: se valida desde el centro de su primera zona
+        APAR_G = CENT[list(S["zonas"])[0]]
+    APAR_P = (CAST[0], CAST[1] + 19) if CAST else None               # puerta del castillo (en la isla de los gatos, la base perruna vieja)
     if W:
         _cam_ref = [c for c, v in PP["pathset"].items() if v == "path"]
         _c = min(_cam_ref, key=lambda c: abs(c[0] - 31) + abs(c[1] - 40))   # camino que sube a la torre
         _nodo_pantano = W(*_c)
-    else:
+    elif "pantano" in ROL:
         _nodo_pantano = CENT[ROL["pantano"]]
-    NODOS = {ROL["bosque"]: APAR_G, ROL["pueblo"]: (PUEBLO[0], PUEBLO[1] + 3), ROL["pantano"]: _nodo_pantano,
-             ROL["puerto"]: (TORRE_PU[0], TORRE_PU[1] + 5), ROL["fort"]: APAR_P, ROL["montana"]: CENT[ROL["montana"]]}
-    ARISTAS = [(ROL[a], ROL[b]) for (a, b) in S["aristas"]]
+    if ROL:
+        NODOS = {ROL["bosque"]: APAR_G, ROL["pueblo"]: (PUEBLO[0], PUEBLO[1] + 3), ROL["pantano"]: _nodo_pantano,
+                 ROL["puerto"]: (TORRE_PU[0], TORRE_PU[1] + 5), ROL["fort"]: APAR_P, ROL["montana"]: CENT[ROL["montana"]]}
+        ARISTAS = [(ROL[a], ROL[b]) for (a, b) in S["aristas"]]
+    else:                           # continente central: un nodo por zona (y los extremos de los pasos), aristas por zona
+        NODOS = {k: CENT[k] for k in S["nodos_zonas"]}
+        NODOS.update({k: _f(c) for k, c in S.get("nodos", {}).items()})
+        ARISTAS = list(S["aristas"])
+    # puentes de piedra: de la costa de la isla vecina (afuera, en celdas ajenas) hasta la costa de este continente
+    PUENTES = []                    # (fila, [celdas x del tablero], x de la tierra de este lado, altura afuera en bloques)
+    for p_ in S.get("puentes", []):
+        for i_, zr in enumerate((p_["fila"], p_["fila"] + 1)):
+            x_, d_ = p_["x"][i_], p_["dir"]
+            xs_ = []
+            while 0 <= x_ < N and not isla[zr, x_]:
+                xs_.append(x_)
+                x_ += d_
+            PUENTES.append((zr, xs_, x_, p_["h"][i_], d_, i_))
+        NODOS[p_["nodo"]] = (x_ + d_ * 2, p_["fila"])
     camino = np.zeros((N, N), bool)
     puente = np.zeros((N, N), bool)
-    prohibido = np.hypot(xx - CAST[0], zz - CAST[1]) < 15
+    prohibido = np.hypot(xx - CAST[0], zz - CAST[1]) < 15 if CAST else np.zeros((N, N), bool)
 
 
     def libre_nodo(c):
@@ -269,7 +320,7 @@ def generar(S):
                     continue
                 if (REFM[z, x] or REFM[c[1], c[0]]) and abs(int(H[z, x]) - int(H[c[1], c[0]])) > 1:
                     continue                            # dentro de la referencia se camina por su propio terreno
-                if prohibido[z, x] and np.hypot(x - CAST[0], z - CAST[1]) > 3 and not (abs(x - CAST[0]) <= 1 and z > CAST[1]):
+                if prohibido[z, x] and CAST and np.hypot(x - CAST[0], z - CAST[1]) > 3 and not (abs(x - CAST[0]) <= 1 and z > CAST[1]):
                     continue
                 costo = 1 + 2.5 * abs(int(H[z, x]) - int(H[c[1], c[0]])) + (3 if rio[z, x] else 0) + (2 if pozas[z, x] else 0)
                 ng = g + costo
@@ -312,7 +363,12 @@ def generar(S):
     VAR = random.Random(5 + SEM)
     PASTO = {"bosque": [(78, 160, 70), (92, 176, 80)], "pradera": [(112, 188, 86), (126, 200, 96)], "pantano": [(100, 172, 80), (112, 182, 88)],
              "costa": [(134, 192, 90), (146, 200, 100)], "montana": [(104, 160, 80), (118, 170, 88)], "volcan": [(92, 70, 68), (106, 80, 74)],
-             "nieve": [(214, 228, 236), (228, 238, 244)]}
+             "nieve": [(214, 228, 236), (228, 238, 244)],
+             # biomas del continente central
+             "desierto": [(226, 196, 130), (234, 206, 142)], "selva": [(46, 140, 84), (56, 152, 92)],
+             "ruinas": [(150, 150, 120), (162, 160, 128)], "sombra": [(70, 60, 92), (82, 68, 106)],
+             "tormenta": [(110, 130, 150), (122, 142, 162)]}
+    LADO_BIOMA = {"desierto": (196, 160, 100), "ruinas": (110, 108, 96), "sombra": (50, 42, 64), "tormenta": (80, 90, 104)}
     MONTE = ("montana", "nieve")                    # biomas de montaña (lados de piedra, pinos, cumbre blanca)
     TIERRA, PIEDRA, PIEDRA_C, NIEVE = (128, 90, 58), (120, 116, 116), (150, 148, 146), (246, 248, 252)
     ARENA, CAMINO_C, AGUA, AGUA_C, POZA = (226, 206, 150), (198, 162, 108), (66, 140, 210), (110, 176, 232), (70, 100, 90)
@@ -362,13 +418,13 @@ def generar(S):
                 top = NIEVE
             elif (b_ == "montana" and h >= 8) or (b_ == "nieve" and h >= 5 and (x * 5 + z * 3) % 7 == 0):
                 top = PIEDRA_C
-            elif dmar[z, x] < 2.5 and h <= 2 and b_ != "volcan":
+            elif dmar[z, x] < 2.5 and h <= 2 and b_ not in ("volcan", "sombra"):
                 top = ARENA
             elif (drio[z, x] < ancho[z, x] + 1.2) and h <= 2:
                 top = ARENA
             else:
                 top = PASTO[b_][(x * 7 + z * 3) % 5 == 0]
-            lado = PIEDRA if b_ in MONTE + ("volcan",) else TIERRA
+            lado = PIEDRA if b_ in MONTE + ("volcan",) else LADO_BIOMA.get(b_, TIERRA)
             for y in range(h):
                 costado = PIEDRA if (h - y) > 3 else lado
                 if y == h - 1:          # como en la referencia: pasto (o camino, arena...) arriba y tierra o piedra a los lados
@@ -532,8 +588,10 @@ def generar(S):
 
     # ------------------------------------------------------------------ colocar hitos
     # (la torre del pantano viene en la referencia)
-    torre(*TORRE_PU)
-    castillo(*CAST)
+    if TORRE_PU:
+        torre(*TORRE_PU)
+    if CAST:
+        castillo(*CAST)
     if FARO:
         faro(*FARO)
         if MAR == "sur":
@@ -554,7 +612,7 @@ def generar(S):
                     break
     COLORES_TECHO = [(206, 82, 72), (70, 136, 192), (226, 160, 70), (150, 90, 170), (90, 170, 120)]
     puestas = 0
-    for ang in np.linspace(0, 2 * math.pi, 11)[:-1]:
+    for ang in (np.linspace(0, 2 * math.pi, 11)[:-1] if PUEBLO else ()):
         for rr in (7, 8, 9, 10):
             x = int(PUEBLO[0] + rr * math.cos(ang)); z = int(PUEBLO[1] + rr * math.sin(ang))
             if 0 < x < N - 1 and 0 < z < N - 1 and libre(x, z, 1):
@@ -569,17 +627,17 @@ def generar(S):
         return None
 
 
-    for (dx, dz) in [(-10, 2), (-4, -8), (8, -6), (14, 2)]:                         # casas del puerto (techo azul)
+    for (dx, dz) in ([(-10, 2), (-4, -8), (8, -6), (14, 2)] if FARO else ()):     # casas del puerto (techo azul)
         c = cerca_libre((FARO[0] + dx, FARO[1] + dz))
         if c:
             casa(c[0], c[1], (70, 136, 192))
-    _cb = APAR_P if S["campamento"] == "castillo" else APAR_G
+    _cb = APAR_P if S.get("campamento") == "castillo" else APAR_G
     camp = (_cb[0] + 3, _cb[1] + 3)                                                 # campamento perruno junto a la base
-    for (dx, dz) in [(0, 0), (5, 1), (2, 5), (7, 6)]:
+    for (dx, dz) in ([(0, 0), (5, 1), (2, 5), (7, 6)] if S.get("campamento") else ()):
         c = cerca_libre((camp[0] + dx, camp[1] + dz), 1, 4)
         if c:
             carpa(*c)
-    for t in np.linspace(0, math.pi * 1.3, 30):                                    # empalizada de hueso
+    for t in (np.linspace(0, math.pi * 1.3, 30) if S.get("campamento") else ()):   # empalizada de hueso
         x, z = int(camp[0] + 4 + 9 * math.cos(t + 2.3)), int(camp[1] + 3 + 8 * math.sin(t + 2.3))
         if 0 <= x < N and 0 <= z < N and isla[z, x] and not camino[z, x] and not lava[z, x] and not ocupado_obj[z, x]:
             g = suelo(x, z)
@@ -687,22 +745,25 @@ def generar(S):
         deco.append(((x + 1) * E + 1.8, 2 * E + 1.6, z * E + 0.9, (246, 244, 240), 1.2))
 
 
-    fuente(*PUEBLO)
-    huerto(PUEBLO[0] - 22, PUEBLO[1] - 4, 6, 4)
-    huerto(PUEBLO[0] + 14, PUEBLO[1] + 12, 5, 4)
-    huerto(PUEBLO[0] - 6, PUEBLO[1] + 16, 6, 3)
-    molino(*MOLINO)
-    if S.get("nido", True):
+    if PUEBLO:
+        fuente(*PUEBLO)
+        huerto(PUEBLO[0] - 22, PUEBLO[1] - 4, 6, 4)
+        huerto(PUEBLO[0] + 14, PUEBLO[1] + 12, 5, 4)
+        huerto(PUEBLO[0] - 6, PUEBLO[1] + 16, 6, 3)
+    if MOLINO:
+        molino(*MOLINO)
+    if CUMBRE and S.get("nido", True):
         nido(*CUMBRE)
-    for _a in np.linspace(0, 2 * math.pi, 7)[:-1]:                                     # faroles del campamento gatuno
+    for _a in (np.linspace(0, 2 * math.pi, 7)[:-1] if S.get("base") else ()):         # faroles del campamento gatuno
         _x, _z = int(APAR_G[0] + 5 * math.cos(_a)), int(APAR_G[1] + 5 * math.sin(_a))
         if libre(_x, _z, 0, False):
             farol(_x, _z)
-    for _a in np.linspace(0, 2 * math.pi, 9)[:-1]:                                     # faroles de la plaza
+    for _a in (np.linspace(0, 2 * math.pi, 9)[:-1] if PUEBLO else ()):               # faroles de la plaza
         _x, _z = int(PUEBLO[0] + 4 * math.cos(_a)), int(PUEBLO[1] + 4 * math.sin(_a))
         if libre(_x, _z, 0, False):
             farol(_x, _z)
-    luces.append((VOLCAN[0] * E + 1.5, (_hv + 1) * E, VOLCAN[1] * E + 1.5, 255, 120, 40, 12.0))
+    if VOLCAN:
+        luces.append((VOLCAN[0] * E + 1.5, (_hv + 1) * E, VOLCAN[1] * E + 1.5, 255, 120, 40, 12.0))
     if FARO:
         for _i in range(3):                                                         # botes amarrados frente al puerto
             for _r in range(4, 14):
@@ -720,8 +781,112 @@ def generar(S):
                     deco.append((_x * E + 0.7, g * E, _z * E + 0.7, (120, 76, 46), 1.2))
                     deco.append((_x * E + 0.6, g * E + 0.5, _z * E + 0.6, (90, 60, 40), 1.4))
 
+    # ---- continente central: entradas de mazmorra (una por bioma) y columnas de las ruinas
+    PORTAL = [(170, 90, 255), (214, 150, 255), (120, 60, 200)]       # brillo morado de las entradas
+
+    def portal(x, g, z):
+        """Puerta brillante morada de 1 cubo grande (decoración sin colisión) con luz."""
+        for i in range(3):
+            for j in range(3):
+                deco.append((x * E + i, g * E + j, z * E + 1.4, PORTAL[(i + j) % 3], 1))
+        luces.append((x * E + 1.5, g * E + 1.5, z * E + 2, 190, 110, 255, 6.0))
+
+    def mazmorra(cx, cz, tipo):
+        g = suelo(cx, cz)
+        PI_, PO = (176, 170, 150), (130, 126, 112)
+        if tipo == "cripta":                                       # mausoleo de piedra con techo escalonado
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    for y in range(g, g + 3):
+                        if abs(dx) == 2 or abs(dz) == 2:
+                            poner(cx + dx, y, cz + dz, var(PI_))
+                    poner(cx + dx, g + 3, cz + dz, var(PO))
+            for dx in range(-1, 2):
+                for dz in range(-1, 2):
+                    poner(cx + dx, g + 4, cz + dz, var(PI_))
+            poner(cx, g + 5, cz, (220, 210, 170))
+            for (dx, dz) in ((-3, 2), (3, 2)):                        # columnas en la entrada
+                for y in range(g, g + 3):
+                    poner(cx + dx, y, cz + dz, var(PI_))
+        elif tipo == "nido":                                       # anillo de rocas musgosas con huevos gigantes
+            for a in np.linspace(0, 2 * math.pi, 22)[:-1]:
+                if abs(a - math.pi / 2) > 0.4:
+                    x, z = int(round(cx + 4 * math.cos(a))), int(round(cz + 4 * math.sin(a)))
+                    poner(x, g, z, var((70, 110, 70)), 0, (90, 150, 80))
+                    if rnd.random() < 0.5:
+                        poner(x, g + 1, z, var((70, 110, 70)))
+            for (dx, dz, c) in ((-1, -1, (90, 220, 120)), (1, -1, (120, 240, 150)), (0, -2, (70, 200, 110))):
+                deco.append(((cx + dx) * E + 0.4, g * E, (cz + dz) * E + 0.4, c, 2.2))
+            luces.append((cx * E + 1.5, (g + 1) * E, cz * E + 1.5, 120, 255, 150, 6.0))
+        elif tipo == "piramide":                                   # pirámide escalonada de arenisca
+            for k in range(5):
+                r = 4 - k
+                for dx in range(-r, r + 1):
+                    for dz in range(-r, r + 1):
+                        poner(cx + dx, g + k, cz + dz, var((214, 184, 120) if k % 2 == 0 else (196, 166, 104)))
+            poner(cx, g + 5, cz, (255, 214, 90))
+            for y in (g, g + 1):
+                poner(cx, y, cz + 4, (40, 30, 26))
+            portal(cx, g, cz + 5)
+        elif tipo == "cueva":                                      # cúpula de hielo con la boca oscura
+            for dx in range(-3, 4):
+                for dz in range(-3, 4):
+                    alto = 3 - int(math.hypot(dx, dz) * 0.8)
+                    for y in range(g, g + max(0, alto)):
+                        poner(cx + dx, y, cz + dz, var((170, 220, 245) if (dx + dz + y) % 3 else (140, 200, 235)))
+            for y in (g, g + 1):
+                poner(cx, y, cz + 3, (30, 50, 70))
+            luces.append((cx * E + 1.5, (g + 1) * E, (cz + 4) * E, 150, 220, 255, 6.0))
+        elif tipo == "torre_rayo":                                 # torre alta de pizarra con cristal amarillo
+            for y in range(g, g + 11):
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        if y < g + 2 or abs(dx) + abs(dz) < 2 or y % 3 == 0:
+                            poner(cx + dx, y, cz + dz, var((84, 92, 110)))
+            poner(cx, g + 11, cz, (255, 236, 90))
+            poner(cx, g + 12, cz, (255, 250, 180))
+            luces.append((cx * E + 1.5, (g + 12) * E, cz * E + 1.5, 255, 240, 120, 10.0))
+            for y in (g, g + 1):
+                poner(cx, y, cz + 1, (30, 30, 40))
+        elif tipo == "volcan":                                     # boca de lava entre rocas negras
+            for a in np.linspace(0, 2 * math.pi, 18)[:-1]:
+                x, z = int(round(cx + 3 * math.cos(a))), int(round(cz + 3 * math.sin(a)))
+                poner(x, g, z, var((52, 40, 40)), 0, (70, 54, 52))
+            for dx in (-1, 0, 1):
+                for dz in (-1, 0, 1):
+                    poner(cx + dx, g - 1, cz + dz, var(LAVA_C), 2)
+            luces.append((cx * E + 1.5, g * E + 1, cz * E + 1.5, 255, 120, 40, 8.0))
+        elif tipo == "abismo":                                     # pozo negro con anillo morado
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    if abs(dx) <= 1 and abs(dz) <= 1:
+                        poner(cx + dx, g - 1, cz + dz, (16, 10, 22))
+                    else:
+                        poner(cx + dx, g - 1, cz + dz, var((60, 40, 80)), 0, (120, 70, 170))
+            luces.append((cx * E + 1.5, g * E, cz * E + 1.5, 170, 90, 255, 8.0))
+        if tipo not in ("piramide",):
+            portal(cx, g, cz + 3 if tipo in ("cripta", "cueva") else cz)
+        marcar(cx, cz, 5)
+
+    for (_c, _t, _n, _v) in MAZMORRAS:
+        mazmorra(_c[0], _c[1], _t)
+    if any(BIO[k] == "ruinas" for k in BIO):                       # columnas y muros rotos de las Ruinas del Primer Rey
+        for (x, z) in [(x, z) for z in range(2, N - 2) for x in range(2, N - 2) if isla[z, x] and BIO[region[z, x]] == "ruinas"]:
+            if rnd.random() < 0.025 and libre(x, z, 1):
+                g = suelo(x, z)
+                alto = rnd.choice([1, 2, 2, 3, 4])
+                for y in range(g, g + alto):
+                    poner(x, y, z, var((180, 174, 152)))
+                if alto >= 3:
+                    poner(x, g + alto, z, (206, 200, 176))
+                else:
+                    deco.append((x * E + 3.2, g * E, z * E + 0.6, (170, 164, 142), 1.6))   # pedazo caído
+                marcar(x, z, 1)
+
     # ---- árboles: tan tupidos como en la referencia (separados por 3 celdas, sobre suelo parejo)
-    PROB = {"bosque": 0.5, "pradera": 0.12, "pantano": 0.22, "costa": 0.1, "montana": 0.25, "volcan": 0.07, "nieve": 0.2}
+    PROB = {"bosque": 0.5, "pradera": 0.12, "pantano": 0.22, "costa": 0.1, "montana": 0.25, "volcan": 0.07, "nieve": 0.2,
+            "selva": 0.6, "desierto": 0.05, "ruinas": 0.1, "sombra": 0.18, "tormenta": 0.12}
+    ARBOL_BIOMA = {"selva": "selva", "desierto": "cactus", "sombra": "sombra", "tormenta": "cristal"}
     celdas = [(x, z) for z in range(2, N - 2) for x in range(2, N - 2) if isla[z, x]]
     rnd.shuffle(celdas)
     for (x, z) in celdas:
@@ -730,9 +895,12 @@ def generar(S):
             continue
         if not libre(x, z, 1, plano=False):
             continue
-        if any(np.hypot(x - a, z - b) < 6 for (a, b) in [APAR_G, APAR_P, NODOS[ROL["pantano"]], PUEBLO]):
+        if any(np.hypot(x - a, z - b) < 6 for (a, b) in [c_ for c_ in (APAR_G, APAR_P, NODOS.get(ROL.get("pantano")), PUEBLO) if c_]):
             continue
         h = suelo(x, z)
+        if k in ARBOL_BIOMA:
+            arbol(x, z, ARBOL_BIOMA[k])
+            continue
         if k == "volcan":
             arbol_seco(x, z)
             continue
@@ -764,6 +932,29 @@ def generar(S):
                 deco.append((bx, by, bz, (70, 60, 60), 1))                         # piedra volcánica
             elif r < 0.45:
                 deco.append((bx, by, bz, (240, 232, 210), 0.6))                    # hueso
+            continue
+        if k == "desierto":
+            if r < 0.2:
+                deco.append((bx, by, bz, rnd.choice([(196, 160, 100), (176, 140, 90)]), 1))          # piedra de arenisca
+            elif r < 0.3:
+                deco.append((bx, by, bz, (240, 232, 210), 0.6))                                   # hueso
+            elif r < 0.4:
+                deco.append((bx, by, bz, (90, 150, 70), 0.7))                                     # matita
+            continue
+        if k == "sombra":
+            if r < 0.25:
+                deco.append((bx, by, bz, rnd.choice([(190, 110, 255), (150, 80, 220)]), 0.6))      # hongos que brillan
+            elif r < 0.45:
+                deco.append((bx, by, bz, (44, 36, 56), 1))
+            continue
+        if k == "tormenta":
+            if r < 0.2:
+                deco.append((bx, by, bz, rnd.choice([(255, 236, 90), (255, 250, 170)]), 0.6))      # cristalitos de rayo
+            elif r < 0.45:
+                deco.append((bx, by, bz, (96, 104, 120), 1))
+            continue
+        if k == "ruinas" and r < 0.2:
+            deco.append((bx, by, bz, (176, 170, 150), rnd.choice([0.7, 1])))                       # escombros
             continue
         if k == "nieve" and r < 0.35:
             deco.append((bx, by, bz, rnd.choice([(236, 242, 250), (200, 214, 226)]), rnd.choice([1, 4 / 3])))   # montoncitos de nieve
@@ -920,6 +1111,36 @@ def generar(S):
         print(f"terreno fino: {cambio} columnas suavizadas, {len(LOSAS)} losas, {len(ARBOLES)} árboles chicos ({len(CHICOS)} bloques)")
 
 
+    PUENTE_CH = {}               # bloques de los puentes de piedra (se escriben aunque estén sobre celdas ajenas)
+
+    def construir_puentes():
+        """Tablero de 2 celdas (6 bloques) de ancho, con baranda, en arco suave entre la altura de la costa de afuera y la
+        de este continente; pilares cada 8 celdas que salen del agua."""
+        PIEDRA_P, PIEDRA_O, BARANDA = (150, 146, 140), (118, 114, 108), (176, 172, 164)
+        for (zr, xs_, x_tierra, h_afuera, d_, fila_) in PUENTES:
+            if not xs_:
+                continue
+            h_adentro = int(HB[zr, x_tierra])
+            n_ = len(xs_)
+            for i, x in enumerate(xs_):
+                for sub in range(E):                                   # 3 bloques por celda a lo largo
+                    t = (i * E + sub) / max(1.0, n_ * E - 1.0)
+                    hd = int(round(h_afuera * (1 - t) + h_adentro * t + 4 * math.sin(math.pi * t)))
+                    hd = max(hd, 5)
+                    bx = x * E + (sub if d_ > 0 else E - 1 - sub)
+                    for bz in range(zr * E, zr * E + E):
+                        PUENTE_CH[(bx, hd - 1, bz)] = PIEDRA_P if (bx + bz) % 5 else PIEDRA_O
+                        PUENTE_CH[(bx, hd - 2, bz)] = PIEDRA_O
+                    # baranda en el borde de afuera de cada fila (la fila de arriba la pone al norte, la otra al sur)
+                    borde = zr * E if fila_ == 0 else zr * E + E - 1
+                    if bx % 4 != 2:
+                        PUENTE_CH[(bx, hd, borde)] = BARANDA
+                    if i % 8 == 4 and sub == 1:                       # pilar que sale del agua
+                        for y in range(E, hd - 2):
+                            for bz in range(zr * E, zr * E + E):
+                                PUENTE_CH[(bx, y, bz)] = PIEDRA_O
+                                PUENTE_CH[(bx + 1, y, bz)] = PIEDRA_O
+
     def _chico(bx, by, bz, c):
         CHICOS[(bx, by, bz)] = c
 
@@ -962,6 +1183,30 @@ def generar(S):
             for (dx, dz) in ((2, 1), (-2, -1), (1, -2), (-1, 2)):                  # lianas colgando
                 for k_ in range(2):
                     deco.append((x + dx + 0.3, g + 2.0 - k_ * 0.5, z + dz + 0.3, (110, 140, 80), 0.4))
+        elif tipo == "selva":                                       # árbol de selva: alto, copa ancha y lianas
+            for y in range(g, g + 5):
+                _chico(x, y, z, var((96, 70, 44)))
+            copa(g + 5, 2, (30, 110, 60), True); copa(g + 6, 2, (40, 124, 66)); copa(g + 7, 1, (52, 140, 72))
+            for (dx, dz) in ((2, 0), (-2, 1), (0, -2), (1, 2)):
+                for k_ in range(3):
+                    deco.append((x + dx + 0.3, g + 4.0 - k_ * 0.6, z + dz + 0.3, (70, 150, 70), 0.4))
+        elif tipo == "cactus":
+            for y in range(g, g + 3):
+                _chico(x, y, z, var((80, 150, 70)))
+            _chico(x + 1, g + 1, z, var((80, 150, 70))); _chico(x + 1, g + 2, z, var((90, 160, 76)))
+            _chico(x - 1, g + 2, z, var((80, 150, 70)))
+        elif tipo == "sombra":                                      # árbol torcido oscuro con hojas moradas
+            for y in range(g, g + 3):
+                _chico(x, y, z, var((44, 34, 50)))
+            for (dx, dy, dz) in ((1, 3, 0), (-1, 3, 1), (0, 4, 0)):
+                _chico(x + dx, g + dy, z + dz, var((44, 34, 50)))
+            copa(g + 4, 1, (96, 50, 140))
+            _chico(x, g + 5, z, (150, 80, 200))
+        elif tipo == "cristal":                                     # cristal de rayo amarillo
+            for y in range(g, g + 2):
+                _chico(x, y, z, (255, 236, 90))
+            _chico(x, g + 2, z, (255, 250, 180))
+            _chico(x + 1, g, z, (240, 210, 70))
         elif tipo == "seco":
             for y in range(g, g + 3):
                 _chico(x, y, z, var((70, 56, 46)))
@@ -971,9 +1216,12 @@ def generar(S):
 
     def armar():
         terreno_fino()
+        construir_puentes()
         salida = {k: {"cubos": [], "luces": [], "losas": []} for k in ZONAS}
+        def zona_propia(x, z):          # zona de la celda, si es de este continente
+            return None if (0 <= x < N and 0 <= z < N and AJ[z, x]) else zona_de_celda(x, z)
         for (x, y, z), (c, cl, top) in col.items():
-            k = zona_de_celda(x, z)
+            k = zona_propia(x, z)
             if k:
                 cod = cl
                 if top is not None and tuple(top) != tuple(c):
@@ -985,22 +1233,26 @@ def generar(S):
                 cod += 4 * (int(top[0]) << 16 | int(top[1]) << 8 | int(top[2]))
             return cod
         for (bx, by, bz, alto, c, cl, top) in LOSAS:
-            k = zona_de_celda(bx // E, bz // E)
+            k = zona_propia(bx // E, bz // E)
             if k:
                 salida[k]["losas"] += [bx + OX, by, bz + OZ, E, alto, int(c[0]), int(c[1]), int(c[2]), cod_de(c, cl, top)]
         for (bx, by, bz), c in CHICOS.items():
+            k = zona_propia(bx // E, bz // E)
+            if k:
+                salida[k]["cubos"] += [bx + OX, by, bz + OZ, 1, int(c[0]), int(c[1]), int(c[2]), 0]
+        for (bx, by, bz), c in PUENTE_CH.items():
             k = zona_de_celda(bx // E, bz // E)
             if k:
                 salida[k]["cubos"] += [bx + OX, by, bz + OZ, 1, int(c[0]), int(c[1]), int(c[2]), 0]
         for d_ in deco:
             bx, by, bz, c = d_[:4]
             lado = d_[4] if len(d_) > 4 else 1
-            k = zona_de_celda(int(bx) // E, int(bz) // E)
+            k = zona_propia(int(bx) // E, int(bz) // E)
             if k:
                 n_ = (lambda v: int(v) if float(v).is_integer() else round(float(v), 3))
                 salida[k]["cubos"] += [n_(bx + OX), n_(by), n_(bz + OZ), n_(lado), int(c[0]), int(c[1]), int(c[2]), 3]
         for l in luces:
-            k = zona_de_celda(int(l[0]) // E, int(l[2]) // E)
+            k = zona_propia(int(l[0]) // E, int(l[2]) // E)
             if k:
                 salida[k]["luces"].append([round(float(l[0]) + OX, 2), round(float(l[1]), 2), round(float(l[2]) + OZ, 2)]
                                           + [int(v) for v in l[3:6]] + [round(float(l[6]), 2)])
@@ -1009,11 +1261,17 @@ def generar(S):
             d = dict(id=k, **DATOS[k], origen={"x": x0 * F * E + OX, "z": z0 * F * E + OZ}, ancho=w * F * E, largo=l * F * E, escala=E,
                      cubos=salida[k]["cubos"], losas=salida[k]["losas"], luces=salida[k]["luces"], uniones=[], aparicion={}, objetos=[])
             zonas[k] = d
-        zonas[zona_de_celda(*APAR_G)]["aparicion"][S["bando"]] = centro(APAR_G)
+        if S.get("base"):
+            zonas[zona_de_celda(*APAR_G)]["aparicion"][S["bando"]] = centro(APAR_G)
         if S.get("aparicion_castillo"):       # la base perruna vieja en la Fortaleza (isla de los gatos)
             zonas[zona_de_celda(*APAR_P)]["aparicion"][S["aparicion_castillo"]] = centro(APAR_P)
         m = centro(MUNECO)
-        zonas[zona_de_celda(*MUNECO)]["objetos"].append({"tipo": "muneco_entrenamiento", "x": m["x"], "z": m["z"], "y": m["y"], "huella": 1})
+        for (_c, _t, _n, _v) in MAZMORRAS:   # entradas de mazmorra (por ahora solo se ven; el interior viene después)
+            m_ = centro(_c)
+            zonas[zona_de_celda(*_c)]["objetos"].append({"tipo": "mazmorra", "nombre": _n, "nivel": _v, "estilo": _t,
+                                                          "x": m_["x"], "z": m_["z"], "y": m_["y"]})
+        if S.get("base"):
+            zonas[zona_de_celda(*MUNECO)]["objetos"].append({"tipo": "muneco_entrenamiento", "x": m["x"], "z": m["z"], "y": m["y"], "huella": 1})
         # uniones: celdas de camino a ambos lados de cada borde entre zonas
         for z in range(N):
             for x in range(N):
@@ -1060,7 +1318,7 @@ def generar(S):
         faltan = [k for k, c in NODOS.items() if c not in vis]
         VISIBLES.clear()
         VISIBLES.update(vis)
-        return len(vis), faltan, APAR_P in vis
+        return len(vis), faltan, (APAR_P is None or APAR_P in vis)
 
 
     VISIBLES = set()            # celdas a las que se llega caminando desde la base gatuna (las llena validar)
@@ -1071,7 +1329,7 @@ def generar(S):
         with open(os.path.join(RAIZ, "juego", "datos", "monstruos.json"), encoding="utf-8") as f:
             lista = json.load(f)["monstruos"]
         r = random.Random(77 + SEM)
-        lejos_de = [APAR_G, APAR_P, MUNECO, PUEBLO]
+        lejos_de = [c_ for c_ in (APAR_G, APAR_P, MUNECO, PUEBLO) if c_]
         salida = []
 
         def punto(c, tipo):
@@ -1083,7 +1341,7 @@ def generar(S):
                 continue
             cand = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]]
                     and min(abs(c[0] - a) + abs(c[1] - b) for (a, b) in lejos_de) > 12
-                    and (max(m["nivel"] for m in comunes) <= 10 or np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]) > INICIO_PERROS + 10)]
+                    and (max(m["nivel"] for m in comunes) <= 10 or not APAR_P or np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]) > INICIO_PERROS + 10)]
             cand.sort()
             r.shuffle(cand)
             campos = []
@@ -1205,6 +1463,10 @@ def _concepto_perros():
     land[:, :2] = False
     land[:2, :] = False
     land[-3:, :] = False
+    tierra, zona, _p = A.armar()                            # el istmo del boceto que llega a esta isla
+    for (gz, gx) in np.argwhere(zona == "istmo"):
+        if gx >= 192:
+            land[gz - 14, gx - 192] = True
     centros = {k: c for k, (c, *_r) in A.PERROS.items()}
     centros["p_puerto"] = (38, 57)                          # el centro del boceto cae en el agua de la bahía
     return land, {k: (centros[k], v[1], v[2], "dog") for k, v in A.PERROS.items()}
@@ -1244,6 +1506,98 @@ PERROS = dict(
            "p_puerto": (22, 50, 24, 22), "p_villa": (46, 0, 26, 38), "p_prado": (46, 38, 26, 34)},
 )
 
+# ------------------------------------------------------------------ continente central
+# Se genera en una grilla más grande que el continente (x 49..211, z -29..133 del boceto) que también cubre los dos
+# estrechos y un poco de cada isla: así el istmo calza con la costa de cada isla y los puentes de piedra salen de ella.
+# Las celdas de las islas son "ajenas": no se escriben (solo el tablero de los puentes, que va sobre su agua).
+CX0, CZ0, CN = 49, -29, 162          # esquina y tamaño de la grilla del centro, en celdas del boceto (globales)
+DX_C, DZ_C = 82 - CX0, 0 - CZ0       # dónde empieza el continente central dentro de su grilla
+MAZMORRA_TIPO = ["cripta", "nido", "piramide", "cueva", "torre_rayo", "volcan", "abismo"]
+
+
+def _columnas(carpeta, ids):
+    """Altura (en bloques) de la tierra de cada columna fina global de unas zonas ya generadas: {(cx, cz): alto}."""
+    alto = {}
+    for id_ in ids:
+        d = json.load(open(os.path.join(carpeta, id_ + ".json"), encoding="utf-8"))
+        c = d["cubos"]
+        for i in range(0, len(c), 8):
+            if c[i + 3] == 3 and (int(c[i + 7]) & 3) == 0:
+                k = (int(c[i]) // 3, int(c[i + 2]) // 3)
+                alto[k] = max(alto.get(k, 0), int(c[i + 1]) + 3)
+        l = d.get("losas", [])
+        for i in range(0, len(l), 9):
+            k = (int(l[i]) // 3, int(l[i + 2]) // 3)
+            alto[k] = max(alto.get(k, 0), int(l[i + 1]) + int(l[i + 4]))
+    return alto
+
+
+def _costa(alto, fila, lado):
+    """Columna de tierra más al este (lado="este") o más al oeste de una fila fina global, y su altura."""
+    xs = [x for (x, z), h in alto.items() if z == fila and h > 3]
+    x = max(xs) if lado == "este" else min(xs)
+    return x, alto[(x, fila)]
+
+
+def _concepto_centro():
+    A = _archipielago()
+    tierra, zona, _p = A.armar()
+    land = np.zeros((CN, CN), bool)
+    for (gz, gx) in np.argwhere(tierra):
+        x, z = gx - CX0, gz - CZ0
+        if 0 <= x < CN and 0 <= z < CN:
+            land[z, x] = True
+    reg = {k: ((c[0] + DX_C, c[1] + DZ_C), n, nv, "war") for k, (c, n, nv, b, bio) in A.CENTRO.items()}
+    reg["c_paso_oeste"] = ((77 - CX0, 42 - CZ0), "Paso del Oeste", "Nv 50–55", "war")
+    reg["c_paso_este"] = ((187 - CX0, 36 - CZ0), "Paso del Este", "Nv 50–55", "war")
+    return land, reg
+
+
+def _centro(carpeta):
+    """Especificación del continente central. Lee de `carpeta` las costas de las dos islas donde llegan los puentes."""
+    A = _archipielago()
+    gatos = _columnas(carpeta, ["pantano", "puerto", "fort"])
+    perros = _columnas(carpeta, ["p_puerto", "p_cienaga", "p_fort"])
+    puentes, (_x0, _x1, zg), (_y0, _y1, zp) = [], A.armar()[2][0], A.armar()[2][1]
+    # oeste: sale de la costa este de la isla de los gatos (sin tocarla) hacia el este
+    filas = [(zg - CZ0) * F, (zg - CZ0) * F + 1]
+    xs, hs = zip(*[_costa(gatos, (zg - 14) * F + i, "este") for i in range(2)])
+    puentes.append(dict(fila=filas[0], x=[x + 1 - CX0 * F for x in xs], h=list(hs), dir=1, nodo="puente_oeste"))
+    # este: sale de la costa oeste de la isla de los perros hacia el oeste
+    xs, hs = zip(*[_costa(perros, (zp - 14) * F + i, "oeste") for i in range(2)])
+    puentes.append(dict(fila=(zp - CZ0) * F, x=[x - 1 - CX0 * F for x in xs], h=list(hs), dir=-1, nodo="puente_este"))
+    c = {k: (v[0][0] + DX_C, v[0][1] + DZ_C) for k, v in A.CENTRO.items()}
+    fino = lambda k: (c[k][0] * F + 1, c[k][1] * F + 1)
+    cerros = [fino("c_glaciar") + (28, 12.0), (fino("c_glaciar")[0] - 24, fino("c_glaciar")[1] + 14, 12, 5.0),
+              fino("c_tormenta") + (24, 9.0), (fino("c_tormenta")[0] + 20, fino("c_tormenta")[1] + 24, 12, 5.0),
+              (fino("c_volcan")[0] - 18, fino("c_volcan")[1] + 4, 16, 9.0), fino("c_selva") + (14, 4.0), (fino("c_selva")[0] - 24, fino("c_selva")[1] - 30, 10, 3.0),
+              fino("c_ruinas") + (16, 3.0), fino("c_sombra") + (10, 2.0),
+              (fino("c_desierto")[0], fino("c_desierto")[1], 9, 2.0), (fino("c_desierto")[0] + 24, fino("c_desierto")[1] + 20, 8, 2.0),
+              (fino("c_desierto")[0] - 26, fino("c_desierto")[1] + 18, 8, 2.0)]
+    datos = {k: dict(nombre=n, nivel=nv, bando="neutral") for k, (cc, n, nv, b, bio) in A.CENTRO.items()}
+    datos["c_paso_oeste"] = dict(nombre="Paso del Oeste", nivel="Nv 50–55", bando="neutral")
+    datos["c_paso_este"] = dict(nombre="Paso del Este", nivel="Nv 50–55", bando="neutral")
+    bioma = {k: v[4] for k, v in A.CENTRO.items()}
+    bioma.update({"c_paso_oeste": "costa", "c_paso_este": "costa"})
+    return dict(
+        id="centro", bando="neutral", semilla=200, origen=((CX0 - 0) * 9, (CZ0 - 14) * 9), concepto=_concepto_centro, n=CN,
+        bioma=bioma, roles={}, datos=datos, cerros=cerros, rio=[], lagos=[], base=None,
+        volcan=(fino("c_volcan")[0] - 18, fino("c_volcan")[1] + 4),
+        ajenas=lambda N: (np.mgrid[0:N, 0:N][1] < (72 - CX0) * F) | (np.mgrid[0:N, 0:N][1] >= (192 - CX0) * F),
+        mazmorras=[((mx + DX_C, mz + DZ_C), MAZMORRA_TIPO[i], nom, nv) for i, ((mx, mz), nom, nv) in enumerate(A.MAZMORRAS)],
+        nodos_zonas=["c_ruinas", "c_selva", "c_desierto", "c_glaciar", "c_tormenta", "c_volcan", "c_sombra"],
+        nodos={"istmo_oeste": (72 - CX0, 42 - CZ0), "istmo_este": (191 - CX0, 36 - CZ0)},
+        puentes=puentes,
+        aristas=[("c_ruinas", "c_glaciar"), ("c_ruinas", "c_sombra"), ("c_ruinas", "c_tormenta"), ("c_ruinas", "c_selva"),
+                 ("c_ruinas", "c_volcan"), ("c_ruinas", "c_desierto"), ("c_glaciar", "c_sombra"), ("c_sombra", "c_tormenta"),
+                 ("c_selva", "c_volcan"), ("c_volcan", "c_desierto"), ("c_glaciar", "c_selva"), ("c_tormenta", "c_desierto"),
+                 ("istmo_oeste", "c_selva"), ("puente_oeste", "c_selva"), ("istmo_este", "c_tormenta"), ("puente_este", "c_desierto")],
+        zonas={"c_glaciar": (33, 29, 38, 30), "c_sombra": (71, 29, 24, 30), "c_tormenta": (95, 29, 38, 58),
+               "c_selva": (33, 59, 32, 70), "c_ruinas": (65, 59, 30, 28), "c_volcan": (65, 87, 30, 42),
+               "c_desierto": (95, 87, 38, 42), "c_paso_oeste": (0, 29, 33, 100), "c_paso_este": (133, 29, 29, 100)},
+    )
+
+
 ESPECS = {"gatos": GATOS, "perros": PERROS}
 
 # Isla de los gatos: nombres y bandos nuevos solo en indice.json (sus .json de zona no se tocan)
@@ -1265,7 +1619,7 @@ def main():
         args = [a for a in args if a != salida_dir]
     if que == "gatos" and ("--forzar" not in sys.argv or salida_dir == SALIDA):
         sys.exit("La isla de los gatos no se regenera (regla del dueño). Para comprobar: gatos --forzar --salida /tmp/x")
-    S = dict(ESPECS[que])
+    S = dict(ESPECS[que]) if que != "centro" else _centro(salida_dir)
     if S["origen"] is None:
         S["origen"] = _origen(que)
     armar, validar, monstruos, estadisticas = generar(S)
@@ -1275,7 +1629,7 @@ def main():
         with open(os.path.join(salida_dir, k + ".json"), "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
     n, faltan, perros = validar()
-    base = [d["aparicion"][S["bando"]] for d in zonas.values() if S["bando"] in d["aparicion"]][0]
+    base = ([d["aparicion"][S["bando"]] for d in zonas.values() if S["bando"] in d["aparicion"]] or [None])[0]
     mons = monstruos()
     ruta = os.path.join(salida_dir, "indice.json")
     if que == "gatos":              # comprobación: el índice como lo escribía el generador
@@ -1285,11 +1639,14 @@ def main():
         for z_ in indice["zonas"]:                       # nombres y bandos nuevos de la isla de los gatos
             z_.update(RENOMBRES_GATOS.get(z_["id"], {}))
         x0, z0 = S["origen"]
-        dentro = lambda m: x0 <= m["x"] < x0 + 72 * F * E and z0 <= m["z"] < z0 + 72 * F * E
+        lado = S.get("n", 72) * F * E
+        dentro = lambda m: x0 <= m["x"] < x0 + lado and z0 <= m["z"] < z0 + lado and \
+            (que != "centro" or (72 - CX0) * 9 <= m["x"] - x0 < (192 - CX0) * 9)
         indice["monstruos"] = [m for m in indice["monstruos"] if not dentro(m)] + mons
         indice["zonas"] = [z_ for z_ in indice["zonas"] if z_["id"] not in zonas]
         indice.setdefault("inicios", {"gatos": indice["inicio"]})
-        indice["inicios"][S["bando"]] = base
+        if base:
+            indice["inicios"][S["bando"]] = base
     indice["zonas"] += [{"id": k, "archivo": k + ".json", "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
                          "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for k, d in zonas.items()]
     with open(ruta, "w", encoding="utf-8") as f:
