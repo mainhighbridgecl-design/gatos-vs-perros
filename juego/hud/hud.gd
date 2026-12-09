@@ -13,6 +13,7 @@ const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const BotonSalto := preload("res://juego/hud/boton_salto.gd")
+const Mapa := preload("res://juego/hud/mapa.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
 const RelojSlot := preload("res://juego/hud/reloj_slot.gd")
@@ -129,7 +130,132 @@ var _relojes: Array = []
 var _base_slot := {}
 
 
+# ------------------------------------------------------------------ mapa (minimapa, mapa completo con M, marcador)
+
+var minimapa: Control                 # Mapa.Minimapa, dentro del marco de arriba a la derecha
+var indicador: Control                # Mapa.Indicador: pin / flecha del marcador en la pantalla
+var mapa_completo: Control = null     # Mapa.MapaCompleto mientras está abierto
+var marcador = null                   # celda (Vector2) o null
+var _jugador_mapa: Node3D
+var _camara_mapa: Camera3D
+var _mundo_mapa: Node
+var _faro: Node3D = null
+var _capa_mapa: CanvasLayer = null
+var _mouse_antes := Input.MOUSE_MODE_VISIBLE
+
+
+## La escena principal le pasa el jugador, la cámara y el mundo (para el minimapa, el marcador y su faro).
+func poner_mundo(jugador_: Node3D, camara_: Camera3D, mundo_: Node) -> void:
+	_jugador_mapa = jugador_
+	_camara_mapa = camara_
+	_mundo_mapa = mundo_
+	var mini = Mapa.Minimapa.new()
+	mini.name = "Mapa"
+	mini.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mini.jugador = jugador_
+	mini.camara = camara_
+	mini.abrir_mapa.connect(abrir_mapa)
+	var marco := $Raiz/Minimapa as TextureRect
+	marco.mouse_filter = Control.MOUSE_FILTER_PASS
+	marco.add_child(mini)
+	minimapa = mini
+	var ind = Mapa.Indicador.new()
+	ind.name = "IndicadorMarcador"
+	ind.jugador = jugador_
+	ind.camara = camara_
+	$Raiz.add_child(ind)
+	$Raiz.move_child(ind, 0)                  # debajo de los botones del HUD
+	indicador = ind
+	poner_marcador(Mapa.cargar_marcador(), false)
+
+
+## Pone (Vector2 celda) o quita (null) el marcador: minimapa, indicador, faro y se guarda.
+func poner_marcador(m, guardar := true) -> void:
+	marcador = m
+	if minimapa:
+		minimapa.marcador = m
+	if mapa_completo:
+		mapa_completo.marcador = m
+	if is_instance_valid(_faro):
+		_faro.queue_free()
+	_faro = null
+	if m != null and _mundo_mapa != null:
+		_faro = Mapa.Faro.new()
+		_faro.name = "FaroMarcador"
+		_mundo_mapa.get_parent().add_child(_faro)
+		_faro.global_position = _punto_marcador()
+	if indicador:
+		indicador.activo = m != null
+		if m != null:
+			indicador.punto = _punto_marcador()
+	if guardar:
+		Mapa.guardar_marcador(m)
+
+
+func _punto_marcador() -> Vector3:
+	var c := Vector2i(int((marcador as Vector2).x), int((marcador as Vector2).y))
+	var y := 0.0
+	if _mundo_mapa != null and _mundo_mapa.has_method("superficie"):
+		y = float(_mundo_mapa.superficie(c))
+	return Vector3(c.x + 0.5, y, c.y + 0.5)
+
+
+func abrir_mapa() -> void:
+	if mapa_completo != null:
+		return
+	_capa_mapa = CanvasLayer.new()
+	_capa_mapa.layer = 21
+	add_child(_capa_mapa)
+	var mc = Mapa.MapaCompleto.new()
+	mc.name = "MapaCompleto"
+	mc.jugador = _jugador_mapa
+	mc.marcador = marcador
+	mc.marcador_cambiado.connect(func(m) -> void:
+		poner_marcador(m)
+		Son.ef("ui_confirmar" if m != null else "ui_cerrar"))
+	mc.cerrado.connect(cerrar_mapa)
+	_capa_mapa.add_child(mc)
+	mapa_completo = mc
+	_mouse_antes = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Son.ef("ui_abrir")
+
+
+func cerrar_mapa() -> void:
+	if mapa_completo == null:
+		return
+	mapa_completo = null
+	_capa_mapa.queue_free()
+	_capa_mapa = null
+	Input.mouse_mode = _mouse_antes
+	Son.ef("ui_cerrar")
+
+
+## M: abre / cierra el mapa completo (no mientras se escribe).
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+		var foco := get_viewport().gui_get_focus_owner()
+		if foco is LineEdit or foco is TextEdit:
+			return
+		if mapa_completo != null:
+			cerrar_mapa()
+		else:
+			abrir_mapa()
+		get_viewport().set_input_as_handled()
+
+
+func _revisar_llegada() -> void:
+	if marcador == null or _jugador_mapa == null or not is_instance_valid(_jugador_mapa):
+		return
+	var p := _jugador_mapa.global_position
+	var m: Vector2 = (marcador as Vector2) + Vector2(0.5, 0.5)
+	if Vector2(p.x, p.z).distance_to(m) <= Mapa.LLEGADA:
+		poner_marcador(null)
+		Son.ef("ui_confirmar")
+
+
 func _process(_delta: float) -> void:
+	_revisar_llegada()
 	if lanzador == null or progreso == null:
 		return
 	for i in _relojes.size():

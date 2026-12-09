@@ -94,6 +94,7 @@ func _ready() -> void:
 	hud.girar_camara.connect(camara.girar_continuo)
 	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
+	hud.poner_mundo(jugador, camara, mundo)
 	camara.vista_cambiada.connect(func(v: int) -> void: hud.boton_ojo.vista = v)
 	# la última vista elegida en este equipo (la primera vez: detrás del personaje)
 	camara.poner_vista(camara.vista_guardada(), false)
