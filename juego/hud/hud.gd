@@ -154,6 +154,7 @@ func poner_mundo(jugador_: Node3D, camara_: Camera3D, mundo_: Node) -> void:
 	mini.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mini.jugador = jugador_
 	mini.camara = camara_
+	mini.mundo = mundo_
 	mini.abrir_mapa.connect(abrir_mapa)
 	var marco := $Raiz/Minimapa as TextureRect
 	marco.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -209,6 +210,7 @@ func abrir_mapa() -> void:
 	var mc = Mapa.MapaCompleto.new()
 	mc.name = "MapaCompleto"
 	mc.jugador = _jugador_mapa
+	mc.mundo = _mundo_mapa
 	mc.marcador = marcador
 	mc.marcador_cambiado.connect(func(m) -> void:
 		poner_marcador(m)

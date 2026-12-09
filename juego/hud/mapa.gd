@@ -1,13 +1,12 @@
 extends RefCounted
 ## Mapa del HUD con el MUNDO REAL (los mismos bloques del juego, con su cuadrícula) y un MARCADOR que pone el jugador.
-##   Minimapa (dentro del marco de arriba a la derecha): una cámara mirando desde arriba el mundo 3D en vivo alrededor
-##     del jugador (se ve él mismo, los monstruos y todo), girada para que "arriba" sea hacia donde mira la cámara, con
-##     la cuadrícula de las celdas. El marcador se ve como un pin; si está fuera, una flecha en el borde apunta hacia él.
-##     Tocar el minimapa abre el mapa completo.
-##   Mapa completo (tecla M o tocar el minimapa): la foto del mundo desde arriba (arte/hud/plano_mundo.webp, la saca
-##     herramientas/foto_mapa.gd) con los nombres de las zonas, el jugador y el marcador. Rueda / pellizco / botones
-##     + y - para acercar (de cerca se ve la cuadrícula), arrastrar para moverse, tocar sin arrastrar pone el marcador;
-##     "Quitar marcador" lo saca; M, Esc o "Cerrar" cierran.
+##   La foto: el mundo entero visto con la cámara isométrica del juego (arte/hud/plano_mundo.webp, la saca
+##     herramientas/foto_mapa.gd, con su proyección en plano_mundo.json).
+##   Minimapa (dentro del marco de arriba a la derecha): esa foto muy acercada alrededor del jugador (flecha dorada).
+##     El marcador se ve como un pin; si está fuera, una flecha en el borde apunta hacia él. Tocarlo abre el mapa.
+##   Mapa completo (tecla M o tocar el minimapa): la foto entera con los nombres de las zonas, el jugador y el
+##     marcador. Rueda / pellizco / botones + y - para acercar, arrastrar para moverse, tocar sin arrastrar pone el
+##     marcador; "Quitar marcador" lo saca; M, Esc o "Cerrar" cierran.
 ##   Indicador: con marcador puesto, un pin sobre el lugar en la pantalla (o una flecha en el borde si queda fuera
 ##     de la vista) con la distancia, y una columna de luz en el mundo. Al llegar (a 3 bloques) el marcador se quita.
 ## El marcador se guarda en user://ajustes.cfg.
@@ -39,44 +38,20 @@ static func guardar_marcador(m) -> void:
 ## ------------------------------------------------------------------ minimapa
 
 class Minimapa extends Control:
-	## La máscara: dibuja el círculo y recorta a sus hijos (la imagen de la cámara de arriba y lo que va encima).
+	## La máscara: dibuja el círculo y recorta a su hijo (VistaMini), que dibuja la foto isométrica muy acercada
+	## alrededor del jugador, el marcador y la flecha del jugador.
 	const D := preload("res://juego/hud/mapa_dibujo.gd")
-	const CELDAS := 30.0             # celdas que se ven de lado a lado del círculo
+	const ZOOM := 1.6                # píxeles del minimapa por píxel de la foto (la foto: 5 por bloque): unos 24 bloques
 	signal abrir_mapa
 	var jugador: Node3D
 	var camara: Camera3D
 	var marcador = null              # Vector2 (celda) o null
-	var _vp: SubViewport
-	var _cam: Camera3D
+	var mundo: Node = null
 	var _vista: Control
 
 	func _ready() -> void:
 		mouse_filter = MOUSE_FILTER_STOP
 		clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-		# cámara mirando derecho hacia abajo el mismo mundo del juego (sin niebla)
-		_vp = SubViewport.new()
-		_vp.size = Vector2i(320, 320)
-		_vp.world_3d = get_viewport().world_3d
-		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		add_child(_vp)
-		_cam = Camera3D.new()
-		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		_cam.near = 1.0
-		_cam.far = 120.0
-		var amb := get_tree().current_scene.get_node_or_null("Ambiente") as WorldEnvironment
-		if amb and amb.environment:
-			var e := amb.environment.duplicate() as Environment
-			e.fog_enabled = false
-			e.volumetric_fog_enabled = false
-			_cam.environment = e
-		_vp.add_child(_cam)
-		var img := TextureRect.new()
-		img.texture = _vp.get_texture()
-		img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		img.stretch_mode = TextureRect.STRETCH_SCALE
-		img.mouse_filter = MOUSE_FILTER_IGNORE
-		img.name = "Camara"
-		add_child(img)
 		_vista = VistaMini.new()
 		_vista.mini = self
 		_vista.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -86,40 +61,19 @@ class Minimapa extends Control:
 	func radio() -> float:
 		return minf(size.x, size.y) * 0.43
 
-	## Píxeles (del minimapa) por celda.
-	func escala() -> float:
-		return radio() * 2.0 / CELDAS
-
-	## Ángulo para dibujar: gira el mundo para que el frente de la cámara del juego quede arriba.
-	func giro() -> float:
-		return -PI / 2.0 - D.frente_camara(camara).angle()
-
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			abrir_mapa.emit()
 			accept_event()
 
 	func _process(_d: float) -> void:
-		if jugador == null or not is_instance_valid(jugador):
-			return
-		# la imagen cubre el cuadrado del círculo: la cámara ve CELDAS * (lado / diámetro)
-		var img := get_node("Camara") as TextureRect
-		var c := size / 2.0
-		var r := radio()
-		img.position = c - Vector2(r, r)
-		img.size = Vector2(r, r) * 2.0
-		_cam.size = CELDAS
-		var f := D.frente_camara(camara)
-		_cam.rotation = Vector3(-PI / 2.0, atan2(-f.x, -f.y), 0.0)
-		_cam.global_position = jugador.global_position + Vector3(0, 60.0, 0)
 		_vista.queue_redraw()
 
 	func _draw() -> void:
-		draw_circle(size / 2.0, radio(), Color(0.1, 0.09, 0.13))
+		draw_circle(size / 2.0, radio(), Color(0.2, 0.35, 0.62))
 
 
 class VistaMini extends Control:
-	## Lo que va sobre la imagen de la cámara: la cuadrícula, el marcador y el jugador.
 	const D := preload("res://juego/hud/mapa_dibujo.gd")
 	var mini: Minimapa
 
@@ -129,43 +83,39 @@ class VistaMini extends Control:
 			return
 		var c := size / 2.0
 		var radio := mini.radio()
-		var esc := mini.escala()
-		var giro := mini.giro()
-		var yo := Vector2(jugador.global_position.x, jugador.global_position.z)
-		# cuadrícula de las celdas (como en el juego)
-		var n := int(Minimapa.CELDAS * 0.75) + 2
-		var base := yo.floor()
-		var linea := Color(0, 0, 0, 0.2)
-		for k in range(-n, n + 1):
-			var x := base.x + k
-			draw_line(c + (Vector2(x, base.y - n) - yo).rotated(giro) * esc, c + (Vector2(x, base.y + n) - yo).rotated(giro) * esc, linea, 1.0)
-			var z := base.y + k
-			draw_line(c + (Vector2(base.x - n, z) - yo).rotated(giro) * esc, c + (Vector2(base.x + n, z) - yo).rotated(giro) * esc, linea, 1.0)
+		var z := Minimapa.ZOOM
+		var yo := D.a_pixel(jugador.global_position)
+		var medio := Vector2(radio, radio) / z
+		var region := Rect2(yo - medio, medio * 2.0)
+		draw_texture_rect_region(D.PLANO, Rect2(c - medio * z, medio * 2.0 * z), region)
 		draw_arc(c, radio - 1.5, 0, TAU, 64, Color(0.05, 0.04, 0.07), 3.0, true)
 		if mini.marcador != null:
-			var rel: Vector2 = ((mini.marcador as Vector2) + Vector2(0.5, 0.5) - yo).rotated(giro) * esc
+			var m: Vector2 = mini.marcador
+			var y := D.ALTO_SUELO
+			if mini.mundo != null and mini.mundo.has_method("superficie"):
+				y = float(mini.mundo.superficie(Vector2i(m)))
+			var rel := (D.a_pixel(Vector3(m.x + 0.5, y, m.y + 0.5)) - yo) * z
 			if rel.length() <= radio - 14.0:
 				D.dibujar_pin(self, c + rel, 9.0)
 			else:
 				D.dibujar_flecha(self, c + rel.normalized() * (radio - 14.0), rel, 11.0, D.ROJO_PIN)
 		var a: float = jugador.angulo() if jugador.has_method("angulo") else 0.0
-		D.dibujar_flecha(self, c, Vector2(sin(a), cos(a)).rotated(giro), 9.0, D.DORADO)
+		D.dibujar_flecha(self, c, D.dir_pixel(Vector2(sin(a), cos(a))), 9.0, D.DORADO)
 
-
-## ------------------------------------------------------------------ mapa completo
 
 class MapaCompleto extends Control:
 	const D := preload("res://juego/hud/mapa_dibujo.gd")
-	const MAX_PX_CELDA := 36.0       # zoom máximo: píxeles de pantalla por celda
+	const MAX_ZOOM := 4.0            # zoom máximo: píxeles de pantalla por píxel de la foto
 	signal marcador_cambiado(m)      # Vector2 (celda) o null
 	signal cerrado
 	var jugador: Node3D
 	var marcador = null
 	var zonas: Array = []            # [{nombre, nivel, rect: Rect2}] (celdas)
-	var _celdas := Vector2.ZERO      # tamaño del mundo en celdas
+	var mundo: Node = null           # para la altura del suelo al tocar
+	var _foto := Vector2.ZERO        # tamaño de la foto en píxeles
 	var _area := Rect2()             # recuadro de la pantalla donde se ve el mapa
-	var _px := 1.0                   # píxeles de pantalla por celda (zoom)
-	var _centro := Vector2.ZERO      # celda que queda al centro del recuadro
+	var _px := 1.0                   # píxeles de pantalla por píxel de la foto (zoom)
+	var _centro := Vector2.ZERO      # píxel de la foto que queda al centro del recuadro
 	var _quitar: Button
 	var _arrastre := false
 	var _movido := 0.0
@@ -175,7 +125,7 @@ class MapaCompleto extends Control:
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		mouse_filter = MOUSE_FILTER_STOP
-		_celdas = Vector2(D.PLANO.get_size()) / D.PIXELES_CELDA
+		_foto = Vector2(D.PLANO.get_size())
 		var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
 		if ind is Dictionary:
 			for z in ind.get("zonas", []):
@@ -202,7 +152,7 @@ class MapaCompleto extends Control:
 		_acomodar()
 		# empieza viendo el mundo entero
 		_px = _px_min()
-		_centro = _celdas / 2.0
+		_centro = _foto / 2.0
 
 	func _boton(texto: String) -> Button:
 		var b := Button.new()
@@ -241,25 +191,34 @@ class MapaCompleto extends Control:
 		_limitar()
 
 	func _px_min() -> float:
-		return minf(_area.size.x / _celdas.x, _area.size.y / _celdas.y)
+		return minf(_area.size.x / _foto.x, _area.size.y / _foto.y)
 
 	func _zoom(f: float, en: Vector2) -> void:
-		var antes := _a_celda(en)
-		_px = clampf(_px * f, _px_min(), MAX_PX_CELDA)
-		_centro += antes - _a_celda(en)        # lo que está bajo el dedo / mouse se queda ahí
+		var antes := _a_foto(en)
+		_px = clampf(_px * f, _px_min(), MAX_ZOOM)
+		_centro += antes - _a_foto(en)        # lo que está bajo el dedo / mouse se queda ahí
 		_limitar()
 
 	func _limitar() -> void:
 		var medio := _area.size / 2.0 / maxf(_px, 0.001)
-		_centro.x = _celdas.x / 2.0 if medio.x * 2.0 >= _celdas.x else clampf(_centro.x, medio.x, _celdas.x - medio.x)
-		_centro.y = _celdas.y / 2.0 if medio.y * 2.0 >= _celdas.y else clampf(_centro.y, medio.y, _celdas.y - medio.y)
+		_centro.x = _foto.x / 2.0 if medio.x * 2.0 >= _foto.x else clampf(_centro.x, medio.x, _foto.x - medio.x)
+		_centro.y = _foto.y / 2.0 if medio.y * 2.0 >= _foto.y else clampf(_centro.y, medio.y, _foto.y - medio.y)
 
-	## Celda (con decimales) bajo un punto de la pantalla, y al revés.
-	func _a_celda(p: Vector2) -> Vector2:
+	## Píxel de la foto bajo un punto de la pantalla, y al revés.
+	func _a_foto(p: Vector2) -> Vector2:
 		return _centro + (p - _area.get_center()) / _px
 
-	func _a_pantalla(celda: Vector2) -> Vector2:
-		return _area.get_center() + (celda - _centro) * _px
+	func _a_pantalla(px: Vector2) -> Vector2:
+		return _area.get_center() + (px - _centro) * _px
+
+	## Punto del mundo -> pantalla.
+	func _mundo_a_pantalla(p: Vector3) -> Vector2:
+		return _a_pantalla(D.a_pixel(p))
+
+	func _alto(c: Vector2) -> float:
+		if mundo != null and mundo.has_method("superficie"):
+			return float(mundo.superficie(Vector2i(c)))
+		return D.ALTO_SUELO
 
 	func cerrar_mapa() -> void:
 		cerrado.emit()
@@ -299,8 +258,8 @@ class MapaCompleto extends Control:
 				else:
 					# soltar sin haber arrastrado = poner el marcador
 					if _arrastre and _movido < 12.0 and _area.has_point(e.position):
-						var celda := _a_celda(e.position).floor()
-						if Rect2(Vector2.ZERO, _celdas).has_point(celda):
+						var celda := D.celda_de_pixel(_a_foto(e.position), mundo)
+						if Rect2(Vector2.ZERO, D.celdas()).has_point(celda):
 							marcador = celda
 							marcador_cambiado.emit(celda)
 					_arrastre = false
@@ -324,46 +283,38 @@ class MapaCompleto extends Control:
 		draw_string(t, Vector2(200, 66), "Toca para poner un marcador · arrastra para moverte · rueda o pellizco para acercar",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 24, D.CREMA)
 		draw_rect(_area.grow(4), D.DORADO)
-		draw_rect(_area, Color8(88, 190, 225))              # el mar, como en la foto
-		# la foto del mundo: solo el pedazo que cae en el recuadro
-		var c0 := _a_celda(_area.position).max(Vector2.ZERO)
-		var c1 := _a_celda(_area.end).min(_celdas)
-		if c1.x > c0.x and c1.y > c0.y:
-			var origen := Rect2(c0 * D.PIXELES_CELDA, (c1 - c0) * D.PIXELES_CELDA)
-			draw_texture_rect_region(D.PLANO, Rect2(_a_pantalla(c0), (c1 - c0) * _px), origen)
-		# cuadrícula de las celdas cuando se ve de cerca (como en el juego)
-		if _px >= 7.0:
-			var linea := Color(0, 0, 0, clampf((_px - 7.0) / 10.0, 0.16, 0.32))
-			for x in range(int(c0.x), int(c1.x) + 1):
-				draw_line(_a_pantalla(Vector2(x, c0.y)), _a_pantalla(Vector2(x, c1.y)), linea, 1.0)
-			for z in range(int(c0.y), int(c1.y) + 1):
-				draw_line(_a_pantalla(Vector2(c0.x, z)), _a_pantalla(Vector2(c1.x, z)), linea, 1.0)
+		draw_rect(_area, Color(0.2, 0.35, 0.62))
+		# la foto: solo el pedazo que cae en el recuadro
+		var f0 := _a_foto(_area.position).max(Vector2.ZERO)
+		var f1 := _a_foto(_area.end).min(_foto)
+		if f1.x > f0.x and f1.y > f0.y:
+			draw_texture_rect_region(D.PLANO, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
 		# nombres de las zonas
 		for z in zonas:
 			var r: Rect2 = z["rect"]
-			var p := _a_pantalla(r.position + r.size / 2.0)
+			var cz := r.position + r.size / 2.0
+			var p := _mundo_a_pantalla(Vector3(cz.x, D.ALTO_SUELO + 6.0, cz.y))
 			if not _area.has_point(p):
 				continue
 			var txt := str(z["nombre"])
-			var w := t.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28).x
-			draw_string_outline(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, 8, Color(0, 0, 0, 0.85))
-			draw_string(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 28, D.CREMA)
+			var w := t.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+			draw_string_outline(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
+			draw_string(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, D.CREMA)
 			var niv := str(z["nivel"])
 			var w2 := t.get_string_size(niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			draw_string_outline(t, p + Vector2(-w2 / 2.0, 28), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.85))
-			draw_string(t, p + Vector2(-w2 / 2.0, 28), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, D.DORADO)
+			draw_string_outline(t, p + Vector2(-w2 / 2.0, 30), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.85))
+			draw_string(t, p + Vector2(-w2 / 2.0, 30), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, D.DORADO)
 		# marcador y jugador
 		if marcador != null:
-			var pm := _a_pantalla((marcador as Vector2) + Vector2(0.5, 0.5))
+			var m: Vector2 = marcador
+			var pm := _mundo_a_pantalla(Vector3(m.x + 0.5, _alto(m), m.y + 0.5))
 			if _area.has_point(pm):
 				D.dibujar_pin(self, pm, 16.0)
 		if jugador != null and is_instance_valid(jugador):
-			var pj := _a_pantalla(Vector2(jugador.global_position.x, jugador.global_position.z))
+			var pj := _mundo_a_pantalla(jugador.global_position)
 			if _area.has_point(pj):
 				var a: float = jugador.angulo() if jugador.has_method("angulo") else 0.0
-				D.dibujar_flecha(self, pj, Vector2(sin(a), cos(a)), 16.0, D.DORADO)
-		draw_string_outline(t, _area.position + Vector2(_area.size.x - 44, 44), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 8, Color.BLACK)
-		draw_string(t, _area.position + Vector2(_area.size.x - 44, 44), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, D.CREMA)
+				D.dibujar_flecha(self, pj, D.dir_pixel(Vector2(sin(a), cos(a))), 16.0, D.DORADO)
 
 
 ## ------------------------------------------------------------------ indicador en la pantalla
