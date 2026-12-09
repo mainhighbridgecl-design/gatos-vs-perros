@@ -1,4 +1,6 @@
 extends Node3D
+
+const Son := preload("res://juego3d/audio/son.gd")
 ## Mundo por zonas (regla de arquitectura del mundo, TAREAS.md).
 ## Lee juego/datos/mundo/indice.json (zonas con origen global y tamaño) y carga cada zona
 ## (<zona>.json) solo cuando un trozo cercano al jugador la necesita; arma y descarga trozos
@@ -447,6 +449,7 @@ func _revisar_region(c: Vector2i) -> void:
 	if r >= 0:
 		var g: Dictionary = zonas[r]
 		region_cambiada.emit(str(g["nombre"]), str(g.get("nivel", "")), str(g.get("bando", "")))
+		Son.zona(str(g["id"]))
 
 
 ## ¿La columna termina en agua o lava? (los monstruos no la pisan)

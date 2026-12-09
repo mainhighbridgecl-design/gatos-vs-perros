@@ -12,6 +12,7 @@ config/features=PackedStringArray("4.3", "GL Compatibility")
 [autoload]
 
 Red="*res://juego3d/red/red.gd"
+Sonido="*res://juego3d/audio/sonido.gd"
 
 [display]
 

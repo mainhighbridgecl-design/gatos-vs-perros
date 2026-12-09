@@ -10,6 +10,8 @@ const MUNDO := "res://juego3d/escenas/principal3d.tscn"
 const CREMA := Color(0.98, 0.92, 0.78)
 const OSCURO := Color(0.12, 0.08, 0.1)
 
+const Son := preload("res://juego3d/audio/son.gd")
+
 var usuario: LineEdit
 var clave: LineEdit
 var mensaje: Label
@@ -30,6 +32,7 @@ var _pulso: Tween = null
 
 
 func _ready() -> void:
+	Son.musica("titulo")
 	var fondo := ColorRect.new()
 	fondo.color = Color(0.2, 0.43, 0.72)
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
