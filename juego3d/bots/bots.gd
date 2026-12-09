@@ -47,6 +47,15 @@ var capa: Control = null
 var bando_jugador := ""
 var _zonas := []                  # [{id, bando, rect: Rect2i, nivel: [min, max]}]
 
+## Rendimiento: solo los LLENOS_MAX más cercanos (a menos de CERCA bloques) tienen modelo e IA completa.
+const CERCA := 45.0
+const LLENOS_MAX := 8
+const REVISA_CADA := 0.5
+## Cuántos bots andan según la calidad (CalidadAuto 0 Alta .. 3 Muy baja).
+const POR_CALIDAD := [39, 20, 10, 0]
+var _orden: Array = []            # gatos y perros alternados (el líder antes que su grupo)
+var _t_revisa := 0.0
+
 
 func _ready() -> void:
 	var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
@@ -78,6 +87,44 @@ func _ready() -> void:
 					lider_g = b
 				i += 1
 			g += 1
+	# orden de activación: alternando bandos, cada grupo con su líder primero
+	var por_bando := {"gatos": [], "perros": []}
+	for b in get_children():
+		if b is Bot:
+			por_bando[b.bando].append(b)
+	for k in maxi(por_bando["gatos"].size(), por_bando["perros"].size()):
+		for bando in ["gatos", "perros"]:
+			if k < por_bando[bando].size():
+				_orden.append(por_bando[bando][k])
+	add_to_group("calidad_bots")
+	var ca := get_tree().root.find_child("CalidadAuto", true, false)
+	poner_calidad(int(ca.get("nivel")) if ca != null else 0)
+
+
+## Cuántos bots andan según la calidad (la llama CalidadAuto al cambiar de nivel).
+func poner_calidad(n: int) -> void:
+	var cuantos: int = POR_CALIDAD[clampi(n, 0, POR_CALIDAD.size() - 1)]
+	for k in _orden.size():
+		_orden[k].activar(k < cuantos)
+	_t_revisa = 0.0
+
+
+## Cada medio segundo: los más cercanos al jugador se llenan (modelo, IA), los demás quedan livianos.
+func _process(delta: float) -> void:
+	_t_revisa -= delta
+	if _t_revisa > 0.0 or jugador == null or not is_instance_valid(jugador):
+		return
+	_t_revisa = REVISA_CADA
+	var pj := jugador.global_position
+	var lista: Array = []
+	for b in _orden:
+		if b.process_mode != Node.PROCESS_MODE_DISABLED:
+			lista.append([Vector2(b._p.x - pj.x, b._p.z - pj.z).length(), b])
+	lista.sort_custom(func(a, c): return a[0] < c[0])
+	for k in lista.size():
+		var b = lista[k][1]
+		var umbral := CERCA + (6.0 if b.lleno else 0.0)      # un margen para que no parpadee en el borde
+		b.poner_lleno(k < LLENOS_MAX and lista[k][0] < umbral)
 
 
 func _rango_nivel(txt: String) -> Array:
@@ -125,8 +172,8 @@ func _crear(bando: String, i: int, z: Dictionary, rects: Array, usados: Dictiona
 func punto_cerca(p: Vector3) -> Vector3:
 	for intento in 12:
 		var c := Vector2i(floori(p.x) + randi_range(-2, 2), floori(p.z) + randi_range(-2, 2))
-		if not mundo.es_agua_o_lava(c):
-			return Vector3(c.x + 0.5, float(mundo.superficie(c)), c.y + 0.5)
+		if not agua(c):
+			return Vector3(c.x + 0.5, suelo(c, p.y), c.y + 0.5)
 	return p
 
 
@@ -146,8 +193,33 @@ func punto_de_aparicion(rects: Array) -> Vector3:
 	for intento in 40:
 		var r: Rect2i = rects[randi() % rects.size()]
 		var c := Vector2i(randi_range(r.position.x + 6, r.end.x - 7), randi_range(r.position.y + 6, r.end.y - 7))
-		if not mundo.es_agua_o_lava(c):
-			return Vector3(c.x + 0.5, float(mundo.superficie(c)), c.y + 0.5)
+		if not agua(c):
+			return Vector3(c.x + 0.5, suelo(c, _y_def()), c.y + 0.5)
 	var r0: Rect2i = rects[0]
 	var c0 := r0.get_center()
-	return Vector3(c0.x + 0.5, float(mundo.superficie(c0)), c0.y + 0.5)
+	return Vector3(c0.x + 0.5, suelo(c0, _y_def()), c0.y + 0.5)
+
+
+# ------------------------------------------------------------------ consultas al mundo sin cargar zonas
+# El mundo descarga las zonas lejos del jugador; si un bot lejano preguntara por el suelo de una de ellas, el mundo
+# la volvería a cargar entera (un JSON de ~1 MB, ~300 ms) y la descargaría de nuevo: eso era lo que bajaba los FPS.
+# Lejos y sin zona cargada, el bot no ve el agua ni el suelo (nadie lo ve a él); al acercarse se acomoda.
+
+## ¿Está cargada la zona de esa celda? (fuera de las zonas no hay nada que cargar)
+func cargada(c: Vector2i) -> bool:
+	for z in mundo.zonas:
+		if (z["rect"] as Rect2i).has_point(c):
+			return mundo._zonas_cargadas.has(z["id"])
+	return true
+
+
+func agua(c: Vector2i) -> bool:
+	return cargada(c) and mundo.es_agua_o_lava(c)
+
+
+func suelo(c: Vector2i, si_no: float) -> float:
+	return float(mundo.superficie(c)) if cargada(c) else si_no
+
+
+func _y_def() -> float:
+	return jugador.global_position.y if jugador != null and is_instance_valid(jugador) else 1.0

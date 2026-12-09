@@ -42,6 +42,17 @@ const CUADRO_ATAQUE1 := 3
 const CUADRO_ATAQUE2 := 4
 
 
+static var _compartido: ShaderMaterial = null
+
+
+## Un solo material para todos los otros jugadores y bots (menos cambios de material al dibujar).
+static func material_compartido() -> ShaderMaterial:
+	if _compartido == null:
+		_compartido = ShaderMaterial.new()
+		_compartido.shader = load("res://juego3d/materiales/voxel.gdshader")
+	return _compartido
+
+
 ## Los modelos de vóxeles (CUADROS) de una raza, como hijos de `padre`.
 static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 	var material := ShaderMaterial.new()
@@ -60,9 +71,11 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 
 ## Igual que cargar_modelos, pero con el cuerpo sin arma y las piezas de equipo encima ({slot: rareza}).
 ## Sin arma equipada lleva la de su clase en rareza normal. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
-static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary) -> Array[Node3D]:
-	var material := ShaderMaterial.new()
-	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
+static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null) -> Array[Node3D]:
+	if material == null:
+		material = ShaderMaterial.new()
+		material.shader = load("res://juego3d/materiales/voxel.gdshader")
 	var eq := equipo.duplicate()
 	if not eq.has("arma"):
 		eq["arma"] = "normal"

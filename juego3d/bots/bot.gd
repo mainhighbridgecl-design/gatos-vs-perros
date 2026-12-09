@@ -7,6 +7,9 @@ extends "res://juego3d/red/jugador_remoto.gd"
 ##   KO: queda tumbado y reaparece en un punto de sus zonas después de REAPARECE s.
 ##   GRUPOS: si tiene `lider`, lo sigue (a su lado, con `hueco`) y pelea contra lo mismo que él; el líder y los que
 ##   andan solos recorren el mapa entero de sus zonas (viajes largos de un punto a otro).
+##   RENDIMIENTO: solo los más cercanos al jugador (bots.gd decide: máx. LLENOS_MAX a menos de CERCA bloques) están
+##   "llenos": modelo cargado, animación, nombre, IA completa. Los demás no tienen modelo ni se dibujan, y se mueven
+##   por posición una vez por segundo (siguen a su líder o van hacia su rumbo; no pelean).
 ## Lo arma y lo mueve juego3d/bots/bots.gd.
 
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
@@ -17,6 +20,7 @@ const PERSIGUE_HASTA := 16.0
 const RAPIDEZ := 3.4
 const REAPARECE := 12.0
 const PIENSA_CADA := 0.2
+const LEJOS_CADA := 1.0            # lejos: se mueve por posición una vez por segundo
 
 var nivel := 1
 var vida_max := 500
@@ -30,6 +34,8 @@ var eq := {}                       # {slot: rareza}
 var bando_jugador := ""
 var lider: Node3D = null           # si anda en grupo y no es el líder
 var hueco := Vector3.ZERO          # dónde va respecto del líder
+var lleno := false                 # cerca del jugador: modelo, animación e IA completa (lo decide bots.gd)
+var _t_lejos := 0.0
 
 var _p := Vector3.ZERO           # dónde está (la vista la sigue suave)
 var _ang := 0.0
@@ -48,7 +54,10 @@ var _barra: ProgressBar
 func preparar(d: Dictionary, mi_bando: String) -> void:
 	vida = vida_max
 	_p = Vector3(float(d["x"]), float(d["y"]), float(d["z"]))
+	cargar_al_iniciar = false                        # el modelo se carga al acercarse (poner_lleno)
+	_t_lejos = randf() * LEJOS_CADA                  # que no se muevan todos en el mismo cuadro
 	iniciar(d, mi_bando, capa)
+	visible = false
 	add_to_group("bot")
 	add_to_group("bot_" + bando)
 	_etiqueta.text = "Nv %d  %s" % [nivel, nombre]
@@ -69,7 +78,54 @@ func preparar(d: Dictionary, mi_bando: String) -> void:
 	_barra.add_theme_stylebox_override("background", fondo)
 	_barra.add_theme_stylebox_override("fill", lleno)
 	capa.add_child(_barra)
+	_etiqueta.visible = false
+	_barra.visible = false
 	_mandar()
+
+
+## Cerca (todo) o lejos (sin modelo, movimiento simple). Lo llama bots.gd.
+func poner_lleno(si: bool) -> void:
+	if si == lleno:
+		return
+	lleno = si
+	_equipo_txt = ""
+	if si:
+		var c := Vector2i(floori(_p.x), floori(_p.z))      # lejos no veía el suelo: se acomoda
+		_p = bots.punto_cerca(_p) if bots.agua(c) else Vector3(_p.x, bots.suelo(c, _p.y), _p.z)
+		global_position = _p
+		_destino = _p
+		_mandar()                                    # carga el modelo (_poner_equipo)
+		visible = true
+	else:
+		for m in _modelos:
+			m.queue_free()
+		_modelos.clear()
+		visible = false
+		if _etiqueta:
+			_etiqueta.visible = false
+		if _barra:
+			_barra.visible = false
+		if _objetivo != null and _objetivo != jugador:
+			_objetivo = null
+
+
+## Activo o no según la calidad (bots.gd: Alta 39, Media 20, Baja 10, Muy baja 0).
+func activar(si: bool) -> void:
+	if not si:
+		poner_lleno(false)
+	process_mode = Node.PROCESS_MODE_INHERIT if si else Node.PROCESS_MODE_DISABLED
+	for g in ["bot", "bot_" + bando, "objetivo_combate" if bando != bando_jugador else "aliado_combate"]:
+		if si and not is_in_group(g):
+			add_to_group(g)
+		elif not si and is_in_group(g):
+			remove_from_group(g)
+
+
+## El modelo solo se arma una vez (y solo cerca); el equipo de un bot no cambia.
+func _poner_equipo(e) -> void:
+	if not lleno or not _modelos.is_empty():
+		return
+	super._poner_equipo(e)
 
 
 ## Lo que vería la red: la vista (jugador_remoto) se mueve con esto.
@@ -79,6 +135,14 @@ func _mandar() -> void:
 
 
 func _process(delta: float) -> void:
+	if not lleno:
+		_t_lejos -= delta
+		if _t_lejos > 0.0:
+			return
+		var dt := LEJOS_CADA - _t_lejos
+		_t_lejos = LEJOS_CADA
+		_paso_lejos(dt)
+		return
 	super._process(delta)
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	if ko:
@@ -88,18 +152,44 @@ func _process(delta: float) -> void:
 	else:
 		_piensa -= delta
 		if _piensa <= 0.0:
-			_piensa = PIENSA_CADA * (1.0 if _cerca_del_jugador(60.0) else 4.0)
+			_piensa = PIENSA_CADA
 			_pensar()
 		_mover(delta)
 	_mandar()
-	# lejos del jugador no se ve (ni su nombre ni su barra)
-	var cerca := _cerca_del_jugador(70.0)
-	visible = cerca
-	if _etiqueta:
-		_etiqueta.visible = _etiqueta.visible and cerca
 	if _barra and _etiqueta:
 		_barra.visible = _etiqueta.visible and not ko
 		_barra.position = _etiqueta.position + Vector2((_etiqueta.size.x - _barra.size.x) / 2.0, _etiqueta.size.y)
+
+
+## Lejos del jugador: sin pelear, sin modelo; sigue a su líder o avanza hacia su rumbo de una vez.
+func _paso_lejos(dt: float) -> void:
+	_enfriamiento = 0.0
+	if ko:
+		_t_ko -= dt
+		if _t_ko <= 0.0:
+			_reaparecer()
+		return
+	_objetivo = null
+	_anda = false
+	if lider != null and is_instance_valid(lider) and not lider.ko and lider.process_mode != Node.PROCESS_MODE_DISABLED:
+		var junto: Vector3 = lider._p + hueco
+		var c := Vector2i(floori(junto.x), floori(junto.z))
+		_p = Vector3(junto.x, bots.suelo(c, _p.y), junto.z) if not bots.agua(c) else lider._p
+	else:
+		_t_rumbo -= dt
+		var v := _plano(_rumbo - _p)
+		if _t_rumbo <= 0.0 or v.length() < 1.0:
+			_nuevo_rumbo()
+			v = _plano(_rumbo - _p)
+		var sig := _p + v.normalized() * minf(RAPIDEZ * dt, v.length())
+		var c := Vector2i(floori(sig.x), floori(sig.z))
+		if bots.agua(c):
+			_t_rumbo = 0.0
+		else:
+			_p = Vector3(sig.x, bots.suelo(c, _p.y), sig.z)
+			_ang = atan2(v.x, v.z)
+	global_position = _p
+	_destino = _p
 
 
 func _cerca_del_jugador(d: float) -> bool:
@@ -132,7 +222,7 @@ func _pensar() -> void:
 				_p = bots.punto_cerca(junto)
 			_rumbo = junto
 			return
-		_t_rumbo -= PIENSA_CADA * (1.0 if _cerca_del_jugador(60.0) else 4.0)
+		_t_rumbo -= PIENSA_CADA
 		if _t_rumbo <= 0.0 or _plano(_rumbo - _p).length() < 1.0:
 			_nuevo_rumbo()
 
@@ -187,7 +277,7 @@ func _nuevo_rumbo() -> void:
 		var c := Vector2i(_p.x + randf_range(-14, 14), _p.z + randf_range(-14, 14))
 		if viaje or not r.has_point(c):
 			c = Vector2i(randi_range(r.position.x + 4, r.end.x - 5), randi_range(r.position.y + 4, r.end.y - 5))
-		if not mundo.es_agua_o_lava(c):
+		if not bots.agua(c):
 			_rumbo = Vector3(c.x + 0.5, 0, c.y + 0.5)
 			return
 
@@ -219,14 +309,14 @@ func _mover(delta: float) -> void:
 	var paso := v.normalized() * minf(RAPIDEZ * delta, v.length())
 	var sig := _p + paso
 	var c := Vector2i(floori(sig.x), floori(sig.z))
-	if mundo.es_agua_o_lava(c):
+	if bots.agua(c):
 		_anda = false
 		_t_rumbo = 0.0
 		if _objetivo != null and _objetivo.get("datos") != null:
 			_objetivo = null                         # el monstruo está al otro lado del agua
 		return
 	_p = sig
-	_p.y = float(mundo.superficie(c))
+	_p.y = bots.suelo(c, _p.y)
 	_ang = atan2(v.x, v.z)
 	_anda = true
 
