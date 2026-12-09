@@ -692,8 +692,7 @@ func _mover(ctx: Dictionary) -> void:
 			var dest := obj.global_position + v * (_radio(obj) + 0.9)
 			_despues(float(ctx.get("t_mov", 0.25)), func() -> void:
 				_teletransportar(dest)
-				jugador._mirar_hacia(-v)
-				jugador.modelo.rotation.y = jugador._angulo)
+				jugador.mirar_a(obj.global_position if is_instance_valid(obj) else dest - v))
 			ctx["t_impacto"] = float(ctx.get("t_mov", 0.25)) + 0.05
 		"al_objetivo", "al_aliado":
 			var obj2: Node3D = ctx["principal"] if tipo == "al_objetivo" else ctx.get("aliado")
@@ -701,6 +700,7 @@ func _mover(ctx: Dictionary) -> void:
 				return
 			var v2 := _plano(obj2.global_position - inicio)
 			var largo := maxf(0.0, v2.length() - _radio(obj2) - 0.8)
+			ctx["mirar_al_final"] = obj2               # termina mirando al objetivo (o al aliado que cubre)
 			_dash(v2.normalized(), largo, float(mec.get("retraso", 0.45)), 1.6 if tipo == "al_objetivo" else 1.0, ctx)
 		"adelante", "atras", "salto":
 			var d := dir if tipo != "atras" else -dir
@@ -747,6 +747,12 @@ func _dash(d: Vector3, dist: float, t: float, alto: float, ctx: Dictionary) -> v
 		jugador.modelo.position.y = 0.0
 		jugador.control_externo = false
 		jugador.velocity = Vector3.ZERO
+		# termina mirando a quien chocó / al que fue a buscar (Embestida, Persecución, A buscar, Salto furioso, Cubrir aliado)
+		var mira = ctx.get("mirar_al_final")
+		if carga and choco[0]:
+			mira = ctx.get("principal")
+		if mira != null and is_instance_valid(mira) and mira != jugador:
+			jugador.mirar_a((mira as Node3D).global_position)
 		if carga and not choco[0] and ctx.has("al_chocar"):
 			(ctx["al_chocar"] as Callable).call(null)
 

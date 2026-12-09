@@ -34,6 +34,7 @@ const DANIO_MAX := 80
 @export var raza := "gato_maine_coon"
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var _pedir_salto := false
+var _mirada_fija_hasta := 0.0     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
@@ -209,8 +210,11 @@ func _physics_process(delta: float) -> void:
 			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
 			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
 			en_suelo = false
-	if _moviendo:
-		_mirar_hacia(dir)
+	if _moviendo and Time.get_ticks_msec() / 1000.0 >= _mirada_fija_hasta:
+		if mira_con_camara():
+			_angulo = atan2(dir.x, dir.z)               # detrás: se gira suave hacia donde va (sin las 8 direcciones)
+		else:
+			_mirar_hacia(dir)
 		if en_suelo:
 			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
@@ -318,9 +322,28 @@ func en_primera_persona() -> bool:
 	return camara != null and camara.get("primera_persona") == true
 
 
-## Hacia dónde mira la cámara en primera persona (en el suelo); ZERO si no está en primera persona.
+## Queda mirando justo hacia `punto` (habilidades que lo dejan junto al objetivo) y lo mantiene `fijar` segundos
+## aunque siga caminando; en primera persona también gira la vista.
+func mirar_a(punto: Vector3, fijar := 0.7) -> void:
+	var h := punto - global_position
+	h.y = 0.0
+	if h.length() < 0.05:
+		return
+	_angulo = atan2(h.x, h.z)
+	modelo.rotation.y = _angulo
+	_mirada_fija_hasta = Time.get_ticks_msec() / 1000.0 + fijar
+	if en_primera_persona():
+		camara.mirar_giro = atan2(-h.x, -h.z)
+
+
+## Vista detrás del personaje o primera persona: el ataque y las habilidades apuntan con la cámara.
+func mira_con_camara() -> bool:
+	return camara != null and (camara.get("primera_persona") == true or camara.get("detras") == true)
+
+
+## Hacia dónde mira la cámara (en el suelo) en esas vistas; ZERO en la vista normal.
 func vista() -> Vector3:
-	return camara.frente_vista() if en_primera_persona() else Vector3.ZERO
+	return camara.frente_vista() if mira_con_camara() else Vector3.ZERO
 
 
 ## En primera persona el cuerpo se esconde (no tapa la vista); el arma la pone la cámara.
@@ -347,7 +370,9 @@ func atacar() -> void:
 	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza) else []
 	golpes += 1
 	var mejor := elegir_objetivo()
-	var frente := vista() if en_primera_persona() else Vector3(sin(_angulo), 0, cos(_angulo))
+	var frente := vista() if mira_con_camara() else Vector3(sin(_angulo), 0, cos(_angulo))
+	if mejor == null and mira_con_camara() and not en_primera_persona():
+		_angulo = atan2(frente.x, frente.z)           # detrás: se gira hacia donde mira la cámara
 	if mejor != null:
 		var hacia := mejor.global_position - global_position
 		hacia.y = 0.0
@@ -422,7 +447,7 @@ func alcance_ataque() -> float:
 ## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
 func elegir_objetivo() -> Node3D:
 	var alcance := alcance_ataque()
-	var pp := en_primera_persona()
+	var pp := mira_con_camara()
 	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
 	var en_cono: Node3D = null
 	var d_cono := alcance
