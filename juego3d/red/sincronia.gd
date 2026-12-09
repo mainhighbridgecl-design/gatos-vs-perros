@@ -104,7 +104,7 @@ func _estado_de_habilidad(d: Dictionary, obj: String) -> void:
 	if nodo == null:
 		return
 	var valor := float(est.get("valor", 0))
-	if str(est["tipo"]) in ["quemado", "veneno"]:
+	if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
 		valor = 0.0                          # el daño en el tiempo lo calcula el servidor con los golpes
 	Estados.de(nodo).aplicar(str(est["tipo"]), float(est["s"]), valor,
 			quien.global_position if quien else nodo.global_position, quien)

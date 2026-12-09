@@ -3,7 +3,7 @@ extends RefCounted
 ##   "golpe":  ataques de arma (formas objetivo, cono, carga, línea corta, círculo chico y los que llevan al
 ##             personaje junto al objetivo). El personaje anima el golpe (ataque1 preparación -> ataque2 golpe; con
 ##             dos armas alterna derecha / izquierda) y el daño entra en el cuadro del golpe.
-##   "lanzar": habilidades a distancia de las razas con bastón, arco, ballesta, tótem o hueso (y proyectiles de
+##   "lanzar": habilidades a distancia de las razas con bastón, báculo, arco, ballesta o tótem (y proyectiles de
 ##             cualquiera): anima el lanzamiento y el proyectil sale de la punta del arma.
 ## El efecto va EN EL ARMA: mientras se prepara, el arma se envuelve en el color de la habilidad (capa brillante
 ## sobre la pieza del arma, chispas pegadas a la punta y una luz chica); al bajar deja una estela gruesa siguiendo el
@@ -32,17 +32,23 @@ const COLORES := {
 	"rottweiler__doble_hachazo": Color(0.85, 0.15, 0.15), "rottweiler__ejecutar": Color(1.0, 0.2, 0.15),
 	"rottweiler__torbellino_de_hachas": Color(1.0, 0.55, 0.2), "rottweiler__salto_furioso": Color(0.9, 0.3, 0.2),
 	"pastor_aleman__barrido": Color(0.4, 0.6, 1.0), "pastor_aleman__persecucion": Color(0.5, 0.7, 1.0),
-	"husky_siberiano__piolet": Color(0.6, 0.9, 1.0), "labrador__a_buscar": Color(0.95, 0.9, 0.75),
+	"husky_siberiano__piolet": Color(0.6, 0.9, 1.0),
+	"labrador__orbe_sombrio": Color(0.6, 0.3, 0.9), "labrador__garras_del_abismo": Color(0.5, 0.25, 0.75),
+	"labrador__eclipse": Color(0.45, 0.2, 0.7), "labrador__maldicion_de_pulgas": Color(0.45, 0.95, 0.4),
+	"labrador__mirada_de_piedra": Color(0.75, 0.75, 0.78), "labrador__maldicion_ancestral": Color(0.6, 0.3, 0.9),
+	"labrador__hueso_fantasma": Color(0.6, 0.9, 1.0), "labrador__manada_espectral": Color(0.5, 1.0, 0.6),
 }
 const COLOR_ESTADO := {
 	"aturdido": Color(1.0, 0.85, 0.25), "quemado": Color(1.0, 0.5, 0.15), "congelado": Color(0.55, 0.9, 1.0),
 	"frenado": Color(0.55, 0.85, 1.0), "veneno": Color(0.45, 0.95, 0.35), "derribado": Color(0.8, 0.6, 0.35),
 	"cegado": Color(1.0, 1.0, 0.8), "debilitado": Color(0.7, 0.4, 0.9), "marcado": Color(1.0, 0.35, 0.35),
+	"petrificado": Color(0.75, 0.75, 0.78), "maldito": Color(0.6, 0.3, 0.9), "aterrorizado": Color(0.6, 0.9, 1.0),
 }
 const POLVO := [Color(0.72, 0.58, 0.4), Color(0.6, 0.48, 0.32), Color(0.85, 0.74, 0.55)]
-## Pegan pero no con el arma (aliento, aullido, silbato, sacudirse).
+## Pegan pero no con el arma (aliento, aullido, silbato) o son instantáneas (Sello de piedra: sin carga, el
+## counter del Gato negro que aparece a la espalda).
 const SIN_ARMA := ["husky_siberiano__aliento_helado", "mastin_tibetano__aullido_helado", "pastor_aleman__silbato",
-	"labrador__chapuzon"]
+	"labrador__sello_de_piedra"]
 
 
 ## "golpe", "lanzar" o "" (no es de arma).

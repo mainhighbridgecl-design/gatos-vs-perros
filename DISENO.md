@@ -28,11 +28,30 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 |---|---|
 | Mastín tibetano | Tanque |
 | Golden retriever | Chamán sanador |
-| Labrador | Lanzador de huesos |
+| Labrador | Brujo (counter del Gato negro) |
 | Beagle | Rastreador |
 | Rottweiler | Berserker |
 | Pastor alemán | Guardián |
 | Husky siberiano | Explorador (opcional) |
+
+### Labrador · Brujo (9 dic 2026, aprobado por el dueño)
+La clase mágica de los perros (los gatos tienen a la Esfinge maga) y **counter del Gato negro**, que se tira encima de los de
+rango y aparece a la espalda. Aspecto: túnica morada y negra con capucha (las orejas caídas asoman), ojos verdes que brillan,
+collar con colgante de luna y **báculo con calavera de hueso**; el ataque básico lanza un orbe de sombra morado con centro verde.
+- **Pasiva de raza — Cazador de almas:** +10% de daño a enemigos con control de estado (aturdido, congelado, petrificado,
+  derribado, enredado, aterrorizado).
+- **Sombra (daño):** Orbe sombrío · Garras del abismo (línea de 5, petrifica 1 s) · Oscuridad profunda (pasiva, +15% crítico en
+  sombra) · Eclipse (área 6 s, 70%/s y los de adentro no ven el minimapa).
+- **Maldiciones (debilitar):** Maldición de pulgas (40% en 6 s, ataca 20% más lento) · Mirada de piedra (petrifica 2 s a distancia)
+  · Contagio (pasiva: cada tic puede petrificar 1 s; al caer el maldito, la maldición salta) · Maldición ancestral (300% en 8 s y −30% defensa).
+- **Espíritus (invocación y control):** Hueso fantasma (rebota entre 3) · **Sello de piedra** (instantáneo, sin carga: petrifica
+  1,5 s a todos a 3 bloques, 80%, y revela a los invisibles) · Vínculo de almas (pasiva: 10% del daño de hechizos cura) ·
+  Manada espectral (4 lobos fantasma 12 s; el primer golpe de cada uno aterroriza 1 s).
+- **Petrificado** (estado nuevo): estatua gris, no se mueve, no ataca, no usa habilidades; quita el sigilo. Al terminar, **inmune a
+  petrificar 3 s** (no se puede encadenar).
+- Fuente: `herramientas/habilidades.py` (→ `juego/datos/habilidades.json`); efectos en `juego3d/habilidades/estados.gd`,
+  `lanzador.gd` y `recetas_perros.gd`; aspecto en `herramientas/personajes_v2.py` y `equipo.py` (paleta "brujo");
+  íconos con `herramientas/iconos_brujo.py`. Los Labradores que ya existían recuperan los puntos de sus habilidades viejas.
 
 - Cada raza tiene una **pasiva propia, equilibrada** entre todas (valores en `datos/razas.json`, por definir y balancear).
 - **Todas las clases deben poder farmear solas** (incluido el clérigo / sanador).

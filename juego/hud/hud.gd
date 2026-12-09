@@ -258,11 +258,23 @@ func _revisar_llegada() -> void:
 
 func _process(_delta: float) -> void:
 	_revisar_llegada()
+	_revisar_eclipse()
 	if lanzador == null or progreso == null:
 		return
 	for i in _relojes.size():
 		var e: Array = lanzador.enfriamiento_slot(i)
 		_relojes[i].poner(float(e[0]), float(e[1]))
+
+
+## Eclipse (Brujo): quien está dentro no ve el minimapa (se oscurece el marco).
+func _revisar_eclipse() -> void:
+	if minimapa == null or _jugador_mapa == null or not is_instance_valid(_jugador_mapa):
+		return
+	var est := _jugador_mapa.get_node_or_null("Estados")
+	var oscuro: bool = est != null and est.has_method("tiene") and est.tiene("eclipsado")
+	if minimapa.visible == oscuro:
+		minimapa.visible = not oscuro
+		($Raiz/Minimapa as TextureRect).self_modulate = Color(0.25, 0.15, 0.35) if oscuro else Color.WHITE
 
 
 ## El slot tiembla: sin maná, en enfriamiento o vacío.

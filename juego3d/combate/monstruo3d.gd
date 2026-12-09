@@ -35,6 +35,7 @@ var puede_mover_estados := true
 var puede_atacar_estados := true
 var fallo_estados := 0.0
 var mult_danio_estados := 1.0     # debilitado
+var mult_cadencia_estados := 1.0  # pulgas: ataca más lento
 
 var _modelo: Node3D = null
 var _estado := "paseo"            # paseo | caza | vuelta | ko
@@ -135,7 +136,7 @@ func _caer() -> void:
 
 
 func _atacar() -> void:
-	_enfriamiento = float(datos["enfriamiento"])
+	_enfriamiento = float(datos["enfriamiento"]) * mult_cadencia_estados
 	var base := float(datos["ataque"])
 	var danio := int(round(randf_range(base * 0.85, base * 1.15) * mult_danio_estados))
 	_modelo.position += _adelante() * 0.25              # embestida corta

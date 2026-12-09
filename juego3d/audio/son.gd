@@ -45,7 +45,7 @@ static func jefe_suelta(n: Node) -> void:
 const BLANDIR := {
 	"mandoble": "blandir_espada", "dagas": "blandir_dagas", "punos": "blandir_punos",
 	"garrote": "blandir_garrote", "maza_escudo": "blandir_maza", "hachas": "blandir_hacha",
-	"lanza_escudo": "blandir_lanza", "piolet": "blandir_piolet", "hueso": "lanzar_hueso",
+	"lanza_escudo": "blandir_lanza", "piolet": "blandir_piolet", "baculo": "lanzar_magia",
 	"arco": "disparo_arco", "ballesta": "disparo_ballesta", "baston": "lanzar_magia", "totem": "lanzar_totem",
 }
 

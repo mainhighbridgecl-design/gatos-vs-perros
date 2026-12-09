@@ -5,7 +5,7 @@ extends RefCounted
 ## A distancia, con un proyectil de vóxeles que vuela y hace el daño al llegar:
 ##   arco (Mau) y ballesta (Beagle) 9 bloques: flecha / virote.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
-##   tótem 7 (Golden): espíritu verde.   hueso 7 (Labrador): hueso que gira, va y vuelve.
+##   tótem 7 (Golden): espíritu verde.   báculo 7 (Labrador brujo): orbe de sombra morado con centro verde.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
 ## Los de dos armas (Gato negro, Siamés, Rottweiler) hacen ZARPAZO_DOBLE: una mano y luego la otra.
 ## Se pide con la "raza" especial "zarpazo" (jugador3d.raza_ataque(), jugador_remoto._raza_ataque()).
@@ -15,7 +15,7 @@ extends RefCounted
 const ARMA := {
 	"gato_maine_coon": "mandoble", "gato_esfinge": "baston", "gato_mau_egipcio": "arco", "gato_angora": "baston",
 	"gato_gato_negro": "dagas", "gato_siames": "punos", "gato_gato_rubio": "garrote",
-	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "hueso",
+	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "baculo",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
 	"perro_husky_siberiano": "piolet",
 	"zarpazo": "zarpazo", "zarpazo_doble": "zarpazo_doble",
@@ -23,13 +23,13 @@ const ARMA := {
 const ZARPAZO := "zarpazo"
 const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
-const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "hueso": 7.0, "lanza_escudo": 2.6}
-const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "hueso"]
+const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "baculo": 7.0, "lanza_escudo": 2.6}
+const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "baculo"]
 ## Dos armas (Gato negro, Siamés, Rottweiler): dos golpes por ataque, derecho (ataque1) e izquierdo (ataque2),
 ## cada uno con DANIO_DOS_ARMAS del daño normal y su propio crítico.
 const DOS_ARMAS := ["dagas", "punos", "hachas", "zarpazo_doble"]
 const DANIO_DOS_ARMAS := 0.6
-const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "hueso": 10.0}   # bloques/s: que se alcancen a ver
+const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "baculo": 10.0}   # bloques/s: que se alcancen a ver
 
 # color del filo / gema por rareza (herramientas/equipo.py: PALETA_ARMA y G_EPI, G_EPI2, G_LEG, ORO)
 const RAREZA := {
@@ -41,7 +41,7 @@ const RAREZA := {
 const NORMAL := {
 	"arco": [Color8(190, 192, 198), Color8(150, 150, 158)], "ballesta": [Color8(190, 192, 198), Color8(150, 150, 158)],
 	"gato_esfinge": [Color8(255, 120, 40), Color8(255, 200, 80)], "gato_angora": [Color8(255, 236, 120), Color8(255, 255, 220)],
-	"totem": [Color8(120, 240, 140), Color8(200, 255, 210)], "hueso": [Color8(240, 236, 220), Color8(255, 255, 250)],
+	"totem": [Color8(120, 240, 140), Color8(200, 255, 210)], "baculo": [Color8(120, 50, 170), Color8(110, 255, 140)],
 }
 const MADERA := Color8(130, 86, 48)
 
@@ -50,8 +50,8 @@ const MADERA := Color8(130, 86, 48)
 const IMPACTO := {
 	"mandoble": "impacto_corte", "dagas": "impacto_corte", "hachas": "impacto_corte", "lanza_escudo": "impacto_corte",
 	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
-	"punos": "impacto_contundente", "hueso": "impacto_contundente", "arco": "impacto_flecha",
-	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia",
+	"punos": "impacto_contundente", "arco": "impacto_flecha",
+	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia", "baculo": "impacto_magia",
 	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte",
 }
 
@@ -141,14 +141,12 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 		"totem":
 			var esp := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [-1, 0, 2, 1, 1, 1, c[1]], [1, 0, 2, 1, 1, 1, c[1]]], 0.08, true)
 			return Kit.proyectil(padre, esp, desde, hasta, rapidez, [c[0], c[1]] + brillo, impacto, 0.4, Vector3(0, 3, 0), 0.1)
-		"hueso":
-			var forma_hueso := [[-3, 0, 0, 7, 1, 1, c[0]], [-4, -1, 0, 1, 3, 1, c[0]], [4, -1, 0, 1, 3, 1, c[0]]]
-			var vuelve := func() -> void:
-				impacto.call()
-				Kit.proyectil(padre, Kit.vox(forma_hueso, 0.08, true), hasta, desde, rapidez, [], Callable(), 0.6, Vector3(0, 16, 0))
-			var ida := Kit.proyectil(padre, Kit.vox(forma_hueso, 0.08, true), desde, hasta, rapidez,
-					brillo if rareza != "normal" else [], vuelve, 0.5, Vector3(0, 16, 0))
-			return ida
+		"baculo":
+			# orbe de sombra: cáscara morada (o del color de la rareza) con el centro verde y humo negro detrás
+			var orbe := Kit.vox([[-1, -1, -1, 3, 3, 3, c[0]], [0, 0, 1, 1, 1, 1, Color8(110, 255, 140)],
+					[0, 0, -2, 1, 1, 1, Color8(40, 20, 60)]], 0.08, true)
+			return Kit.proyectil(padre, orbe, desde, hasta, rapidez,
+					[Color8(40, 24, 56), Color8(120, 50, 170), Color8(110, 255, 140)] + brillo, impacto, 0.15, Vector3(5, 7, 0), 0.1)
 	if al_llegar.is_valid():
 		al_llegar.call()
 	return 0.0
