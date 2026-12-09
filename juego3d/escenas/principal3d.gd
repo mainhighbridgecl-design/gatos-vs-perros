@@ -172,6 +172,7 @@ func _ready() -> void:
 	calidad.ambiente = get_node_or_null("Ambiente")
 	calidad.particulas = particulas
 	calidad.vegetacion = vegetacion
+	calidad.jugador = jugador
 	add_child(calidad)
 	# la calidad elegida en Opciones (Automático, o una fija)
 	PanelProgreso.aplicar_calidad_guardada.call_deferred(get_tree())

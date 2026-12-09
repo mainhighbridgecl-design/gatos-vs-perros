@@ -21,6 +21,7 @@ var sol: DirectionalLight3D = null
 var ambiente: WorldEnvironment = null
 var particulas: Node = null              # ParticulasAmbiente (avance 4)
 var vegetacion: Node = null              # VegetacionPantano (avance 5)
+var jugador: Node = null                 # Jugador3D: calidad visual de los personajes (avance 9A)
 
 var nivel := 0
 var _acum := 0.0
@@ -88,4 +89,6 @@ func _aplicar(n: int) -> void:
 	var vp := get_viewport()
 	if vp != null:
 		vp.scaling_3d_scale = 1.0 if n < 3 else 0.85
+	if jugador != null and is_instance_valid(jugador) and jugador.has_method("poner_calidad_visual"):
+		jugador.poner_calidad_visual(n)
 	print("CalidadAuto: nivel %d" % n)

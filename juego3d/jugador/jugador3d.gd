@@ -45,6 +45,7 @@ var _en_el_aire := false
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
 var _modelos: Array[Node3D] = []
+var _calidad_visual := 0                 # 0 máximo .. 3 celulares antiguos (lo pone CalidadAuto)
 var _angulo := 0.0
 var _moviendo := false
 var _t_paso := 0.0
@@ -89,6 +90,7 @@ var inmune_hasta := 0.0           # no lo frenan, aturden ni derriban (Imparable
 
 func _ready() -> void:
 	_modelos = Razas.cargar_modelos(raza, modelo)
+	poner_calidad_visual(_calidad_visual)
 	# mirando hacia abajo-izquierda de la pantalla al empezar (como frente_izq)
 	_angulo = 0.0
 	modelo.rotation.y = _angulo
@@ -100,9 +102,23 @@ func poner_raza(r: String) -> void:
 	for m in _modelos:
 		m.queue_free()
 	_modelos = Razas.cargar_modelos(raza, modelo)
+	poner_calidad_visual(_calidad_visual)
 
 
 var _efectos: Node3D = null
+
+
+## Cambia la calidad visual de los materiales del personaje (0 máximo .. 3 casi plano).
+## La llama CalidadAuto para celulares antiguos.
+func poner_calidad_visual(nivel: int) -> void:
+	_calidad_visual = clampi(nivel, 0, 3)
+	for raiz in _modelos:
+		if raiz == null or not is_instance_valid(raiz):
+			continue
+		for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
+			if mat != null:
+				mat.set_shader_parameter("calidad", _calidad_visual)
 
 
 ## Viste al personaje con lo que lleva puesto ({slot: rareza}): cuerpo sin arma + piezas de equipo.
@@ -112,6 +128,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		m.queue_free()
 	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
+	poner_calidad_visual(_calidad_visual)
 	if _efectos != null:
 		_efectos.queue_free()
 		_efectos = null
