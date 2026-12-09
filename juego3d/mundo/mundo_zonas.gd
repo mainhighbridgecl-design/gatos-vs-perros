@@ -43,6 +43,7 @@ var _bloqueadas := {}                # Vector2i -> true (celdas ocupadas por obj
 var _trozos := {}                    # Vector2i -> Node3D
 var _pendientes: Array[Vector2i] = []
 var _material: ShaderMaterial = null
+var _material_agua: ShaderMaterial = null
 
 
 func _ready() -> void:
@@ -57,6 +58,8 @@ func _ready() -> void:
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
 	for cara in ["arriba", "x", "z"]:
 		_material.set_shader_parameter("patron_" + cara, load("res://arte3d/objetos/patron_%s.png" % cara))
+	_material_agua = ShaderMaterial.new()
+	_material_agua.shader = load("res://juego3d/materiales/agua_pantano.gdshader")
 
 
 ## Arma de inmediato los trozos alrededor de una celda (al aparecer) y deja el resto en cola.
@@ -283,6 +286,10 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_agua := SurfaceTool.new()            # el agua va en su propia malla, con su shader animado
+	st_agua.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hay_solido := false
+	var hay_agua := false
 	var choque := PackedVector3Array()
 	var muros := StaticBody3D.new()
 	muros.name = "Muros"
@@ -297,6 +304,7 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 		var col := Color8(int(c[4]), int(c[5]), int(c[6]))
 		var arriba := int(c[7]) >> 2          # color propio de la cara de arriba (pasto sobre tierra), 0 = el mismo
 		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
+		var destino: SurfaceTool = st_agua if cl == 1 else st
 		for d in _DIRS:
 			if d.y == -1 and y == 0:
 				continue
@@ -311,11 +319,15 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
 			for i in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(n)
-				st.set_color(col_arriba if d.y == 1 else col)
-				st.set_uv(uv[i])
-				st.set_uv2(Vector2(cl, 0))
-				st.add_vertex(q[i])
+				destino.set_normal(n)
+				destino.set_color(col_arriba if d.y == 1 else col)
+				destino.set_uv(uv[i])
+				destino.set_uv2(Vector2(cl, 0))
+				destino.add_vertex(q[i])
+			if cl == 1:
+				hay_agua = true
+			else:
+				hay_solido = true
 			if cl != 3:                     # clase 3 = decoración (flores, piedritas, frutos): sin colisión
 				choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 			if d.y == 1 and (cl == 1 or cl == 2):
@@ -326,12 +338,10 @@ func _armar_cubos(padre: Node3D, lista: Array) -> void:
 				cs.shape = b
 				cs.position = Vector3(x + s * 0.5, y + s + ALTO_MURO * 0.5, z + s * 0.5)
 				muros.add_child(cs)
-	st.set_material(_material)
-	var mi := MeshInstance3D.new()
-	mi.name = "Cubos"
-	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	padre.add_child(mi)
+	if hay_solido:
+		_agregar_malla(padre, st, _material, "Cubos")
+	if hay_agua:
+		_agregar_malla(padre, st_agua, _material_agua, "Agua")
 	var cuerpo := StaticBody3D.new()
 	cuerpo.name = "Colision"
 	var forma := ConcavePolygonShape3D.new()
@@ -350,6 +360,10 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var st_agua := SurfaceTool.new()            # el agua va en su propia malla, con su shader animado
+	st_agua.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var hay_solido := false
+	var hay_agua := false
 	var choque := PackedVector3Array()
 	var muros := StaticBody3D.new()
 	for c in lista:
@@ -358,6 +372,7 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 		var col := Color8(int(c[5]), int(c[6]), int(c[7]))
 		var arriba := int(c[8]) >> 2
 		var col_arriba := col if arriba == 0 else Color8((arriba >> 16) & 255, (arriba >> 8) & 255, arriba & 255)
+		var destino: SurfaceTool = st_agua if cl == 1 else st
 		var x0 := float(x); var x1 := float(x + a); var y0 := float(y); var y1 := float(y + h); var z0 := float(z); var z1 := float(z + a)
 		for d in _DIRS:
 			if d.y == -1:
@@ -392,11 +407,15 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				q = [q[0], q[3], q[2], q[1]]
 				uv = [uv[0], uv[3], uv[2], uv[1]]
 			for i in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(n)
-				st.set_color(col_arriba if d.y == 1 else col)
-				st.set_uv(uv[i])
-				st.set_uv2(Vector2(cl, 0))
-				st.add_vertex(q[i])
+				destino.set_normal(n)
+				destino.set_color(col_arriba if d.y == 1 else col)
+				destino.set_uv(uv[i])
+				destino.set_uv2(Vector2(cl, 0))
+				destino.add_vertex(q[i])
+			if cl == 1:
+				hay_agua = true
+			else:
+				hay_solido = true
 			choque.append_array(PackedVector3Array([q[0], q[1], q[2], q[0], q[2], q[3]]))
 			if d.y == 1 and (cl == 1 or cl == 2):
 				var cs := CollisionShape3D.new()
@@ -405,12 +424,10 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 				cs.shape = b
 				cs.position = Vector3(x + a * 0.5, y + h + ALTO_MURO * 0.5, z + a * 0.5)
 				muros.add_child(cs)
-	st.set_material(_material)
-	var mi := MeshInstance3D.new()
-	mi.name = "Losas"
-	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	padre.add_child(mi)
+	if hay_solido:
+		_agregar_malla(padre, st, _material, "Losas")
+	if hay_agua:
+		_agregar_malla(padre, st_agua, _material_agua, "LosasAgua")
 	var cuerpo := StaticBody3D.new()
 	var forma := ConcavePolygonShape3D.new()
 	forma.backface_collision = true
@@ -420,6 +437,16 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 	cuerpo.add_child(cs2)
 	padre.add_child(cuerpo)
 	padre.add_child(muros)
+
+
+## Confirma la malla de un SurfaceTool con su material y la agrega al trozo.
+func _agregar_malla(padre: Node3D, st: SurfaceTool, material: Material, nombre: String) -> void:
+	st.set_material(material)
+	var mi := MeshInstance3D.new()
+	mi.name = nombre
+	mi.mesh = st.commit()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	padre.add_child(mi)
 
 
 ## Cuatro esquinas de la cara de un cubo (origen o, lado s) en la dirección d.
