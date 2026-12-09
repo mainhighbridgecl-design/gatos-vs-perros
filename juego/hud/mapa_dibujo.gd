@@ -1,7 +1,9 @@
 extends RefCounted
 ## Dibujos comunes del mapa del HUD (mapa.gd): pin, flecha y el frente de la cámara.
 
-const PLANO := preload("res://arte/hud/plano_mundo.png")
+## Foto del mundo real desde arriba (herramientas/foto_mapa.gd): PIXELES_CELDA píxeles por celda.
+const PLANO := preload("res://arte/hud/plano_mundo.webp")
+const PIXELES_CELDA := 6.0
 const DORADO := Color8(236, 190, 72)
 const CREMA := Color8(244, 232, 205)
 const ROJO_PIN := Color8(235, 70, 60)
