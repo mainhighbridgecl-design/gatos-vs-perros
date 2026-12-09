@@ -79,7 +79,12 @@ func _golpe(d: Dictionary) -> void:
 		return
 	var cam := get_viewport().get_camera_3d()
 	if cam != null:
-		NumeroFlotante.crear(_capa, cam.unproject_position(cabeza), int(d.get("danio", 0)))
+		var p := cam.unproject_position(cabeza)
+		if obj == Red.usuario_id and cam.get("primera_persona") == true:
+			p = get_viewport().get_visible_rect().size * Vector2(0.5, 0.62)   # en primera persona: el daño que recibo, al centro
+		elif cam.is_position_behind(cabeza):
+			p = Vector2(-1000, -1000)
+		NumeroFlotante.crear(_capa, p, int(d.get("danio", 0)))
 	_estado_de_habilidad(d, obj)
 
 
