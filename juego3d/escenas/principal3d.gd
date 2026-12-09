@@ -79,6 +79,8 @@ func _ready() -> void:
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
 	hud.girar_camara.connect(camara.girar_continuo)
+	hud.primera_persona.connect(camara.alternar_primera_persona)
+	camara.primera_persona_cambiada.connect(func(si: bool) -> void: hud.boton_ojo.activo = si)
 
 	# habilidades: maná, enfriamientos, lanzar desde los slots (o teclas 1-4 en PC)
 	lanzador = Lanzador.new()
