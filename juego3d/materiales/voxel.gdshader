@@ -102,4 +102,8 @@ void fragment() {
 		}
 		EMISSION += brillo * e_mul;
 	}
+	// Filo luminoso del arma (razas.gd sube brillo_extra solo en el material del arma).
+	if (brillo_extra > 0.001) {
+		EMISSION += mix(ALBEDO, vec3(1.0, 0.88, 0.55), 0.45) * brillo_extra;
+	}
 }
