@@ -303,11 +303,19 @@ func inclinar(grados: float) -> void:
 	inclinacion_objetivo = clampf(inclinacion_objetivo + grados, INCLINACION_MIN, INCLINACION_MAX)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
+## V: pasa a la vista siguiente (detrás -> primera persona -> normal). Se lee en _input, antes que la interfaz,
+## para que ningún botón con foco se la quede; sirve la tecla física V y la letra V (otros teclados).
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo \
+			and (event.physical_keycode == KEY_V or event.keycode == KEY_V):
+		var foco := get_viewport().gui_get_focus_owner()
+		if foco is LineEdit or foco is TextEdit:
+			return                                   # escribiendo texto: la V es una letra
 		siguiente_vista()
 		get_viewport().set_input_as_handled()
-		return
+
+
+func _unhandled_input(event: InputEvent) -> void:
 	if vista != VISTA_NORMAL:
 		_entrada_primera_persona(event)
 		return
