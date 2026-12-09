@@ -46,6 +46,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
+var _capa_bots: Control = null
+
+
+## Activa / desactiva los bots (Opciones). Solo sin conexión.
+func poner_bots(si: bool) -> void:
+	var hay := get_node_or_null("Bots")
+	if hay != null:
+		hay.name = "BotsQuitando"
+		hay.queue_free()
+	if not si or not Red.sin_conexion:
+		return
+	var bots := Bots.new()
+	bots.name = "Bots"
+	bots.mundo = mundo
+	bots.jugador = jugador
+	bots.capa = _capa_bots
+	bots.bando_jugador = str(Red.personaje.get("bando", "gatos"))
+	add_child(bots)
+
+
 func _ready() -> void:
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
@@ -154,14 +174,8 @@ func _ready() -> void:
 	add_child(monstruos)
 	monstruos.botin.connect(_al_recibir_botin)
 	# sin conexión: 19 gatos y 20 perros manejados por el juego que farmean y pelean con el bando contrario
-	if Red.sin_conexion:
-		var bots := Bots.new()
-		bots.name = "Bots"
-		bots.mundo = mundo
-		bots.jugador = jugador
-		bots.capa = capa
-		bots.bando_jugador = str(Red.personaje.get("bando", "gatos"))
-		add_child(bots)
+	_capa_bots = capa
+	poner_bots(Bots.activados())
 
 	if _local:
 		var t := Timer.new()

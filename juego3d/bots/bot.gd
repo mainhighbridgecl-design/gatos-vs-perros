@@ -5,6 +5,8 @@ extends "res://juego3d/red/jugador_remoto.gd"
 ##   FARMEA: pasea por su zona y ataca a los monstruos que tiene cerca (lo que mata un bot no te da experiencia).
 ##   PELEA: si ve a alguien del bando contrario (otro bot o el jugador) a VISTA_ENEMIGO bloques, va y lo ataca.
 ##   KO: queda tumbado y reaparece en un punto de sus zonas después de REAPARECE s.
+##   GRUPOS: si tiene `lider`, lo sigue (a su lado, con `hueco`) y pelea contra lo mismo que él; el líder y los que
+##   andan solos recorren el mapa entero de sus zonas (viajes largos de un punto a otro).
 ## Lo arma y lo mueve juego3d/bots/bots.gd.
 
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
@@ -26,6 +28,8 @@ var capa: Control = null
 var bots: Node = null              # bots.gd: los demás bots
 var eq := {}                       # {slot: rareza}
 var bando_jugador := ""
+var lider: Node3D = null           # si anda en grupo y no es el líder
+var hueco := Vector3.ZERO          # dónde va respecto del líder
 
 var _p := Vector3.ZERO           # dónde está (la vista la sigue suave)
 var _ang := 0.0
@@ -115,10 +119,20 @@ func _pensar() -> void:
 		var enemigo := _enemigo_cerca()
 		if enemigo != null:
 			_objetivo = enemigo
+	var con_lider: bool = lider != null and is_instance_valid(lider) and not lider.ko
+	if _objetivo == null and con_lider and lider._objetivo != null and _vivo(lider._objetivo):
+		_objetivo = lider._objetivo                   # el grupo pelea junto
 	if _objetivo == null:
 		_objetivo = _monstruo_cerca()
 	if _objetivo == null:
-		_t_rumbo -= PIENSA_CADA
+		if con_lider:
+			# sigue al líder; si quedó muy lejos (reapareció en otra parte), se le junta de una
+			var junto: Vector3 = lider._p + hueco
+			if _plano(junto - _p).length() > 60.0:
+				_p = bots.punto_cerca(junto)
+			_rumbo = junto
+			return
+		_t_rumbo -= PIENSA_CADA * (1.0 if _cerca_del_jugador(60.0) else 4.0)
 		if _t_rumbo <= 0.0 or _plano(_rumbo - _p).length() < 1.0:
 			_nuevo_rumbo()
 
@@ -163,12 +177,15 @@ func _monstruo_cerca() -> Node3D:
 	return mejor
 
 
+## Rumbo nuevo: a veces un paseo corto por donde está, a veces un viaje largo a otro punto de sus zonas
+## (así recorren todo el mapa).
 func _nuevo_rumbo() -> void:
-	_t_rumbo = randf_range(5.0, 10.0)
+	var viaje := randf() < 0.45
+	_t_rumbo = randf_range(40.0, 70.0) if viaje else randf_range(5.0, 10.0)
 	for intento in 8:
-		var r: Rect2i = zonas[randi() % zonas.size()] if randf() < 0.15 else _zona_actual()
+		var r: Rect2i = zonas[randi() % zonas.size()] if viaje else _zona_actual()
 		var c := Vector2i(_p.x + randf_range(-14, 14), _p.z + randf_range(-14, 14))
-		if randf() < 0.15 or not r.has_point(c):
+		if viaje or not r.has_point(c):
 			c = Vector2i(randi_range(r.position.x + 4, r.end.x - 5), randi_range(r.position.y + 4, r.end.y - 5))
 		if not mundo.es_agua_o_lava(c):
 			_rumbo = Vector3(c.x + 0.5, 0, c.y + 0.5)
@@ -289,6 +306,8 @@ func _reaparecer() -> void:
 	if _barra:
 		_barra.value = vida
 	var p: Vector3 = bots.punto_de_aparicion(zonas)
+	if lider != null and is_instance_valid(lider) and not lider.ko:
+		p = bots.punto_cerca(lider._p + hueco)       # vuelve con su grupo
 	_p = p
 	global_position = p
 	_destino = p

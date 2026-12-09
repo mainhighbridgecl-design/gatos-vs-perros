@@ -1,8 +1,26 @@
 extends Node
 ## Bots sin conexión: GATOS gatos y PERROS perros repartidos por el mapa (juego3d/bots/bot.gd).
+## Unos andan solos y otros en grupos de 2 a 4 que siguen a un líder (viajan, farmean y pelean juntos).
 ## Los gatos andan por sus zonas (Pueblo, Bosque) y los perros por las suyas (Montañas, Fortaleza); todos van
 ## también a las zonas en disputa (Puerto, Pantano), donde se cruzan y pelean. El nivel va con el de la zona donde
-## aparecen y el equipo (rareza por pieza) con el nivel. Los arma principal3d.gd solo sin conexión.
+## aparecen y el equipo (rareza por pieza) con el nivel. Los arma principal3d.gd solo sin conexión y si están
+## activados en Opciones (user://ajustes.cfg, [juego] bots).
+
+const AJUSTES := "user://ajustes.cfg"
+
+
+static func activados() -> bool:
+	var cfg := ConfigFile.new()
+	if cfg.load(AJUSTES) != OK:
+		return true
+	return bool(cfg.get_value("juego", "bots", true))
+
+
+static func guardar_activados(si: bool) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(AJUSTES)
+	cfg.set_value("juego", "bots", si)
+	cfg.save(AJUSTES)
 
 const Bot := preload("res://juego3d/bots/bot.gd")
 const GATOS := 19
@@ -19,6 +37,9 @@ const NOMBRES := {
 		"Pirata", "Sultán", "Lucas", "Mora", "Thor", "Coco", "Duque", "Negro", "Bolt"],
 }
 const SLOTS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+## Tamaños de los grupos, en orden (1 = anda solo): con 19 / 20 bots salen ~9 solos y ~4 grupos por bando.
+const TAMANOS_GRUPO := [1, 3, 1, 2, 1, 4, 1, 2, 1, 3, 1]
+const HUECOS := [Vector3.ZERO, Vector3(1.6, 0, 1.2), Vector3(-1.6, 0, 1.2), Vector3(0, 0, 2.4)]
 
 var mundo: Node = null
 var jugador: Node3D = null
@@ -41,11 +62,22 @@ func _ready() -> void:
 		var rects: Array = []
 		for z in propias + disputa:
 			rects.append(z["rect"])
-		for i in cuantos:
-			# 2 de cada 3 aparecen en su zona, 1 de cada 3 en las zonas en disputa
-			var lista: Array = disputa if i % 3 == 2 else propias
-			var z: Dictionary = lista[i % lista.size()]
-			_crear(bando, i, z, rects, usados)
+		# grupos: unos solos y otros en grupos de 2 a 4 (el primero es el líder)
+		var i := 0
+		var g := 0
+		while i < cuantos:
+			var tam: int = TAMANOS_GRUPO[g % TAMANOS_GRUPO.size()]
+			tam = mini(tam, cuantos - i)
+			var lista: Array = disputa if g % 3 == 2 else propias
+			var z: Dictionary = lista[g % lista.size()]
+			var lider_g: Node3D = null
+			var nivel_g := randi_range(int(z["nivel"][0]), int(z["nivel"][1]))
+			for k in tam:
+				var b := _crear(bando, i, z, rects, usados, lider_g, nivel_g, k)
+				if k == 0:
+					lider_g = b
+				i += 1
+			g += 1
 
 
 func _rango_nivel(txt: String) -> Array:
@@ -62,7 +94,7 @@ func _rango_nivel(txt: String) -> Array:
 	return [nums[0], nums[1]] if nums.size() >= 2 else [1, 10]
 
 
-func _crear(bando: String, i: int, z: Dictionary, rects: Array, usados: Dictionary) -> void:
+func _crear(bando: String, i: int, z: Dictionary, rects: Array, usados: Dictionary, lider: Node3D, nivel_g: int, k: int) -> Node3D:
 	var b := Bot.new()
 	b.mundo = mundo
 	b.jugador = jugador
@@ -70,20 +102,32 @@ func _crear(bando: String, i: int, z: Dictionary, rects: Array, usados: Dictiona
 	b.bots = self
 	b.zonas = rects
 	b.bando_jugador = bando_jugador
-	b.nivel = randi_range(int(z["nivel"][0]), int(z["nivel"][1]))
+	b.nivel = clampi(nivel_g + randi_range(-2, 2), 1, 50)       # el grupo es de nivel parecido
 	b.vida_max = 300 + 28 * b.nivel
 	b.danio = 18 + 4 * b.nivel
 	b.eq = _equipo(b.nivel)
+	b.lider = lider
+	b.hueco = HUECOS[k % HUECOS.size()]
 	var nombres: Array = NOMBRES[bando]
 	var nombre: String = nombres[i % nombres.size()]
 	while usados.has(nombre):
 		nombre += "I"
 	usados[nombre] = true
-	var raza: String = RAZAS[bando][i % RAZAS[bando].size()]
-	var p := punto_de_aparicion([z["rect"]])
+	var raza: String = RAZAS[bando][randi() % RAZAS[bando].size()]
+	var p := punto_cerca((lider as Node3D).get("_p") + b.hueco) if lider != null else punto_de_aparicion([z["rect"]])
 	add_child(b)
 	b.preparar({"id": "bot_%s_%d" % [bando, i], "nombre": nombre, "bando": bando, "raza": raza,
 		"x": p.x, "y": p.y, "z": p.z, "a": randf() * TAU, "eq": b.eq}, bando_jugador)
+	return b
+
+
+## Un punto en tierra firme cerca de `p` (para que el grupo aparezca y se junte en el mismo lugar).
+func punto_cerca(p: Vector3) -> Vector3:
+	for intento in 12:
+		var c := Vector2i(floori(p.x) + randi_range(-2, 2), floori(p.z) + randi_range(-2, 2))
+		if not mundo.es_agua_o_lava(c):
+			return Vector3(c.x + 0.5, float(mundo.superficie(c)), c.y + 0.5)
+	return p
 
 
 ## Rareza de cada pieza según el nivel (más nivel, mejores piezas; algunas sin poner).
