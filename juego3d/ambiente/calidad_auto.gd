@@ -9,6 +9,7 @@ extends Node
 ##   2 = sin sombras, partículas a la mitad
 ##   3 = vegetación más rala y cercana, render 3D al 85 %
 
+const Razas := preload("res://juego3d/jugador/razas.gd")
 const FPS_OBJETIVO := 30.0
 const FPS_SUBIR := 50.0                  # con más de esto durante 15 s, sube un escalón
 const VENTANA := 3.0                     # segundos por medición
@@ -91,4 +92,8 @@ func _aplicar(n: int) -> void:
 		vp.scaling_3d_scale = 1.0 if n < 3 else 0.85
 	if jugador != null and is_instance_valid(jugador) and jugador.has_method("poner_calidad_visual"):
 		jugador.poner_calidad_visual(n)
+	# bots sin conexión: cuántos andan (juego3d/bots/bots.gd) y la calidad de su material compartido
+	if is_inside_tree():
+		get_tree().call_group("calidad_bots", "poner_calidad", n)
+	Razas.material_compartido().set_shader_parameter("calidad", n)
 	print("CalidadAuto: nivel %d" % n)

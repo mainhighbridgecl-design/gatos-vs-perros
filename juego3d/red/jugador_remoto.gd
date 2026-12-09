@@ -38,6 +38,7 @@ var _t_paso := 0.0
 var _paso := 0
 var _estrellas: Node3D = null
 var _etiqueta: Label = null
+var cargar_al_iniciar := true      # los bots cargan el modelo solo cuando están cerca (bot.gd)
 
 
 ## d = una entrada del estado del servidor. capa = donde van los nombres (CanvasLayer).
@@ -48,7 +49,8 @@ func iniciar(d: Dictionary, mi_bando: String, capa: Control) -> void:
 	raza = str(d.get("raza", "gato_maine_coon"))
 	name = "Remoto_" + nombre
 	add_child(_modelo)
-	_modelos = Razas.cargar_modelos(raza, _modelo)
+	if cargar_al_iniciar:
+		_modelos = Razas.cargar_modelos(raza, _modelo)
 	if bando != mi_bando:
 		add_to_group("objetivo_combate")
 	else:
@@ -100,7 +102,7 @@ func _poner_equipo(eq) -> void:
 	_equipo_txt = txt
 	for m in _modelos:
 		m.queue_free()
-	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq)
+	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq, Razas.material_compartido())
 
 
 ## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
