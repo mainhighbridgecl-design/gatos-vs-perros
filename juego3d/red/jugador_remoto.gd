@@ -4,6 +4,8 @@ extends Node3D
 ## Si es del bando contrario, está en el grupo "objetivo_combate": el ataque del jugador lo pide al servidor.
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
+const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
@@ -72,7 +74,7 @@ func actualizar(d: Dictionary) -> void:
 	if _golpes >= 0 and g > _golpes and not ko:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
-		if AtaqueBasico.a_distancia(raza) and d.has("gx"):
+		if Ataque.a_distancia(raza) and d.has("gx"):
 			_disparo_pendiente = Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
 	_golpes = g
 	vida = int(d.get("vida", vida))
@@ -141,7 +143,7 @@ func _process(delta: float) -> void:
 			_disparo_pendiente = null
 			var frente := Vector3(sin(_angulo), 0, cos(_angulo))
 			var eq: Dictionary = JSON.parse_string(_equipo_txt) if _equipo_txt.begins_with("{") else {}
-			AtaqueBasico.disparar(get_parent(), raza, str(eq.get("arma", "normal")),
+			Ataque.disparar(get_parent(), raza, str(eq.get("arma", "normal")),
 					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0))
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
