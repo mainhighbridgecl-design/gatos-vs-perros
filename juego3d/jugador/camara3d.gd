@@ -29,12 +29,12 @@ enum { VISTA_NORMAL, VISTA_DETRAS, VISTA_PRIMERA }
 const ORDEN_VISTAS := [VISTA_DETRAS, VISTA_PRIMERA, VISTA_NORMAL]
 const VISTA_PREDETERMINADA := VISTA_DETRAS
 const AJUSTES := "user://ajustes.cfg"
-const FOV_DETRAS := 70.0
-const DIST_DETRAS := 3.5
-const DIST_DETRAS_MIN := 2.0
-const DIST_DETRAS_MAX := 6.0
-const HOMBRO := Vector3(0.55, 1.55, 0.0)     # el pivote: sobre el hombro derecho (x en la vista, y sobre los pies)
-const INCL_DETRAS := -14.0
+const FOV_DETRAS := 62.0
+const DIST_DETRAS := 3.0
+const DIST_DETRAS_MIN := 1.8
+const DIST_DETRAS_MAX := 5.2
+const HOMBRO := Vector3(0.60, 1.35, 0.0)     # el pivote: sobre el hombro derecho (x en la vista, y sobre los pies)
+const INCL_DETRAS := -9.0
 
 const FOV_PP := 75.0
 const OJOS := 1.3                      # altura de los ojos (bloques sobre los pies)
