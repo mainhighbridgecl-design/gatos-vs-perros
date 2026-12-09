@@ -83,9 +83,11 @@ func _ready() -> void:
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
 	hud.girar_camara.connect(camara.girar_continuo)
-	hud.primera_persona.connect(camara.alternar_primera_persona)
+	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
-	camara.primera_persona_cambiada.connect(func(si: bool) -> void: hud.boton_ojo.activo = si)
+	camara.vista_cambiada.connect(func(v: int) -> void: hud.boton_ojo.vista = v)
+	# la última vista elegida en este equipo (la primera vez: detrás del personaje)
+	camara.poner_vista(camara.vista_guardada(), false)
 
 	# habilidades: maná, enfriamientos, lanzar desde los slots (o teclas 1-4 en PC)
 	lanzador = Lanzador.new()

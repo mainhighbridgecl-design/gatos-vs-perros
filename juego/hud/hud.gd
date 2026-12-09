@@ -5,7 +5,7 @@ extends CanvasLayer
 signal movimiento(vector: Vector2)
 signal ataque
 signal saltar                         # botón de salto (solo celular; en PC la tecla Espacio)
-signal primera_persona                # botón del ojo: alterna primera persona (en PC también la tecla V)
+signal primera_persona                # botón del ojo: pasa a la vista siguiente (detrás / primera persona / normal; en PC la V)
 signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
 

@@ -6,7 +6,12 @@ extends Camera3D
 ##                     los dos botones de flecha giran mientras se mantienen apretados (girar_continuo()).
 ##   Zoom:    rueda del mouse, pellizco y trackpad.
 ##   Inclinación entre 35° y 60°.
-## PRIMERA PERSONA (tecla V o el botón del ojo del HUD): perspectiva (FOV 75) a la altura de los ojos, mirando hacia
+## TRES VISTAS (tecla V o el botón del ojo del HUD las recorre: detrás -> primera persona -> normal -> detrás):
+##   NORMAL: esta isométrica.   DETRÁS (la predeterminada): perspectiva FOV 70 detrás y por encima del hombro, a
+##   3,5 bloques (rueda / pellizco: 2 a 6); si algo tapa al personaje, la cámara se acerca (raycast).
+##   Se mira igual que en primera persona; el personaje camina relativo a la vista y se gira hacia donde va.
+##   La última vista elegida se guarda en user://ajustes.cfg y se usa al volver a entrar.
+## PRIMERA PERSONA: perspectiva (FOV 75) a la altura de los ojos, mirando hacia
 ## donde mira el personaje; su cuerpo se esconde y se ve el arma abajo a la derecha (se mueve con el golpe).
 ##   Mirar: PC: el mouse queda capturado (Esc lo suelta, clic en el mundo lo vuelve a tomar) o arrastrar con clic
 ##          derecho; celular: arrastrar un dedo en la zona libre. Vertical de -70° a +60°.
@@ -18,6 +23,18 @@ const Hud := preload("res://juego/hud/hud.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 
 signal primera_persona_cambiada(si: bool)
+signal vista_cambiada(vista: int)
+
+enum { VISTA_NORMAL, VISTA_DETRAS, VISTA_PRIMERA }
+const ORDEN_VISTAS := [VISTA_DETRAS, VISTA_PRIMERA, VISTA_NORMAL]
+const VISTA_PREDETERMINADA := VISTA_DETRAS
+const AJUSTES := "user://ajustes.cfg"
+const FOV_DETRAS := 70.0
+const DIST_DETRAS := 3.5
+const DIST_DETRAS_MIN := 2.0
+const DIST_DETRAS_MAX := 6.0
+const HOMBRO := Vector3(0.55, 1.55, 0.0)     # el pivote: sobre el hombro derecho (x en la vista, y sobre los pies)
+const INCL_DETRAS := -14.0
 
 const FOV_PP := 75.0
 const OJOS := 1.3                      # altura de los ojos (bloques sobre los pies)
@@ -57,7 +74,12 @@ var _dedos := {}
 var _distancia_inicial := 0.0
 var _zoom_inicial := 1.0
 var _girando := 0                      # +1 / -1 mientras se mantiene un botón de flecha
+var vista := VISTA_NORMAL
 var primera_persona := false
+var detras := false
+var dist_detras := DIST_DETRAS
+var _dist_vista := DIST_DETRAS       # la que se usa (más corta si algo tapa)
+var _dist_dedos := 0.0
 var mirar_giro := 0.0                  # radianes (giro de la vista en primera persona)
 var mirar_incl := 0.0                  # grados (+ = hacia arriba)
 var _arma_pp: Node3D = null            # arma frente a la cámara: un hijo por cuadro (Razas.CUADROS)
@@ -81,10 +103,13 @@ func _process(delta: float) -> void:
 		sentido += 1
 	if Input.is_physical_key_pressed(KEY_E):
 		sentido -= 1
-	if primera_persona:
+	if vista != VISTA_NORMAL and objetivo != null:
 		if sentido != 0:
 			mirar_giro += deg_to_rad(GIRO_CONTINUO) * delta * signf(sentido)
-		_seguir_ojos()
+		if primera_persona:
+			_seguir_ojos()
+		else:
+			_seguir_detras(delta)
 		return
 	if sentido != 0:
 		giro_objetivo += GIRO_CONTINUO * delta * signf(sentido)
@@ -105,42 +130,99 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ primera persona
 
+## V / botón del ojo: detrás -> primera persona -> normal -> detrás.
+func siguiente_vista() -> void:
+	var i := ORDEN_VISTAS.find(vista)
+	poner_vista(ORDEN_VISTAS[(i + 1) % ORDEN_VISTAS.size()])
+
+
 func alternar_primera_persona() -> void:
-	poner_primera_persona(not primera_persona)
+	siguiente_vista()
 
 
 func poner_primera_persona(si: bool) -> void:
-	if si == primera_persona or objetivo == null:
+	poner_vista(VISTA_PRIMERA if si else VISTA_NORMAL)
+
+
+func poner_vista(v: int, guardar := true) -> void:
+	if v == vista or objetivo == null:
 		return
-	primera_persona = si
-	if si:
-		projection = PROJECTION_PERSPECTIVE
-		fov = FOV_PP
-		near = 0.05
-		far = 160.0
-		# mira hacia donde mira el personaje (su frente es +Z del modelo; la cámara mira por -Z)
-		var a: float = objetivo.angulo() if objetivo.has_method("angulo") else 0.0
-		mirar_giro = a + PI
-		mirar_incl = -8.0
-		_armar_arma_pp()
-		if not Hud.tactil():
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	else:
+	var antes := vista
+	if antes == VISTA_PRIMERA:
+		if _arma_pp != null:
+			_arma_pp.queue_free()
+			_arma_pp = null
+			_arma_cuadros.clear()
+		if objetivo.has_method("poner_primera_persona"):
+			objetivo.poner_primera_persona(false)
+	vista = v
+	primera_persona = v == VISTA_PRIMERA
+	detras = v == VISTA_DETRAS
+	if v == VISTA_NORMAL:
 		projection = PROJECTION_ORTHOGONAL
 		near = 0.5
 		far = 200.0
 		_fijar_zoom(zoom)
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		if _arma_pp != null:
-			_arma_pp.queue_free()
-			_arma_pp = null
-			_arma_cuadros.clear()
 		giro = giro_objetivo                  # vuelve con su último giro
 		_aplicar_rotacion()
 		global_position = _destino()
-	if objetivo.has_method("poner_primera_persona"):
-		objetivo.poner_primera_persona(si)
-	primera_persona_cambiada.emit(si)
+	else:
+		projection = PROJECTION_PERSPECTIVE
+		fov = FOV_PP if primera_persona else FOV_DETRAS
+		near = 0.05
+		far = 160.0
+		if antes == VISTA_NORMAL:
+			# mira hacia donde mira el personaje (su frente es +Z del modelo; la cámara mira por -Z)
+			var a: float = objetivo.angulo() if objetivo.has_method("angulo") else 0.0
+			mirar_giro = a + PI
+			mirar_incl = -8.0 if primera_persona else INCL_DETRAS
+		if primera_persona:
+			_armar_arma_pp()
+			if objetivo.has_method("poner_primera_persona"):
+				objetivo.poner_primera_persona(true)
+		else:
+			_dist_vista = dist_detras
+			_seguir_detras(1.0)
+		if not Hud.tactil():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	primera_persona_cambiada.emit(primera_persona)
+	vista_cambiada.emit(v)
+	if guardar:
+		var cfg := ConfigFile.new()
+		cfg.load(AJUSTES)
+		cfg.set_value("camara", "vista", v)
+		cfg.save(AJUSTES)
+
+
+## La última vista elegida en este equipo (la predeterminada: detrás del personaje).
+static func vista_guardada() -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load(AJUSTES) != OK:
+		return VISTA_PREDETERMINADA
+	return int(cfg.get_value("camara", "vista", VISTA_PREDETERMINADA))
+
+
+## Detrás y por encima del hombro, mirando hacia mirar_giro; si algo tapa al personaje, se acerca.
+func _seguir_detras(delta: float) -> void:
+	rotation = Vector3(deg_to_rad(mirar_incl), mirar_giro, 0.0)
+	var sube: float = objetivo.modelo.position.y if objetivo.get("modelo") != null else 0.0
+	var pivote: Vector3 = objetivo.global_position + Vector3(0, HOMBRO.y + sube, 0) + global_basis.x * HOMBRO.x
+	var quiere := dist_detras
+	var espacio := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pivote, pivote + global_basis.z * (dist_detras + 0.3))
+	if objetivo is CollisionObject3D:
+		q.exclude = [(objetivo as CollisionObject3D).get_rid()]
+	var hit := espacio.intersect_ray(q)
+	if not hit.is_empty():
+		quiere = maxf(0.4, pivote.distance_to(hit["position"]) - 0.3)
+	# se acerca de una (para no quedar tapada) y se aleja suave
+	_dist_vista = quiere if quiere < _dist_vista else lerpf(_dist_vista, quiere, clampf(6.0 * delta, 0.0, 1.0))
+	global_position = pivote + global_basis.z * _dist_vista
+
+
+func _zoom_detras(factor: float) -> void:
+	dist_detras = clampf(dist_detras * factor, DIST_DETRAS_MIN, DIST_DETRAS_MAX)
 
 
 ## Frente de la vista en el suelo (para caminar, atacar y apuntar habilidades).
@@ -223,10 +305,10 @@ func inclinar(grados: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_V:
-		alternar_primera_persona()
+		siguiente_vista()
 		get_viewport().set_input_as_handled()
 		return
-	if primera_persona:
+	if vista != VISTA_NORMAL:
 		_entrada_primera_persona(event)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -279,14 +361,26 @@ func _entrada_primera_persona(event: InputEvent) -> void:
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and detras and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_zoom_detras(1.0 / PASO_RUEDA if event.button_index == MOUSE_BUTTON_WHEEL_UP else PASO_RUEDA)
+	elif event is InputEventMagnifyGesture and detras:
+		_zoom_detras(1.0 / event.factor)
 	elif event is InputEventScreenTouch and Hud.tactil():
 		if event.pressed:
 			_dedos[event.index] = event.position
 		else:
 			_dedos.erase(event.index)
+		_dist_dedos = 0.0
 	elif event is InputEventScreenDrag and Hud.tactil() and _dedos.has(event.index):
+		_dedos[event.index] = event.position
 		if _dedos.size() == 1:                        # un dedo en la zona libre mira
 			mirar(event.relative)
+		elif _dedos.size() >= 2 and detras:           # pellizco: acerca / aleja
+			var p := _dedos.values()
+			var d: float = (p[0] as Vector2).distance_to(p[1])
+			if _dist_dedos > 0.0 and d > 0.0:
+				_zoom_detras(_dist_dedos / d)
+			_dist_dedos = d
 		get_viewport().set_input_as_handled()
 
 
