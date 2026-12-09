@@ -95,5 +95,6 @@ func _aplicar(n: int) -> void:
 	# bots sin conexión: cuántos andan (juego3d/bots/bots.gd) y la calidad de su material compartido
 	if is_inside_tree():
 		get_tree().call_group("calidad_bots", "poner_calidad", n)
+		get_tree().call_group("monstruos", "poner_calidad", n)   # animales y jefes del mapa
 	Razas.material_compartido().set_shader_parameter("calidad", n)
 	print("CalidadAuto: nivel %d" % n)

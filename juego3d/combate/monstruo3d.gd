@@ -38,6 +38,19 @@ var mult_danio_estados := 1.0     # debilitado
 var mult_cadencia_estados := 1.0  # pulgas: ataca más lento
 
 var _modelo: Node3D = null
+# --- avance 10 (Infinall): material propio, sombra según calidad, jefes con brillo y luz ---
+static var calidad_actual := 2      # la última que pidió CalidadAuto (los que aparecen después la toman)
+var _mat: ShaderMaterial = null
+var _mallas: Array[MeshInstance3D] = []
+var _luz_jefe: OmniLight3D = null
+# --- avance 11 (Infinall): animación procedural sobre un pivote que envuelve al modelo ---
+var _pivote: Node3D = null          # respira, se estira/aplasta y se inclina; _modelo (dentro) gira hacia donde mira
+var _t_anim := 0.0
+var _fase := 0.0                    # desfase por monstruo, para que no respiren sincronizados
+var _pos_previa := Vector3.ZERO
+var _vel_suave := Vector3.ZERO
+var _anim_activa := true
+var _salto_previo := 0.0
 var _estado := "paseo"            # paseo | caza | vuelta | ko
 var _destino := Vector3.ZERO
 var _espera := 0.0
@@ -59,15 +72,28 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	global_position = punto
 	_destino = punto
 	add_to_group("objetivo_combate")
-	var material := ShaderMaterial.new()
-	material.shader = load("res://juego3d/materiales/voxel.gdshader")
-	_modelo = (load("res://arte3d/monstruos/%s/modelo.glb" % d["id"]) as PackedScene).instantiate()
-	for mi in _modelo.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = material
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_modelo)
+	_mat = ShaderMaterial.new()
+	_mat.shader = load("res://juego3d/materiales/voxel.gdshader")
+	if _es_jefe():
+		_mat.set_shader_parameter("brillo_extra", 0.35)   # los jefes relucen un poco siempre
+		_mat.set_shader_parameter("fuerza_rim", 0.75)     # y se recortan más del fondo
+	_pivote = Node3D.new()
+	add_child(_pivote)
+	_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % d["id"], false)
+	add_to_group("monstruos")                             # CalidadAuto les baja la calidad en celulares viejos
+	if _es_jefe():
+		_luz_jefe = OmniLight3D.new()                     # aura cálida que anuncia al jefe
+		_luz_jefe.position = Vector3(0, float(d.get("alto", 2.0)) * 0.6, 0)
+		_luz_jefe.light_color = Color(1.0, 0.72, 0.42)
+		_luz_jefe.light_energy = 3.0
+		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
+		_luz_jefe.shadow_enabled = false
+		add_child(_luz_jefe)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
+	_pos_previa = punto
+	_fase = float(hash(str(d.get("id", "")) + str(get_instance_id())) % 1000) / 1000.0 * TAU
+	poner_calidad(calidad_actual)
 	if capa != null:
 		_barra = TextureProgressBar.new()
 		_barra.texture_under = TEX_VACIA
@@ -83,6 +109,48 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_nombre.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.1))
 		_nombre.add_theme_constant_override("outline_size", 8)
 		capa.add_child(_nombre)
+
+
+## Carga el modelo dentro del pivote con el material del monstruo (normal o ligero).
+func _poner_modelo(ruta: String, es_bajo: bool) -> void:
+	var rot := Vector3.ZERO
+	if _modelo != null and is_instance_valid(_modelo):
+		rot = _modelo.rotation
+		_modelo.queue_free()
+	_modelo = (load(ruta) as PackedScene).instantiate()
+	_modelo.rotation = rot
+	_modelo.set_meta("es_bajo", es_bajo)
+	_mallas.clear()
+	for mi in _modelo.find_children("*", "MeshInstance3D", true, false):
+		var mesh := mi as MeshInstance3D
+		mesh.material_override = _mat
+		_mallas.append(mesh)
+	_pivote.add_child(_modelo)
+
+
+## CalidadAuto lo llama (grupo "monstruos"). 0-1 = sombra y animación · 2 = sin sombra ·
+## 3 = sin sombra, sin aura, sin animación y modelo ligero.
+func poner_calidad(n: int) -> void:
+	calidad_actual = n
+	_anim_activa = n < 3
+	if not _anim_activa and _pivote != null:
+		_pivote.scale = Vector3.ONE
+		_pivote.position = Vector3.ZERO
+		_pivote.rotation = Vector3.ZERO
+	if _mat != null:
+		_mat.set_shader_parameter("calidad", n)
+	var ruta_bajo := "res://arte3d/monstruos_bajo/%s/modelo.glb" % str(datos.get("id", ""))
+	if _modelo != null and is_instance_valid(_modelo):
+		var es_bajo: bool = _modelo.get_meta("es_bajo", false)
+		if n >= 3 and not es_bajo and ResourceLoader.exists(ruta_bajo):
+			_poner_modelo(ruta_bajo, true)
+		elif n < 3 and es_bajo:
+			_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % str(datos.get("id", "")), false)
+	for mi in _mallas:
+		if is_instance_valid(mi):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _luz_jefe != null and is_instance_valid(_luz_jefe):
+		_luz_jefe.visible = n < 3
 
 
 func _exit_tree() -> void:
@@ -175,6 +243,7 @@ func _process(delta: float) -> void:
 	_modelo.scale = _modelo.scale.lerp(Vector3.ONE, clampf(10.0 * delta, 0.0, 1.0))
 	_modelo.position = _modelo.position.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
 	_actualizar_barra()
+	_animar_vida(delta)
 	if _estado == "ko":
 		_t_ko -= delta
 		if _t_ko <= 0.0:
@@ -265,6 +334,35 @@ func _mirar(dir: Vector3) -> void:
 func _animar(moviendo: bool) -> void:
 	var salto := absf(sin(_t * 9.0)) * 0.12 if moviendo else 0.0
 	_modelo.position.y = maxf(_modelo.position.y, salto)
+
+
+## Avance 11: respiración, estirar/aplastar con los saltitos e inclinación hacia donde corre.
+## Mueve solo el pivote (escala, altura, inclinación): no toca vértices ni colisiones.
+func _animar_vida(delta: float) -> void:
+	if _pivote == null:
+		return
+	if not _anim_activa or _estado == "ko":
+		_pivote.scale = _pivote.scale.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
+		_pivote.rotation = Vector3.ZERO
+		_pos_previa = global_position
+		return
+	_t_anim += delta
+	var v := (global_position - _pos_previa) / maxf(delta, 0.0001)
+	_pos_previa = global_position
+	_vel_suave = _vel_suave.lerp(v, clampf(delta * 6.0, 0.0, 1.0))
+	var rapidez := Vector2(_vel_suave.x, _vel_suave.z).length()
+	# respiración: más rápida cuanto más se mueve
+	var ritmo := 1.6 + rapidez * 0.6
+	var resp := sin((_t_anim + _fase) * ritmo) * 0.03
+	# estira al subir en el saltito y aplasta al bajar (conserva el volumen)
+	var vy := (_modelo.position.y - _salto_previo) / maxf(delta, 0.0001)
+	_salto_previo = _modelo.position.y
+	var est := resp + clampf(vy * 0.08, -0.14, 0.14)
+	_pivote.scale = Vector3(1.0 - est * 0.5, 1.0 + est, 1.0 - est * 0.5)
+	# se echa hacia donde avanza
+	var k := clampf(delta * 6.0, 0.0, 1.0)
+	_pivote.rotation.x = lerp_angle(_pivote.rotation.x, clampf(_vel_suave.z * 0.05, -0.25, 0.25), k)
+	_pivote.rotation.z = lerp_angle(_pivote.rotation.z, clampf(-_vel_suave.x * 0.05, -0.25, 0.25), k)
 
 
 func _adelante() -> Vector3:
