@@ -2,6 +2,7 @@ extends Control
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
+const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
 ##   STATS:       nivel, barra de experiencia, puntos libres y las 7 stats con su botón +.
@@ -456,7 +457,8 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	var clase := "Definitiva" if h.get("definitiva", false) else ("Activa" if tipo == "activa" else "Pasiva")
 	var datos := "%s · pide nivel %d · rango %d/%d" % [clase, int(h["nivel"]), rango, Progresion.RANGO_MAX]
 	if tipo == "activa":
-		datos += " · %d de maná · %s s de enfriamiento" % [int(h.get("mana", 0)), _numero(float(h.get("enfriamiento", 0)))]
+		datos += " · %d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)),
+				_numero(float(h.get("enfriamiento", 0)))]
 	var ld := _etiqueta(datos, 22, GRIS)
 	ld.position = Vector2(izq, 54)
 	caja.add_child(ld)

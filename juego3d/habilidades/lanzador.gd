@@ -16,13 +16,21 @@ signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px,
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const VEL_PROYECTIL := 16.0
-const REGEN_MANA := 0.02                      # fracción del máximo por segundo
+## MANÁ (para que sea un límite para todas las clases, también para los magos):
+##   costo  = maná de la habilidad × (1 + nivel / 25)     (×1 a nivel 1, ×2 a nivel 25, ×3 a nivel 50)
+##   regeneración = 3 + 0,12 × nivel por segundo (no depende del máximo: más maná es más reserva, no más recarga);
+##   en combate (los últimos COMBATE s lanzó, pegó o le pegaron) regenera la mitad.
+const REGEN_BASE := 3.0
+const REGEN_POR_NIVEL := 0.12
+const COMBATE := 4.0
+const REGEN_EN_COMBATE := 0.5
 const ANCHO_LINEA := 0.8
 const RADIO_DEFECTO := 0.4
 
 var jugador: Node3D = null                    # CharacterBody3D del jugador local
 var progreso: Progresion = null
 var mundo: Node = null                        # Mundo3D (suelo para teletransportes)
+var _combate_hasta := 0.0                     # hasta cuándo cuenta como "en combate" (regenera menos maná)
 var mana := -1.0
 var enfriamientos := {}                       # id -> segundos que faltan
 var enfriamiento_total := {}                  # id -> duración total (para el reloj del slot)
@@ -47,6 +55,24 @@ func mana_max() -> float:
 	return float(progreso.valores()["mana_max"])   # incluye el +10% de la Esfinge (Progresion.bonos_pasivas)
 
 
+## Maná por segundo ahora (Energía sin fin ×1,15, Esfinge +1; la mitad en combate).
+func regen_mana() -> float:
+	var r := (REGEN_BASE + REGEN_POR_NIVEL * progreso.nivel) * (1.15 if _pasiva("energia_sin_fin") else 1.0)
+	r += 1.0 if progreso.raza == "esfinge" else 0.0
+	if Time.get_ticks_msec() / 1000.0 < _combate_hasta:
+		r *= REGEN_EN_COMBATE
+	return r
+
+
+## Costo real de una habilidad (sube con el nivel).
+static func costo_mana(base: float, nivel: int) -> float:
+	return roundf(base * (1.0 + nivel / 25.0))
+
+
+func en_combate() -> void:
+	_combate_hasta = Time.get_ticks_msec() / 1000.0 + COMBATE
+
+
 func _process(delta: float) -> void:
 	if progreso == null:
 		return
@@ -54,7 +80,7 @@ func _process(delta: float) -> void:
 	if mana < 0.0:
 		mana = mm
 	var antes := int(mana)
-	var regen := mm * REGEN_MANA * (1.15 if _pasiva("energia_sin_fin") else 1.0) + (1.0 if progreso.raza == "esfinge" else 0.0)
+	var regen := regen_mana()
 	mana = minf(mm, mana + regen * delta)
 	if int(mana) != antes:
 		mana_cambiado.emit(int(mana), int(mm))
@@ -123,6 +149,7 @@ func _fin_mejora(k: String) -> void:
 
 ## El ataque básico pasa por aquí: mejoras de daño, primer golpe invisible, veneno, crítico seguro, 2º objetivo.
 func al_atacar(obj: Node3D, danio: int) -> int:
+	en_combate()
 	var d := float(danio)
 	d *= 1.0 + mejora_valor("danio") / 100.0
 	if mejora_valor("critico") >= 100.0:
@@ -154,6 +181,7 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
 func al_recibir(danio: int) -> int:
+	en_combate()
 	var d := float(danio)
 	var cabeza := jugador.global_position + Vector3(0, 2.3, 0)
 	if mejora_valor("invulnerable") > 0.0:
@@ -240,7 +268,8 @@ func lanzar_slot(slot: int) -> bool:
 		return false
 	var h := progreso.habilidad(id)
 	var mec: Dictionary = h.get("mecanica", {})
-	if enfriamientos.has(id) or mana < float(h.get("mana", 0)) or mec.is_empty():
+	var costo := costo_mana(float(h.get("mana", 0)), progreso.nivel)
+	if enfriamientos.has(id) or mana < costo or mec.is_empty():
 		fallo.emit(slot)
 		Son.ef("ui_error")
 		return false
@@ -249,7 +278,7 @@ func lanzar_slot(slot: int) -> bool:
 		fallo.emit(slot)
 		Son.ef("ui_error")
 		return false
-	var costo := float(h.get("mana", 0))
+	en_combate()
 	if _pasiva("sobrecarga"):
 		_hechizos += 1
 		if _hechizos > 5:
