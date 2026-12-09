@@ -2,6 +2,7 @@ extends Node
 ## Une la escena del mundo con la red: manda la posición del jugador (10 veces por segundo), crea y mueve a
 ## los otros jugadores, y muestra los golpes PvP (daño flotante), el KO (estrellitas) y la reaparición en la base.
 
+const Son := preload("res://juego3d/audio/son.gd")
 const JugadorRemoto := preload("res://juego3d/red/jugador_remoto.gd")
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
@@ -72,6 +73,7 @@ func _golpe(d: Dictionary) -> void:
 	var cabeza := Vector3.ZERO
 	if obj == Red.usuario_id:
 		cabeza = jugador.global_position + Vector3(0, 2.3, 0)
+		Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))
 		hud.poner_vida(int(d.get("vida", 0)), VIDA_MAX)
 	elif _remotos.has(obj):
 		cabeza = _remotos[obj].cabeza()

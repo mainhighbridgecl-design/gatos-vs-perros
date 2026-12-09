@@ -79,6 +79,7 @@ func _ready() -> void:
 	mundo.objetivo = jugador
 	mundo.region_cambiada.connect(aviso_region.mostrar)
 	jugador.camara = camara
+	jugador.mundo = mundo
 	jugador.colocar(mundo.centro_celda(inicio))
 	camara.objetivo = jugador
 	camara.global_position = camara._destino()

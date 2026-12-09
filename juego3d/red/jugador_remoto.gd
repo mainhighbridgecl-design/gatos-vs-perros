@@ -7,6 +7,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
@@ -23,7 +24,8 @@ var _golpes := -1                 # contador de ataques del otro: si sube, anima
 var _t_ataque := 0.0
 var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
 var _hab := [-100.0, 0.2, 1, 0.3]  # animación de una habilidad de arma (golpe_arma.gd)
-var _disparo_pendiente = null      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
+var _disparo_pendiente = null
+var _sonar_golpe := false          # el sonido de su arma suena al bajarla      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
 var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
 
@@ -77,10 +79,14 @@ func actualizar(d: Dictionary) -> void:
 	if _golpes >= 0 and g > _golpes and not ko:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
+		_sonar_golpe = true
 		if Ataque.a_distancia(raza) and d.has("gx"):
 			_disparo_pendiente = Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
 	_golpes = g
-	vida = int(d.get("vida", vida))
+	var nueva := int(d.get("vida", vida))
+	if nueva < vida and not ko:
+		Son.ef(("perro_" if raza.begins_with("perro_") else "gato_") + "herido", global_position + Vector3(0, 1, 0))
+	vida = nueva
 	poner_ko(bool(d.get("ko", false)))
 
 
@@ -109,6 +115,8 @@ func angulo() -> float:
 func poner_ko(valor: bool) -> void:
 	if valor == ko:
 		return
+	if valor:
+		Son.ef(("perro_" if raza.begins_with("perro_") else "gato_") + "ko", global_position + Vector3(0, 1, 0))
 	ko = valor
 	_modelo.rotation.x = -PI / 2.0 if ko else 0.0
 	if ko:
@@ -145,11 +153,16 @@ func _process(delta: float) -> void:
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
 			_paso = 1 - _paso
+			if _paso == 0:
+				Son.ef("paso_pasto", global_position, -8.0)
 	else:
 		_paso = 0
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta
+		if _sonar_golpe and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:
+			_sonar_golpe = false
+			Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))
 		if _disparo_pendiente != null and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:
 			var hasta: Vector3 = _disparo_pendiente
 			_disparo_pendiente = null

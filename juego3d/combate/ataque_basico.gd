@@ -40,6 +40,19 @@ const NORMAL := {
 const MADERA := Color8(130, 86, 48)
 
 
+## Sonido del golpe que entra según el arma (juego/audio/efectos).
+const IMPACTO := {
+	"mandoble": "impacto_corte", "dagas": "impacto_corte", "hachas": "impacto_corte", "lanza_escudo": "impacto_corte",
+	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
+	"punos": "impacto_contundente", "hueso": "impacto_contundente", "arco": "impacto_flecha",
+	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia",
+}
+
+
+static func sonido_impacto(raza: String) -> String:
+	return str(IMPACTO.get(arma(raza), "impacto"))
+
+
 static func arma(raza: String) -> String:
 	return ARMA.get(raza, "mandoble")
 

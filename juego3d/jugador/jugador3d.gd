@@ -12,6 +12,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
@@ -36,7 +37,9 @@ const DANIO_MAX := 80
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var _pedir_salto := false
 var _mirada_fija_hasta := 0.0
-var _hab := [-100.0, 0.2, 1, 0.3]    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
+var _hab := [-100.0, 0.2, 1, 0.3]
+var mundo: Node = null            # para saber qué suelo pisa (pasos)
+var _critico := false             # el último daño tirado fue crítico (sonido de impacto crítico)    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
@@ -51,6 +54,7 @@ var _t_ataque := 0.0              # tiempo que queda de la animación de ataque
 var _dur_ataque := 0.0
 var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataque2
 var _danio_pendiente := 0
+var _critico_pendiente := false
 var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en primera persona lo copia
 var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
 var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
@@ -165,6 +169,8 @@ func _particulas(colores: Array, cantidad: int, tam: float, plumas := false) -> 
 
 ## KO: se tumba de espaldas y le salen estrellitas sobre la cabeza (sin sangre).
 func poner_ko(valor: bool) -> void:
+	if valor and not ko:
+		Son.ef(sonido_voz("ko"), global_position + Vector3(0, 1, 0))
 	ko = valor
 	entrada = Vector2.ZERO
 	modelo.rotation.x = -PI / 2.0 if ko else 0.0
@@ -210,6 +216,7 @@ func _physics_process(delta: float) -> void:
 		_pedir_salto = false
 		if en_suelo and not ko and puede_mover_estados:
 			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
+			Son.ef("salto", global_position)
 			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
 			en_suelo = false
 	if _moviendo and Time.get_ticks_msec() / 1000.0 >= _mirada_fija_hasta:
@@ -295,6 +302,7 @@ func _animar_salto(delta: float) -> void:
 		meta = Vector3(0.9, 1.14, 0.9)
 	if en_suelo and _en_el_aire:
 		modelo.scale = Vector3(1.14, 0.8, 1.14)          # aterriza
+		Son.ef("chapuzon" if sonido_paso() == "paso_agua" else "aterrizar", global_position)
 	_en_el_aire = not en_suelo
 	modelo.scale = modelo.scale.lerp(meta, clampf(10.0 * delta, 0.0, 1.0))
 
@@ -305,6 +313,8 @@ func _animar(delta: float) -> void:
 		if _t_paso >= TIEMPO_PASO:
 			_t_paso = 0.0
 			_paso = 1 - _paso
+			if is_on_floor() and _paso == 0:
+				Son.ef(sonido_paso(), global_position, -4.0)
 	else:
 		_t_paso = 0.0
 		_paso = 0
@@ -326,6 +336,28 @@ func _animar(delta: float) -> void:
 
 func en_primera_persona() -> bool:
 	return camara != null and camara.get("primera_persona") == true
+
+
+## "gato_herido" / "perro_ko"... según el bando de la raza.
+func sonido_voz(que: String) -> String:
+	return ("perro_" if raza.begins_with("perro_") else "gato_") + que
+
+
+## Paso según el suelo: agua (o lava) / piedra (pueblo, puerto, montaña, fortaleza) / pasto (bosque, pantano).
+func sonido_paso() -> String:
+	if mundo == null or not mundo.has_method("celda_de"):
+		return "paso_pasto"
+	var c: Vector2i = mundo.celda_de(global_position)
+	if mundo.has_method("es_agua_o_lava") and mundo.es_agua_o_lava(c):
+		return "paso_agua"
+	if mundo.has_method("zona_en") and mundo.get("zonas") is Array:
+		var r: int = mundo.zona_en(c)
+		if r >= 0 and r < mundo.zonas.size():
+			var id := str(mundo.zonas[r].get("id", ""))
+			for piedra in ["pueblo", "puerto", "montana", "fort"]:
+				if id.begins_with(piedra):
+					return "paso_piedra"
+	return "paso_pasto"
 
 
 ## Habilidad de arma: anima `veces` golpes cada `cada` s, el golpe de cada uno a los `en` s (golpe_arma.gd).
@@ -402,6 +434,7 @@ func atacar() -> void:
 		return
 	_impacto = mejor
 	_danio_pendiente = danio
+	_critico_pendiente = _critico
 
 
 ## Daño de un golpe básico (con su propia tirada de crítico).
@@ -410,7 +443,8 @@ func _tirar_danio() -> int:
 	if progreso != null:
 		var v := progreso.valores()
 		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
-		if randf() < float(v["prob_critico"]):
+		_critico = randf() < float(v["prob_critico"])
+		if _critico:
 			danio = int(danio * float(v["danio_critico"]))
 	return danio
 
@@ -426,14 +460,17 @@ func _golpe_mano() -> void:
 	var obj := _impacto if _vivo(_impacto) and delante(_impacto, alcance_ataque() + 0.6) else elegir_objetivo()
 	_impacto = obj
 	if obj == null or ko:
+		if obj == null:
+			Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		Kit.texto(get_tree().current_scene, obj.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
 		return
+	Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))     # dos armas: un sonido por mano
 	var danio := maxi(1, int(round(_tirar_danio() * Ataque.DANIO_DOS_ARMAS)))
 	Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0),
 			[Color(1, 1, 0.85), Color(1, 0.85, 0.4), Color.WHITE], 10, 3.0, 0.3)   # chispa de impacto
-	_golpear(obj, danio)
+	_golpear(obj, danio, false, _critico)
 
 
 ## Alcance del ataque básico: el del arma + Ojo de cazador (pasiva de raza del Mau, +2 con el arco)
@@ -519,23 +556,29 @@ func _avanzar_ataque(delta: float) -> void:
 	_impacto = null
 	if ko:
 		return
+	Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))
 	if Ataque.a_distancia(raza):
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
+		var crit := _critico_pendiente
 		Ataque.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
-				func() -> void: _golpear(mejor, danio, true))
+				func() -> void: _golpear(mejor, danio, true, crit))
 	else:
-		_golpear(mejor, _danio_pendiente)
+		_golpear(mejor, _danio_pendiente, false, _critico_pendiente)
 
 
-func _golpear(mejor: Node3D, danio: int, a_distancia := false) -> void:
+func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false) -> void:
 	if mejor == null or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
+		if not a_distancia:
+			Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return
 	if not a_distancia and not delante(mejor, alcance_ataque() + 0.6):
+		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
+	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza), mejor.global_position + Vector3(0, 1, 0))
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	mejor.recibir_golpe(danio)
@@ -572,6 +615,7 @@ func recibir_danio(danio: int) -> void:
 	var final := maxi(1, int(round(danio * (1.0 - red))))
 	vida = maxf(0.0, vida - final)
 	_sin_danio = 0.0
+	Son.ef(sonido_voz("herido"), global_position + Vector3(0, 1, 0))
 	vida_cambiada.emit(int(vida), vida_max())
 	if vida <= 0.0:
 		poner_ko(true)
