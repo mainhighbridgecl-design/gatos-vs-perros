@@ -4,13 +4,13 @@ extends CharacterBody3D
 ## (8 direcciones). Caminando sube solo desniveles de 1 bloque (sube_caminando); para 2 o más hay que SALTAR
 ## (Espacio en PC, botón de salto en el celular): sube hasta valores()["salto"] bloques (según la raza y la agilidad).
 
-const ArmaBasica := preload("res://juego3d/combate/ataque_basico.gd")   # con preload: no depende de la lista de clases globales
-
 signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
+const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
@@ -349,7 +349,7 @@ func atacar() -> void:
 			_angulo = atan2(hacia.x, hacia.z)         # justo hacia él (a distancia se nota)
 		punto_ataque = mejor.global_position
 	else:
-		punto_ataque = global_position + frente * ArmaBasica.alcance(raza)
+		punto_ataque = global_position + frente * alcance_ataque()
 	if mejor == null:
 		return
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
@@ -365,10 +365,26 @@ func atacar() -> void:
 	_danio_pendiente = danio
 
 
+## Alcance del ataque básico: el del arma + Ojo de cazador (pasiva de raza del Mau, +2 con el arco)
+## + mejoras de habilidades (Ojo del halcón: +4 por 8 s).
+const PASIVAS_ALCANCE := {"mau_egipcio__ojo_de_cazador": 2.0}
+
+
+func alcance_ataque() -> float:
+	var a := Ataque.alcance(raza)
+	if progreso != null:
+		var ids: Array = [str(progreso.pasiva_raza().get("id", ""))] + Array(progreso.pasivas)
+		for id in ids:
+			a += float(PASIVAS_ALCANCE.get(str(id), 0.0))
+	if lanzador != null and Ataque.a_distancia(raza):
+		a += lanzador.mejora_valor("alcance")
+	return a
+
+
 ## El enemigo más cercano dentro del alcance del arma y del cono hacia donde mira; si no hay, el más cercano dentro
 ## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
 func elegir_objetivo() -> Node3D:
-	var alcance := ArmaBasica.alcance(raza)
+	var alcance := alcance_ataque()
 	var pp := en_primera_persona()
 	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
 	var en_cono: Node3D = null
@@ -408,13 +424,13 @@ func _avanzar_ataque(delta: float) -> void:
 	_impacto = null
 	if ko:
 		return
-	if ArmaBasica.a_distancia(raza):
+	if Ataque.a_distancia(raza):
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
-		ArmaBasica.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
+		Ataque.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
 				func() -> void: _golpear(mejor, danio))
 	else:
 		_golpear(mejor, _danio_pendiente)

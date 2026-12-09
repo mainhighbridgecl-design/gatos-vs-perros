@@ -68,7 +68,8 @@ local ALCANCE = 2.2                          -- cuerpo a cuerpo: 1.6 del cliente
 -- alcance del ataque básico según el arma de la raza (juego3d/combate/ataque_basico.gd) + margen:
 -- a distancia el daño llega cuando llega el proyectil, así que el margen es mayor
 local ALCANCE_RAZA = {
-  mau_egipcio = 10.5, beagle = 10.5,            -- arco, ballesta: 9
+  mau_egipcio = 16.5,                           -- arco 9 + Ojo de cazador 2 + Ojo del halcón 4
+  beagle = 10.5,                                -- ballesta: 9
   esfinge = 9.5, angora = 9.5,                  -- bastón: 8
   golden_retriever = 8.5, labrador = 8.5,       -- tótem, hueso: 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
