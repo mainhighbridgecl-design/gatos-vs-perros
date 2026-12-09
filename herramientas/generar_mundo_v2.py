@@ -1004,7 +1004,7 @@ def validar():
         c = cola.pop()
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n_ = (c[0] + dx, c[1] + dz)
-            if n_ not in vis and n_ in altura and abs(altura[n_] - altura[c]) <= E:
+            if n_ not in vis and n_ in altura and abs(altura[n_] - altura[c]) <= SALTO_MIN:
                 vis.add(n_)
                 cola.append(n_)
     faltan = [k for k, c in NODOS.items() if c not in vis]
@@ -1013,6 +1013,7 @@ def validar():
     return len(vis), faltan, APAR_P in vis
 
 
+SALTO_MIN = 2               # bloques: la raza que menos salta pasa 2 (caminando se sube 1, saltando 2 o más)
 VISIBLES = set()            # celdas a las que se llega caminando desde la base gatuna (las llena validar)
 
 

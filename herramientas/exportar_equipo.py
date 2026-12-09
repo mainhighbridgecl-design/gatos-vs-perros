@@ -33,13 +33,13 @@ BONO_SLOT = {
     "casco": {"vida": 1, "defensa": 1},
     "armadura": {"vida": 2, "defensa": 2},
     "pantalones": {"vida": 1, "resistencia": 1},
-    "zapatos": {"velocidad": 1, "defensa": 1},
+    "zapatos": {"velocidad": 1, "agilidad": 1},
 }
 BONO_ARMA = {   # según el arma de la clase
     "mandoble": {"fuerza": 2, "critico": 1}, "maza_escudo": {"fuerza": 2, "defensa": 1}, "hachas": {"fuerza": 2, "critico": 1},
-    "lanza_escudo": {"fuerza": 2, "defensa": 1}, "garrote": {"fuerza": 2, "velocidad": 1}, "punos": {"fuerza": 1, "velocidad": 2},
-    "dagas": {"fuerza": 1, "critico": 2}, "arco": {"fuerza": 1, "critico": 2}, "ballesta": {"fuerza": 2, "critico": 1},
-    "hueso": {"fuerza": 2, "habilidad": 1}, "piolet": {"fuerza": 2, "velocidad": 1},
+    "lanza_escudo": {"fuerza": 2, "defensa": 1}, "garrote": {"fuerza": 2, "agilidad": 1}, "punos": {"fuerza": 1, "agilidad": 2},
+    "dagas": {"fuerza": 1, "critico": 1, "agilidad": 1}, "arco": {"fuerza": 1, "critico": 1, "agilidad": 1}, "ballesta": {"fuerza": 2, "critico": 1},
+    "hueso": {"fuerza": 2, "habilidad": 1}, "piolet": {"fuerza": 2, "agilidad": 1},
     "baston": {"habilidad": 3}, "totem": {"habilidad": 2, "vida": 1},
 }
 NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Vendas de combate",
