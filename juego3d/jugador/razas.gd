@@ -79,6 +79,8 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 			if not ResourceLoader.exists(ruta):
 				continue
 			var n: Node3D = (load(ruta) as PackedScene).instantiate()
+			if "/arma_" in ruta:
+				n.name = "Arma"                  # las habilidades de arma le ponen el efecto (golpe_arma.gd)
 			for mi in n.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = material
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

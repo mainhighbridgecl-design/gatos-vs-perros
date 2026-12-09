@@ -13,6 +13,7 @@ signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
 signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px, pz}
 
+const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const VEL_PROYECTIL := 16.0
 const REGEN_MANA := 0.02                      # fracción del máximo por segundo
 const ANCHO_LINEA := 0.8
@@ -271,22 +272,27 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 	var forma := str(mec.get("forma", "propio"))
 	var alcance := float(mec.get("alcance", 0.0))
 	var radio := float(mec.get("radio", 0.0))
-	# primera persona: apunta hacia donde mira la cámara y solo elige objetivos delante de la vista
-	var mira: Vector3 = jugador.vista() if quien == jugador and jugador.has_method("vista") else Vector3.ZERO
-	var dir := dir_red if dir_red != Vector3.ZERO else (mira if mira != Vector3.ZERO else _frente_de(quien))
+	# las habilidades salen hacia donde mira el MODELO del personaje (no la cámara) y solo eligen objetivos delante
+	# (cono frontal); si el jugador está quieto y no hay nadie delante, se gira al más cercano dentro del alcance
+	var es_jugador: bool = quien == jugador and jugador.has_method("frente_modelo")
+	var frente: Vector3 = jugador.frente_modelo() if es_jugador else _frente_de(quien)
+	var dir := dir_red if dir_red != Vector3.ZERO else frente
 	var principal: Node3D = null
+	var r_busca := maxf(alcance + radio, 2.0) + 0.5
 	if not solo_visual and forma in ["proyectil", "linea", "cono", "area", "objetivo", "cadena", "carga", "muro", "trampa", "invocar"]:
-		principal = _mas_cercano(desde, maxf(alcance + radio, 2.0) + 0.5, [], quien, mira)
+		principal = _mas_cercano(desde, r_busca, [], quien, frente)
+		if principal == null and es_jugador and not jugador._moviendo and not jugador.en_primera_persona():
+			principal = _mas_cercano(desde, r_busca, [], quien)
 		if principal:
 			var hacia := principal.global_position - desde
 			hacia.y = 0.0
 			if hacia.length() > 0.05:
 				dir = hacia.normalized()
-				if quien == jugador:
-					jugador._mirar_hacia(dir)
+				if es_jugador:
+					jugador._angulo = atan2(dir.x, dir.z)
 					jugador.modelo.rotation.y = jugador._angulo
 	elif solo_visual:
-		principal = _mas_cercano(desde, maxf(alcance + radio, 2.0) + 0.5, [], quien)
+		principal = _mas_cercano(desde, r_busca, [], quien, dir)
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, 1)
 	var punto := desde + dir * alcance
@@ -323,8 +329,17 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 		# el aviso al servidor va antes que cualquier golpe (algunos son inmediatos)
 		lanzada.emit(id, {"x": desde.x, "z": desde.z, "dx": ctx["dir"].x, "dz": ctx["dir"].z,
 			"px": ctx["punto"].x, "pz": ctx["punto"].z})
-	Recetas.dibujar(id, ctx)
-	_mecanica(ctx)
+	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
+	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
+	var espera := GolpeArma.empezar(quien, id, mec, ctx)
+	if espera > 0.0:
+		_despues(espera, func() -> void:
+			if is_instance_valid(quien):
+				Recetas.dibujar(id, ctx)
+				_mecanica(ctx))
+	else:
+		Recetas.dibujar(id, ctx)
+		_mecanica(ctx)
 	return ctx
 
 
@@ -394,8 +409,11 @@ func _mecanica(ctx: Dictionary) -> void:
 			for g in golpes:
 				_despues(float(ctx["t_impacto"]) + g * float(mec.get("cada", 0.15)), func() -> void:
 					var obj: Node3D = ctx["principal"]
-					if obj == null or not is_instance_valid(obj) or not obj.is_in_group("objetivo_combate"):
-						obj = _mas_cercano(quien.global_position, float(mec.get("alcance", 2)) + 0.6, [], quien)
+					var al := float(mec.get("alcance", 2)) + 0.6
+					# solo pega delante del personaje: si el objetivo quedó atrás (se fue arrancando), busca otro delante
+					if obj == null or not is_instance_valid(obj) or not obj.is_in_group("objetivo_combate") \
+							or not _delante(quien, obj, al + 0.4):
+						obj = _mas_cercano(quien.global_position, al, [], quien, _frente_de(quien))
 					if obj:
 						_golpear_varios(ctx, [obj], float(mec.get("pct", 0)), g == golpes - 1))
 		"cadena":
@@ -873,8 +891,8 @@ func _mas_cercano(c: Vector3, alcance: float, excluir: Array = [], quien: Node3D
 		if o in excluir:
 			continue
 		var v := _plano(o.global_position - c)
-		if cono != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(cono) < 0.6:
-			continue                                   # fuera de la vista (primera persona)
+		if cono != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(cono) < 0.5:
+			continue                                   # detrás o al lado: fuera del cono frontal (120°)
 		var d := v.length() - _radio(o)
 		if d <= mejor_d:
 			mejor = o
@@ -932,6 +950,14 @@ func _escena() -> Node:
 
 func _frente() -> Vector3:
 	return _frente_de(jugador)
+
+
+## ¿`o` está delante de `q` (cono frontal de 120°) y a menos de `alcance`?
+func _delante(q: Node3D, o: Node3D, alcance: float) -> bool:
+	var v := _plano(o.global_position - q.global_position)
+	if v.length() - _radio(o) > alcance:
+		return false
+	return v.length() < 0.35 or v.normalized().dot(_frente_de(q)) >= 0.5
 
 
 func _frente_de(q: Node3D) -> Vector3:

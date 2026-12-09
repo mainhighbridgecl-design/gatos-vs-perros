@@ -11,6 +11,7 @@ signal derrotado                   # la vida llegó a 0 por un monstruo
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
+const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
@@ -34,7 +35,8 @@ const DANIO_MAX := 80
 @export var raza := "gato_maine_coon"
 const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
 var _pedir_salto := false
-var _mirada_fija_hasta := 0.0     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
+var _mirada_fija_hasta := 0.0
+var _hab := [-100.0, 0.2, 1, 0.3]    # animación de una habilidad de arma: [inicio s, golpe en s, veces, cada s]     # tras una habilidad que lo pone junto al objetivo: no se gira al caminar
 var _en_el_aire := false
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
@@ -311,6 +313,10 @@ func _animar(delta: float) -> void:
 		var hecho := _dur_ataque - _t_ataque
 		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza) else PREPARACION
 		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * cambio else Razas.CUADRO_ATAQUE2
+	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
+			float(_hab[3]), Ataque.dos_armas(raza))
+	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
+		activo = c_hab
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
@@ -320,6 +326,11 @@ func _animar(delta: float) -> void:
 
 func en_primera_persona() -> bool:
 	return camara != null and camara.get("primera_persona") == true
+
+
+## Habilidad de arma: anima `veces` golpes cada `cada` s, el golpe de cada uno a los `en` s (golpe_arma.gd).
+func animar_golpe(en: float, veces := 1, cada := 0.3) -> void:
+	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada]
 
 
 ## Queda mirando justo hacia `punto` (habilidades que lo dejan junto al objetivo) y lo mantiene `fijar` segundos
@@ -370,15 +381,13 @@ func atacar() -> void:
 	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza) else []
 	golpes += 1
 	var mejor := elegir_objetivo()
-	var frente := vista() if mira_con_camara() else Vector3(sin(_angulo), 0, cos(_angulo))
-	if mejor == null and mira_con_camara() and not en_primera_persona():
-		_angulo = atan2(frente.x, frente.z)           # detrás: se gira hacia donde mira la cámara
+	var frente := frente_modelo()
 	if mejor != null:
 		var hacia := mejor.global_position - global_position
 		hacia.y = 0.0
-		if hacia.length() > 0.01 and not en_primera_persona():
-			_mirar_hacia(hacia.normalized())
-			_angulo = atan2(hacia.x, hacia.z)         # justo hacia él (a distancia se nota)
+		if hacia.length() > 0.01 and not _moviendo and not en_primera_persona():
+			_angulo = atan2(hacia.x, hacia.z)         # quieto: se gira hacia él (auto-giro)
+			modelo.rotation.y = _angulo
 		punto_ataque = mejor.global_position
 	else:
 		punto_ataque = global_position + frente * alcance_ataque()
@@ -414,7 +423,7 @@ static func _vivo(o: Node3D) -> bool:
 
 ## Dos armas: golpe con la mano que baja. Si el objetivo ya cayó, va al siguiente dentro del alcance (o se pierde).
 func _golpe_mano() -> void:
-	var obj := _impacto if _vivo(_impacto) else elegir_objetivo()
+	var obj := _impacto if _vivo(_impacto) and delante(_impacto, alcance_ataque() + 0.6) else elegir_objetivo()
 	_impacto = obj
 	if obj == null or ko:
 		return
@@ -443,12 +452,29 @@ func alcance_ataque() -> float:
 	return a
 
 
-## El enemigo más cercano dentro del alcance del arma y del cono hacia donde mira; si no hay, el más cercano dentro
-## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
+## Hacia dónde mira el modelo del personaje (en el suelo): para ahí salen el ataque básico y las habilidades.
+func frente_modelo() -> Vector3:
+	return Vector3(sin(_angulo), 0.0, cos(_angulo))
+
+
+## ¿`o` está delante del personaje (cono frontal de CONO_FRONTAL) y dentro de `alcance`?
+const CONO_FRONTAL := 0.5          # coseno del medio ángulo: 60° a cada lado (cono de 120°)
+
+
+func delante(o: Node3D, alcance: float) -> bool:
+	var v := o.global_position - global_position
+	v.y = 0.0
+	var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
+	if d > alcance:
+		return false
+	return v.length() < 0.35 or v.normalized().dot(frente_modelo()) >= CONO_FRONTAL
+
+
+## El enemigo más cercano dentro del alcance y del cono frontal (hacia donde mira el MODELO, no la cámara).
+## Si no hay y el jugador está quieto, el más cercano dentro del alcance (atacar() lo gira hacia él);
+## si se está moviendo, no se gira: pega hacia donde camina.
 func elegir_objetivo() -> Node3D:
 	var alcance := alcance_ataque()
-	var pp := mira_con_camara()
-	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
 	var en_cono: Node3D = null
 	var d_cono := alcance
 	var cualquiera: Node3D = null
@@ -461,14 +487,13 @@ func elegir_objetivo() -> Node3D:
 		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
 		if d > alcance:
 			continue
-		var delante := v.length() < 0.3 or v.normalized().dot(frente) >= 0.5
-		if delante and d <= d_cono:
+		if delante(o, alcance) and d <= d_cono:
 			en_cono = o
 			d_cono = d
 		if d <= d_cual:
 			cualquiera = o
 			d_cual = d
-	if en_cono != null or pp:
+	if en_cono != null or _moviendo or en_primera_persona():
 		return en_cono
 	return cualquiera
 
@@ -501,14 +526,16 @@ func _avanzar_ataque(delta: float) -> void:
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
 		Ataque.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
-				func() -> void: _golpear(mejor, danio))
+				func() -> void: _golpear(mejor, danio, true))
 	else:
 		_golpear(mejor, _danio_pendiente)
 
 
-func _golpear(mejor: Node3D, danio: int) -> void:
+func _golpear(mejor: Node3D, danio: int, a_distancia := false) -> void:
 	if mejor == null or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
 		return
+	if not a_distancia and not delante(mejor, alcance_ataque() + 0.6):
+		return                                         # quedó detrás o lejos: el golpe falla al aire
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	mejor.recibir_golpe(danio)

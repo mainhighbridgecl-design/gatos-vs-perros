@@ -6,6 +6,7 @@ extends Node3D
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
+const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const SUAVIZADO := 12.0
 const SALTO_DIRECTO := 6.0        # si quedó muy lejos (reaparición, teletransporte) se pone de una
@@ -20,6 +21,8 @@ var vida := 2000
 var ko := false
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
+var cuadro_activo := 0             # el cuadro que se ve (el efecto de las habilidades de arma sigue al arma)
+var _hab := [-100.0, 0.2, 1, 0.3]  # animación de una habilidad de arma (golpe_arma.gd)
 var _disparo_pendiente = null      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
 var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
@@ -94,6 +97,15 @@ func _poner_equipo(eq) -> void:
 	_modelos = Razas.cargar_modelos_equipo(raza, _modelo, eq)
 
 
+## Habilidad de arma que lanzó (la vemos animar el golpe, golpe_arma.gd).
+func animar_golpe(en: float, veces := 1, cada := 0.3) -> void:
+	_hab = [Time.get_ticks_msec() / 1000.0, en, veces, cada]
+
+
+func angulo() -> float:
+	return _angulo
+
+
 func poner_ko(valor: bool) -> void:
 	if valor == ko:
 		return
@@ -147,6 +159,11 @@ func _process(delta: float) -> void:
 					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0))
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
+	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
+			float(_hab[3]), Ataque.dos_armas(raza))
+	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
+		activo = c_hab
+	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
 	var cam := get_viewport().get_camera_3d()

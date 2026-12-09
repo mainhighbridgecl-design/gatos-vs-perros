@@ -80,6 +80,8 @@ var detras := false
 var dist_detras := DIST_DETRAS
 var _dist_vista := DIST_DETRAS       # la que se usa (más corta si algo tapa)
 var _dist_dedos := 0.0
+var _sacudida := 0.0                 # intensidad (bloques) de la sacudida que queda
+var _sacudida_dur := 0.0
 var mirar_giro := 0.0                  # radianes (giro de la vista en primera persona)
 var mirar_incl := 0.0                  # grados (+ = hacia arriba)
 var _arma_pp: Node3D = null            # arma frente a la cámara: un hijo por cuadro (Razas.CUADROS)
@@ -97,7 +99,23 @@ func _ready() -> void:
 		global_position = _destino()
 
 
+## Sacudida leve (golpes fuertes): se suma a la posición unos instantes.
+func sacudir(intensidad: float, dur: float) -> void:
+	_sacudida = maxf(_sacudida, intensidad)
+	_sacudida_dur = maxf(_sacudida_dur, dur)
+
+
 func _process(delta: float) -> void:
+	_proceso_vista(delta)
+	if _sacudida_dur > 0.0:
+		_sacudida_dur -= delta
+		var s := _sacudida * clampf(_sacudida_dur / 0.25, 0.0, 1.0)
+		global_position += global_basis * Vector3(randf_range(-s, s), randf_range(-s, s), 0.0) * (1.0 if projection == PROJECTION_PERSPECTIVE else 6.0)
+		if _sacudida_dur <= 0.0:
+			_sacudida = 0.0
+
+
+func _proceso_vista(delta: float) -> void:
 	var sentido := _girando
 	if Input.is_physical_key_pressed(KEY_Q):
 		sentido += 1

@@ -82,6 +82,9 @@ static func _e(ctx: Dictionary) -> Node:
 
 
 static func _pecho(n: Node3D, alto := 1.1) -> Vector3:
+	# justo después del lanzamiento con arma, lo que sale "del pecho" sale de la punta del arma (golpe_arma.gd)
+	if alto >= 0.9 and n.has_meta("origen_arma") and float(n.get_meta("origen_arma_hasta", 0.0)) > Time.get_ticks_msec() / 1000.0:
+		return n.get_meta("origen_arma")
 	return n.global_position + Vector3(0, alto, 0)
 
 
@@ -1104,14 +1107,16 @@ static func mil_palmas(ctx: Dictionary) -> void:
 # ================================================================== GATO RUBIO
 
 ## Estrellitas amarillas girando sobre la cabeza del enemigo aturdido.
+## (El golpe, la energía del garrote, la estela, la onda de polvo y las grietas los pone golpe_arma.gd.)
 static func garrotazo(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var p: Vector3 = _pecho(ctx["principal"], 1.2) if ctx["principal"] != null and is_instance_valid(ctx["principal"]) else _pecho(q, 1.0) + ctx["dir"] * 1.2
-	Kit.corte_arco(_e(ctx), q.global_position, ctx["dir"], 1.2, -1.2, 0.4, [Color(0.6, 0.42, 0.22)], 0.2, 1.4, 2, 0.14, 1.3)
-	_tras(ctx, 0.1, func() -> void:
-		Kit.estallido(_e(ctx), p, RAYO, 12, 3.0, 0.3, 0.1)
-		if ctx["solo_visual"] and ctx["principal"] != null:
-			Kit.sobre_cabeza(ctx["principal"], _g(G_ESTRELLA, {"X": RAYO[0]}, 0.06, 1), 0.6, _alto(ctx["principal"]) + 0.4))
+	var obj = ctx["principal"]
+	if obj == null or not is_instance_valid(obj):
+		return
+	Kit.estallido(_e(ctx), _pecho(obj, 1.2), RAYO, 16, 3.5, 0.35, 0.12)
+	# estrellitas de aturdido girando sobre la cabeza (en el propio juego y en los demás)
+	for i in 3:
+		var estrella := _g(G_ESTRELLA, {"X": RAYO[i % RAYO.size()]}, 0.07, 1)
+		Kit.sobre_cabeza(obj, estrella, 1.6, _alto(obj) + 0.35 + 0.05 * i, 0.0, 0.4)
 
 
 ## Tres golpes con nubecitas de polvo y un "¡POW!" de cubitos en el último.
