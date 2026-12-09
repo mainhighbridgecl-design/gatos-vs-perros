@@ -127,6 +127,8 @@ class Efecto extends Node3D:
 	const DURA_GOLPE := 0.3
 	const POLVO := [Color(0.72, 0.58, 0.4), Color(0.6, 0.48, 0.32), Color(0.85, 0.74, 0.55)]
 	const RazasE := preload("res://juego3d/jugador/razas.gd")
+	const SonE := preload("res://juego3d/audio/son.gd")
+	const AtaqueE := preload("res://juego3d/combate/ataque_basico.gd")
 	var quien: Node3D
 	var tipo := "golpe"
 	var color := Color.WHITE
@@ -248,6 +250,9 @@ class Efecto extends Node3D:
 
 	func _golpe(i: int) -> void:
 		var esc: Node = get_parent()
+		# sonido del arma al bajarla (golpe o lanzamiento), del arma de su raza
+		var raza_q := str(quien.get("raza")) if quien.get("raza") != null else ""
+		SonE.ef(str(SonE.BLANDIR.get(AtaqueE.arma(raza_q), "blandir_punos")), quien.global_position + Vector3(0, 1, 0), -4.0)
 		var prep := RazasE.CUADRO_ATAQUE1
 		var golpe := RazasE.CUADRO_ATAQUE2
 		if dos_armas:

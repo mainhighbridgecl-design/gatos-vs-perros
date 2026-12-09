@@ -16,6 +16,7 @@ class_name Estados
 ##   debilitado(valor %) pega menos (flechita gris hacia abajo)   marcado(valor %) recibe más daño (mira roja)
 ##   escudo             burbuja que absorbe daño (ver escudo())
 
+const SonE := preload("res://juego3d/audio/son.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 const BLOQUEAN_MOVER := ["congelado", "aturdido", "derribado", "enredado"]
 const BLOQUEAN_ATAQUE := ["congelado", "aturdido", "derribado"]
@@ -84,6 +85,8 @@ func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien:
 	var d := {"hasta": hasta, "valor": valor, "desde": desde, "quien": quien, "t": 0.0, "dur": s}
 	if activos.has(tipo) and tipo in ["quemado", "veneno"]:
 		d["valor"] = valor + float(activos[tipo]["valor"]) * maxf(0.0, (float(activos[tipo]["hasta"]) - _ahora()) / float(activos[tipo]["dur"]))
+	if tipo == "aturdido" and not activos.has("aturdido"):
+		SonE.ef("hab_aturdido", global_position + Vector3(0, 1.5, 0), -3.0)
 	activos[tipo] = d
 	_crear_visual(tipo)
 	_sincronizar_objetivo()
@@ -163,6 +166,8 @@ func absorber(danio: float) -> float:
 		return danio
 	var usa := minf(escudo_resto, danio)
 	escudo_resto -= usa
+	if usa > 0.0:
+		SonE.ef("bloqueo", global_position + Vector3(0, 1, 0))
 	if is_instance_valid(_escudo_nodo):
 		_grietas(_escudo_nodo)
 		if escudo_resto <= 0.0:

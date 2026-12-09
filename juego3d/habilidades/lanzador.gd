@@ -14,6 +14,7 @@ signal fallo(slot: int)                       # sin maná, en enfriamiento o sin
 signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px, pz}
 
 const GolpeArma := preload("res://juego3d/habilidades/golpe_arma.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const VEL_PROYECTIL := 16.0
 const REGEN_MANA := 0.02                      # fracción del máximo por segundo
 const ANCHO_LINEA := 0.8
@@ -172,8 +173,10 @@ func al_recibir(danio: int) -> int:
 	if _pasiva("bloqueo") and randf() < 0.2:
 		d *= 0.5
 		_brilla("bloqueo")
+		Son.ef("bloqueo", jugador.global_position + Vector3(0, 1, 0))
 	d *= 1.0 - mejora_valor("defensa") / 200.0
 	if mejora_valor("bloqueo") > 0.0:
+		Son.ef("bloqueo", jugador.global_position + Vector3(0, 1, 0))
 		Kit.estallido(_escena(), jugador.global_position + Vector3(0, 1.2, 0) + _frente() * 0.9,
 				[Color(1, 0.9, 0.5), Color(1, 1, 1)], 10, 3.0, 0.3, 0.1)
 	var e := Estados.si_hay(jugador)
@@ -233,15 +236,18 @@ func lanzar_slot(slot: int) -> bool:
 	var id: String = progreso.activas[slot]
 	if id == "" or jugador.ko or jugador.control_externo or not jugador.puede_atacar_estados:
 		fallo.emit(slot)
+		Son.ef("ui_error")
 		return false
 	var h := progreso.habilidad(id)
 	var mec: Dictionary = h.get("mecanica", {})
 	if enfriamientos.has(id) or mana < float(h.get("mana", 0)) or mec.is_empty():
 		fallo.emit(slot)
+		Son.ef("ui_error")
 		return false
 	if mec.has("revive") and _aliado_ko(float(mec.get("alcance", 5))) == null:
 		Kit.texto(_escena(), jugador.global_position + Vector3(0, 2.4, 0), "No hay aliados KO cerca", Color(1, 0.6, 0.55), 40)
 		fallo.emit(slot)
+		Son.ef("ui_error")
 		return false
 	var costo := float(h.get("mana", 0))
 	if _pasiva("sobrecarga"):
@@ -329,6 +335,7 @@ func ejecutar(quien: Node3D, id: String, mec: Dictionary, solo_visual: bool, dir
 		# el aviso al servidor va antes que cualquier golpe (algunos son inmediatos)
 		lanzada.emit(id, {"x": desde.x, "z": desde.z, "dx": ctx["dir"].x, "dz": ctx["dir"].z,
 			"px": ctx["punto"].x, "pz": ctx["punto"].z})
+	_sonidos_al_lanzar(quien, id, mec)
 	# habilidades de arma: el personaje anima el golpe (o el lanzamiento) con el efecto en el arma, y la receta y el
 	# daño esperan al cuadro del golpe (golpe_arma.gd); las que mueven al personaje ya llegan a tiempo
 	var espera := GolpeArma.empezar(quien, id, mec, ctx)
@@ -950,6 +957,51 @@ func _escena() -> Node:
 
 func _frente() -> Vector3:
 	return _frente_de(jugador)
+
+
+## Sonidos al lanzar (local y remotos): el de su icono (hab_fuego, hab_hielo...) y los de lo que hace
+## (curar, mejora, invocar, trampa, carrera, cargar). El del arma lo pone golpe_arma.gd al bajar el arma.
+static var _iconos := {}
+
+
+func _sonidos_al_lanzar(quien: Node3D, id: String, mec: Dictionary) -> void:
+	var pos := quien.global_position + Vector3(0, 1, 0)
+	var icono := icono_de(id)
+	# varias capas a la vez (icono + arma + impacto + estado): cada una un poco más baja para no saturar
+	if icono != "":
+		Son.ef("hab_" + icono, pos, -3.0)
+	var forma := str(mec.get("forma", ""))
+	if mec.has("cura") or mec.has("cura_s") or mec.has("revive"):
+		Son.ef("hab_curar", pos, -3.0)
+	if mec.has("mejora") and forma in ["propio", "aliado", "circulo"]:
+		Son.ef("hab_mejora", pos, -3.0)
+	if mec.has("invoca"):
+		Son.ef("hab_invocar", pos, -3.0)
+	if forma == "trampa":
+		Son.ef("hab_trampa", pos, -3.0)
+	if mec.has("mov") or forma == "carga":
+		Son.ef("hab_carrera", pos, -4.0)
+	if float(mec.get("retraso", 0.0)) >= 0.4 or mec.get("canaliza", false):
+		Son.ef("hab_cargar", pos, -4.0)
+
+
+## Icono de una habilidad por id (de juego/datos/habilidades.json; sirve también para los remotos).
+static func icono_de(id: String) -> String:
+	if _iconos.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/habilidades.json"))
+		_juntar_iconos(d)
+	return str(_iconos.get(id, ""))
+
+
+static func _juntar_iconos(o) -> void:
+	if o is Dictionary:
+		if o.has("id") and o.has("icono"):
+			_iconos[str(o["id"])] = str(o["icono"])
+		for v in o.values():
+			_juntar_iconos(v)
+	elif o is Array:
+		for v in o:
+			_juntar_iconos(v)
 
 
 ## ¿`o` está delante de `q` (cono frontal de 120°) y a menos de `alcance`?
