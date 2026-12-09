@@ -1,6 +1,5 @@
 // Agua del mundo (clase 1): malla propia, separada de los cubos sólidos.
 // Opaca a propósito: sin transparencia ni lectura de profundidad, barata en GL Compatibility (Android).
-// (Avance 2 de gráficos del Pantano Pulga.)
 // Avance 9D: suma reflejo falso del sol, brillos largos y fresnel suave para acercarse al concept art.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_schlick_ggx;
@@ -11,17 +10,19 @@ uniform vec3 color_espuma : source_color = vec3(0.80, 0.90, 0.78);
 uniform float velocidad = 0.6;
 uniform float escala_ondas = 0.9;
 uniform float fuerza_ondas = 0.10;
-uniform float fuerza_espuma = 0.18;
+uniform float fuerza_espuma = 0.14;
 uniform float relieve_normal = 3.0;
-uniform float brillo = 0.08;
-uniform float oscuro_lados = 0.70;
-// Reflejo falso del sol (dirección hacia el Sol de principal3d.tscn).
+uniform float brillo = 0.06;
+uniform float oscuro_lados = 0.68;
+
+// Dirección del sol del nodo Sol en principal3d.tscn, aproximada.
+// Si cambias la rotación del Sol, ajusta este vector.
 uniform vec3 dir_sol = vec3(0.596, 0.375, -0.71);
-uniform vec3 color_reflejo : source_color = vec3(1.0, 0.80, 0.48);
-uniform float fuerza_reflejo = 1.0;    // 0.45 si se ve demasiado dorada
-uniform float largo_reflejo = 2.0;     // estira los brillos hacia la cámara
-uniform float fuerza_fresnel = 0.35;
-uniform vec3 color_cielo : source_color = vec3(0.95, 0.78, 0.52);
+uniform vec3 color_reflejo : source_color = vec3(1.0, 0.72, 0.36);
+uniform float fuerza_reflejo : hint_range(0.0, 2.0) = 0.75;
+uniform float ancho_reflejo : hint_range(0.02, 0.5) = 0.16;
+uniform float largo_reflejo : hint_range(0.1, 3.0) = 1.4;
+uniform float fuerza_fresnel : hint_range(0.0, 1.0) = 0.22;
 
 varying vec3 pos_mundo;
 varying vec3 normal_mundo;
@@ -38,6 +39,16 @@ float ondas(vec2 p, float t) {
 	return (a + b + c) / 3.0;
 }
 
+float rayas_reflejo(vec2 p, float t) {
+	// Rayas alargadas, rotadas en la dirección horizontal del sol.
+	vec2 s = normalize(vec2(dir_sol.x, dir_sol.z) + vec2(0.001, 0.0));
+	vec2 q = vec2(dot(p, s), dot(p, vec2(-s.y, s.x)));
+	float largo = sin(q.x * 0.55 + t * 0.9) * 0.5 + 0.5;
+	float fino = sin(q.y * 8.0 + sin(q.x * 0.25 + t) * 1.2) * 0.5 + 0.5;
+	float corte = smoothstep(1.0 - ancho_reflejo, 1.0, fino);
+	return corte * mix(0.45, 1.0, largo);
+}
+
 void fragment() {
 	vec3 base = mix(COLOR.rgb, tinte_pantano, mezcla_pantano);
 	float t = TIME * velocidad;
@@ -46,7 +57,7 @@ void fragment() {
 		float o = ondas(pos_mundo.xz, t);
 		base *= 1.0 + o * fuerza_ondas;
 
-		float espuma = smoothstep(0.82, 0.98, ondas(pos_mundo.xz * 1.7 + vec2(3.1, 1.7), t * 1.4));
+		float espuma = smoothstep(0.84, 0.98, ondas(pos_mundo.xz * 1.7 + vec2(3.1, 1.7), t * 1.4));
 		base = mix(base, color_espuma, espuma * fuerza_espuma);
 
 		float dx = ondas(pos_mundo.xz + vec2(0.1, 0.0), t) - o;
@@ -54,31 +65,26 @@ void fragment() {
 		vec3 n_mundo = normalize(vec3(-dx * relieve_normal, 1.0, -dz * relieve_normal));
 		NORMAL = normalize((VIEW_MATRIX * vec4(n_mundo, 0.0)).xyz);
 
-		ROUGHNESS = 0.25;
-		SPECULAR = 0.5;
+		vec3 v = normalize(CAMERA_POSITION_WORLD - pos_mundo);
+		float fres = pow(1.0 - clamp(dot(n_mundo, v), 0.0, 1.0), 2.2) * fuerza_fresnel;
 
-		// Reflejo falso del sol: el rayo de vista rebota en la ola y se compara con el sol.
-		vec3 cam = INV_VIEW_MATRIX[3].xyz;
-		vec3 v = normalize(cam - pos_mundo);
-		// normal "estirada": las ondas inclinan menos a lo largo de la vista -> brillos largos
-		vec3 n_ref = n_mundo;
-		vec2 lado = normalize(vec2(-v.z, v.x) + vec2(1e-4));
-		float a_lo_largo = dot(n_ref.xz, normalize(v.xz + vec2(1e-4)));
-		float a_lado = dot(n_ref.xz, lado);
-		vec2 h = lado * a_lado + normalize(v.xz + vec2(1e-4)) * a_lo_largo / max(largo_reflejo, 0.1);
-		n_ref = normalize(vec3(h.x, 1.0, h.y));
-		vec3 r = reflect(-v, n_ref);
-		float sol = max(dot(r, normalize(dir_sol)), 0.0);
-		float glint = pow(sol, 220.0) * 3.0 + pow(sol, 24.0) * 0.35;
-		float fres = pow(1.0 - clamp(v.y, 0.0, 1.0), 4.0);
-		base = mix(base, color_cielo * 0.55, fres * fuerza_fresnel);
-		EMISSION = color_reflejo * glint * fuerza_reflejo;
+		vec3 sol = normalize(dir_sol);
+		vec3 r = reflect(-sol, n_mundo);
+		float spec = pow(max(dot(r, v), 0.0), 18.0);
+		float rayas = rayas_reflejo(pos_mundo.xz, t) * largo_reflejo;
+		float reflejo = clamp(spec * 1.6 + rayas * 0.18 + fres, 0.0, 1.0);
+
+		base = mix(base, color_reflejo, reflejo * fuerza_reflejo);
+
+		ROUGHNESS = 0.22;
+		SPECULAR = 0.62;
+		EMISSION = base * brillo + color_reflejo * reflejo * 0.18;
 	} else {
 		base *= oscuro_lados;
 		ROUGHNESS = 1.0;
 		SPECULAR = 0.0;
+		EMISSION = base * brillo * 0.5;
 	}
 
 	ALBEDO = clamp(base, 0.0, 1.0);
-	EMISSION += ALBEDO * brillo;
 }
