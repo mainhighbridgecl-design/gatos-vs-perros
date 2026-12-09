@@ -25,8 +25,12 @@ var _local := false
 var lanzador: Lanzador = null
 
 
-## Teclas 1-4 en PC: lanzan la activa de cada slot.
+## Teclas 1-4 en PC: lanzan la activa de cada slot. Espacio: saltar.
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
+		jugador.saltar()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and lanzador != null:
 		var k: int = event.physical_keycode
 		if k >= KEY_1 and k <= KEY_4:
@@ -80,6 +84,7 @@ func _ready() -> void:
 	hud.ataque.connect(jugador.atacar)
 	hud.girar_camara.connect(camara.girar_continuo)
 	hud.primera_persona.connect(camara.alternar_primera_persona)
+	hud.saltar.connect(jugador.saltar)
 	camara.primera_persona_cambiada.connect(func(si: bool) -> void: hud.boton_ojo.activo = si)
 
 	# habilidades: maná, enfriamientos, lanzar desde los slots (o teclas 1-4 en PC)

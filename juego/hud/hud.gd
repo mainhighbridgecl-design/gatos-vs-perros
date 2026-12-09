@@ -4,12 +4,14 @@ extends CanvasLayer
 
 signal movimiento(vector: Vector2)
 signal ataque
+signal saltar                         # botón de salto (solo celular; en PC la tecla Espacio)
 signal primera_persona                # botón del ojo: alterna primera persona (en PC también la tecla V)
 signal girar_camara(sentido: int)   # +1 / -1 mientras se mantiene un botón de flecha, 0 al soltar (solo celular)
 signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la activa equipada)
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
+const BotonSalto := preload("res://juego/hud/boton_salto.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
 const RelojSlot := preload("res://juego/hud/reloj_slot.gd")
@@ -40,12 +42,28 @@ func _ready() -> void:
 	boton_ataque.presionado.connect(func() -> void: ataque.emit())
 	if tactil():
 		_armar_botones_girar()
+		_armar_boton_salto()
 	else:
 		# PC sin pantalla táctil: se mueve con WASD / flechas y gira con Q / E o el mouse
 		joystick.visible = false
 		joystick.set_process_input(false)
 	_armar_boton_ojo()
 	_armar_progreso()
+
+
+## Botón de salto: a la derecha del joystick (fuera de su zona de toque).
+func _armar_boton_salto() -> void:
+	var b := TextureRect.new()
+	b.set_script(BotonSalto)
+	b.name = "Saltar"
+	b.anchor_top = 1.0
+	b.anchor_bottom = 1.0
+	b.offset_left = 375.0
+	b.offset_right = 495.0
+	b.offset_top = -215.0
+	b.offset_bottom = -95.0
+	b.presionado.connect(func() -> void: saltar.emit())
+	$Raiz.add_child(b)
 
 
 ## Botón del ojo (primera persona): bajo los de girar en celular; en PC en el mismo lugar (no hay botones de girar).
