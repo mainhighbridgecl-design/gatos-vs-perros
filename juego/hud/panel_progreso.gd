@@ -1,6 +1,7 @@
 extends Control
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
 ##   STATS:       nivel, barra de experiencia, puntos libres y las 7 stats con su botón +.
@@ -78,8 +79,8 @@ func _ready() -> void:
 	panel.name = "Panel"
 	add_child(panel)
 
-	for i in 3:
-		var b := _boton(["Stats", "Habilidades", "Equipo"][i], 34)
+	for i in 4:
+		var b := _boton(["Stats", "Habilidades", "Equipo", "Opciones"][i], 34)
 		b.position = Vector2(40 + i * 330, 28)
 		b.size = Vector2(310, 88)
 		b.pressed.connect(_elegir_pestana.bind(i))
@@ -141,8 +142,10 @@ func _redibujar() -> void:
 		_armar_stats()
 	elif _pestana == 1:
 		_armar_habilidades()
-	else:
+	elif _pestana == 2:
 		_armar_equipo()
+	else:
+		_armar_opciones()
 
 
 # ------------------------------------------------------------------ pestaña STATS
@@ -219,7 +222,11 @@ func _armar_stats() -> void:
 		mas.position = Vector2(ancho - 110, 2)
 		mas.disabled = p.puntos_stat <= 0
 		mas.modulate = Color(1, 1, 1) if p.puntos_stat > 0 else Color(0.45, 0.45, 0.48, 0.85)
-		mas.pressed.connect(func() -> void: progreso.subir_stat(s))
+		mas.pressed.connect(func() -> void:
+			if progreso.subir_stat(s):
+				Son.ef("ui_punto")
+			else:
+				Son.ef("ui_error"))
 		mas.name = "Mas_" + s
 		fila.add_child(mas)
 		y += paso
@@ -227,7 +234,7 @@ func _armar_stats() -> void:
 
 ## Parte en dos líneas un texto más largo que `largo` letras (en el espacio más cerca de la mitad).
 static func _partir(t: String, largo: int) -> String:
-	if t.length() <= largo:
+	if t.length() <= largo or "\n" in t:
 		return t
 	var mitad := t.length() / 2
 	var mejor := -1
@@ -250,7 +257,7 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 		"resistencia":
 			return "-%d%% daño de habilidades" % roundi(float(v["reduccion_habilidades"]) * 100.0)
 		"agilidad":
-			return "ataque %d%% · movimiento %d%% · salto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
+			return "ataque %d%% · movimiento %d%%\nsalto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
 					roundi(float(v["velocidad"]) * 100.0), String.num(float(v["salto"]), 2).replace(".", ",")]
 		"critico":
 			return "%d%% de crítico" % roundi(float(v["prob_critico"]) * 100.0)
@@ -475,7 +482,13 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 		b.size = Vector2(430, 82)
 		b.name = "BotonDesbloquear"
 		b.add_theme_color_override("font_color", DORADO)
-		b.pressed.connect(func() -> void: progreso.desbloquear(id))
+		b.set_meta("sin_sonido", true)              # suena lo suyo, no el clic
+		var nueva := rango == 0
+		b.pressed.connect(func() -> void:
+			if progreso.desbloquear(id):
+				Son.ef("habilidad_nueva" if nueva else "ui_confirmar")
+			else:
+				Son.ef("ui_error"))
 		caja.add_child(b)
 	else:
 		var lm := _etiqueta(motivo, 24, ROJO)
@@ -516,6 +529,57 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 				else:
 					progreso.equipar(id, k))
 			caja.add_child(sb)
+
+
+# ------------------------------------------------------------------ pestaña OPCIONES
+
+## Volumen de la música y de los efectos (autoload Sonido; se guardan solos en user://audio.cfg).
+func _armar_opciones() -> void:
+	var s := get_tree().root.get_node_or_null("Sonido")
+	var t := _etiqueta("Sonido", 40, DORADO)
+	t.position = Vector2(30, 10)
+	_contenido.add_child(t)
+	var filas := [["Música", "volumen_musica", "poner_volumen_musica"], ["Efectos", "volumen_efectos", "poner_volumen_efectos"]]
+	for i in filas.size():
+		var f: Array = filas[i]
+		var y := 110.0 + i * 140.0
+		var l := _etiqueta(f[0], 36)
+		l.position = Vector2(30, y)
+		_contenido.add_child(l)
+		var sl := HSlider.new()
+		sl.name = "Volumen" + str(f[0])
+		sl.min_value = 0.0
+		sl.max_value = 1.0
+		sl.step = 0.05
+		sl.position = Vector2(260, y + 4)
+		sl.size = Vector2(900, 56)
+		sl.value = float(s.get(f[1])) if s != null else 1.0
+		# barra gruesa (para el dedo) con los colores del panel: fondo oscuro, lleno dorado
+		var fondo_sl := StyleBoxFlat.new()
+		fondo_sl.bg_color = Color(0.12, 0.1, 0.16)
+		fondo_sl.border_color = DORADO
+		fondo_sl.set_border_width_all(2)
+		fondo_sl.set_corner_radius_all(10)
+		fondo_sl.content_margin_top = 10
+		fondo_sl.content_margin_bottom = 10
+		var lleno := StyleBoxFlat.new()
+		lleno.bg_color = DORADO.darkened(0.15)
+		lleno.set_corner_radius_all(10)
+		lleno.content_margin_top = 10
+		lleno.content_margin_bottom = 10
+		sl.add_theme_stylebox_override("slider", fondo_sl)
+		sl.add_theme_stylebox_override("grabber_area", lleno)
+		sl.add_theme_stylebox_override("grabber_area_highlight", lleno)
+		var pct := _etiqueta("%d%%" % roundi(sl.value * 100.0), 32, CREMA)
+		pct.position = Vector2(1190, y)
+		sl.value_changed.connect(func(v: float) -> void:
+			pct.text = "%d%%" % roundi(v * 100.0)
+			if s != null:
+				s.call(f[2], v)
+			if f[1] == "volumen_efectos":
+				Son.ef("ui_punto"))
+		_contenido.add_child(sl)
+		_contenido.add_child(pct)
 
 
 # ------------------------------------------------------------------ pestaña EQUIPO

@@ -11,6 +11,7 @@ signal habilidad(slot: int)         # tocó el slot 0..3 de habilidad (lanzar la
 
 const BotonGirar := preload("res://juego/hud/boton_girar.gd")
 const BotonOjo := preload("res://juego/hud/boton_ojo.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const BotonSalto := preload("res://juego/hud/boton_salto.gd")
 const BotonProgreso := preload("res://juego/hud/boton_progreso.gd")
 const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
@@ -252,6 +253,8 @@ func abrir_progreso(pestana: int = -1) -> void:
 	add_child(capa)
 	capa.add_child(panel_progreso)
 	panel_progreso.cerrado.connect(capa.queue_free)
+	Son.ef("ui_abrir")
+	panel_progreso.cerrado.connect(func() -> void: Son.ef("ui_cerrar"))
 
 
 func _controles_activos(si: bool) -> void:
@@ -322,7 +325,13 @@ func poner_energia(actual: int, maximo: int) -> void:
 	texto_energia.text = "%d/%d" % [actual, maximo]
 
 
+var _monedas := -1
+
+
 func poner_monedas(cantidad: int) -> void:
+	if _monedas >= 0 and cantidad > _monedas:
+		Son.ef("moneda")
+	_monedas = cantidad
 	texto_monedas.text = _miles(cantidad)
 
 
