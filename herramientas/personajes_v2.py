@@ -182,12 +182,13 @@ POSES_ATAQUE = {
     "garrote":      {"ataque1": {"d": (-145, 40)}, "ataque2": {"d": (60, -110)}},           # garrotazo
     "piolet":       {"ataque1": {"d": (-150, 40)}, "ataque2": {"d": (55, -125)}},           # piolet clavado
     "maza_escudo":  {"ataque1": {"d": (-140, 40), "i": (35, 35)}, "ataque2": {"d": (55, -105), "i": (25, 25)}},
-    "hachas":       {"ataque1": {"d": (-150, 45), "i": (-150, 45)}, "ataque2": {"d": (60, -110), "i": (60, -110)}},
+    # dos armas: ataque1 = golpe derecho (la izquierda se prepara), ataque2 = golpe izquierdo (la derecha vuelve)
+    "hachas":       {"ataque1": {"d": (60, -110), "i": (-150, 45)}, "ataque2": {"d": (-150, 45), "i": (60, -110)}},
     "baston":       {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},             # golpe de bastón
     "totem":        {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},
     "hueso":        {"ataque1": {"d": (-155, 55)}, "ataque2": {"d": (80, -40)}},            # lanzar hueso
-    "dagas":        {"ataque1": {"d": (-35, -35), "i": (55, -55)}, "ataque2": {"d": (90, -90), "i": (-30, -30)}},   # estocada
-    "punos":        {"ataque1": {"d": (-30, -30), "i": (70, 70)}, "ataque2": {"d": (92, 92), "i": (15, 15)}},     # puñetazo
+    "dagas":        {"ataque1": {"d": (90, -90), "i": (-35, -35)}, "ataque2": {"d": (-35, -35), "i": (90, -90)}},   # estocada derecha, izquierda
+    "punos":        {"ataque1": {"d": (92, 92), "i": (-25, -25)}, "ataque2": {"d": (-25, -25), "i": (92, 92)}},   # puñetazo derecho, izquierdo
     "lanza_escudo": {"ataque1": {"d": (5, -90), "i": (40, 40)}, "ataque2": {"d": (85, -90), "i": (25, 25)}},       # estocada
     "arco":         {"ataque1": {"i": (80, 0), "d": (60, 60)}, "ataque2": {"i": (80, 0), "d": (-45, -45)}},       # tensar y soltar
     "ballesta":     {"ataque1": {"d": (80, 0)}, "ataque2": {"d": (72, 14)}},                 # apuntar y disparar
