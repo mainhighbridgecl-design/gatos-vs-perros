@@ -116,6 +116,8 @@ func poner_calidad_visual(nivel: int) -> void:
 		if raiz == null or not is_instance_valid(raiz):
 			continue
 		for mi in raiz.find_children("*", "MeshInstance3D", true, false):
+			# la sombra del personaje sigue la calidad: solo en 0 y 1 (en 2 y 3 el sol tampoco tiene sombras)
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _calidad_visual < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
 				mat.set_shader_parameter("calidad", _calidad_visual)
