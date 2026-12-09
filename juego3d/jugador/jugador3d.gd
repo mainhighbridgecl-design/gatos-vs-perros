@@ -66,8 +66,12 @@ var _estrellas: Node3D = null
 var progreso: Progresion = null   # stats del personaje (juego3d/progresion/progresion.gd)
 var vida := -1.0                  # vida actual contra monstruos (-1 = llena al empezar)
 var _sin_danio := 0.0
-const REGENERA_TRAS := 6.0        # segundos sin recibir daño para empezar a recuperarse
-const REGENERA := 0.03            # fracción de la vida máxima por segundo
+## Recuperación de vida: poca y fija según el nivel (no según la vida máxima, y sin el arranque rápido al salir de
+## combate): REGENERA_BASE + REGENERA_POR_NIVEL × nivel por segundo; la mitad los REGENERA_TRAS s después de un golpe.
+const REGENERA_TRAS := 4.0
+const REGENERA_BASE := 1.0
+const REGENERA_POR_NIVEL := 0.1          # nivel 1: 1,1/s · nivel 25: 3,5/s · nivel 50: 6/s
+const REGENERA_EN_COMBATE := 0.5
 
 # habilidades y efectos de estado (juego3d/habilidades/): los escriben Lanzador y Estados
 var lanzador: Node = null         # Lanzador: maná, enfriamientos y mejoras activas
@@ -642,6 +646,15 @@ func _regenerar(delta: float) -> void:
 		return
 	_sin_danio += delta
 	var m := vida_max()
-	if _sin_danio >= REGENERA_TRAS and vida < m:
-		vida = minf(m, vida + m * REGENERA * delta)
-		vida_cambiada.emit(int(vida), m)
+	if vida < m:
+		var antes := int(vida)
+		vida = minf(m, vida + regenera_vida() * delta)
+		if int(vida) != antes:
+			vida_cambiada.emit(int(vida), m)
+
+
+## Vida que recupera por segundo ahora (sube con el nivel; la mitad poco después de recibir daño).
+func regenera_vida() -> float:
+	var nivel := progreso.nivel if progreso != null else 1
+	var r := REGENERA_BASE + REGENERA_POR_NIVEL * nivel
+	return r * (REGENERA_EN_COMBATE if _sin_danio < REGENERA_TRAS else 1.0)

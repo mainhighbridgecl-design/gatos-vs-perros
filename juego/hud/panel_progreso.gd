@@ -248,7 +248,8 @@ static func _partir(t: String, largo: int) -> String:
 func _valor_stat(s: String, v: Dictionary) -> String:
 	match s:
 		"vida":
-			return "%d de vida máxima" % int(v["vida_max"])
+			# regeneración: la misma fórmula que jugador3d.regenera_vida() (fuera de combate)
+			return "%d de vida · recupera %s/s" % [int(v["vida_max"]), _numero(1.0 + 0.1 * progreso.nivel)]
 		"fuerza":
 			return "%d–%d de ataque" % [int(v["ataque_min"]), int(v["ataque_max"])]
 		"habilidad":
