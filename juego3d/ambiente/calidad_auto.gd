@@ -83,6 +83,7 @@ func _aplicar(n: int) -> void:
 	if vegetacion != null and is_instance_valid(vegetacion):
 		vegetacion.set("radio", 26 if n < 3 else 16)
 		vegetacion.set("separacion", 3 if n < 3 else 4)
+		vegetacion.set("lod_cerca", 14 if n < 3 else 8)
 		vegetacion.set("_ultima_celda", Vector2i(999999, 999999))   # fuerza el rellenado
 	var vp := get_viewport()
 	if vp != null:

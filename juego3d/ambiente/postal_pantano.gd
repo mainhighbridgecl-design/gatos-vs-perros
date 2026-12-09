@@ -17,6 +17,8 @@ const REVISAR_MUROS_CADA := 0.4
 var _construido := false
 var _puente := Rect2()                   # huella del puente en celdas, para abrir los muros del agua
 var _reloj := 0.0
+var _luz: OmniLight3D = null
+@export var alcance_luz := 70.0          # la luz de la torre solo se enciende de cerca (las omni son caras en Android)
 
 
 func _ready() -> void:
@@ -30,6 +32,11 @@ func _process(delta: float) -> void:
 		var p := objetivo.global_position
 		if Vector2(p.x, p.z).distance_to(Vector2(centro.x, centro.y)) < distancia_construir:
 			_construir()
+		return
+	var d := objetivo.global_position.distance_to(_centro_puente())
+	if _luz != null:
+		_luz.visible = d < alcance_luz
+	if d > 70.0:
 		return
 	_reloj -= delta
 	if _reloj <= 0.0:
@@ -196,14 +203,14 @@ func _hacer_torre(c: Vector2i) -> void:
 	cuerpo.add_child(cs)
 	add_child(cuerpo)
 
-	var luz := OmniLight3D.new()
-	luz.position = p + Vector3(0, 13.6, 0)
-	luz.light_color = Color(1.0, 0.76, 0.42)
-	luz.light_energy = 6.0
-	luz.omni_range = 22.0
-	luz.omni_attenuation = 0.7
-	luz.shadow_enabled = false
-	add_child(luz)
+	_luz = OmniLight3D.new()
+	_luz.position = p + Vector3(0, 13.6, 0)
+	_luz.light_color = Color(1.0, 0.76, 0.42)
+	_luz.light_energy = 6.0
+	_luz.omni_range = 22.0
+	_luz.omni_attenuation = 0.7
+	_luz.shadow_enabled = false
+	add_child(_luz)
 
 
 func _tierra_cerca(c: Vector2i) -> Vector2i:
@@ -244,7 +251,7 @@ func _hacer_camino(desde: Vector2i, dir: int) -> void:
 			if not mundo.has_method("clase_en") or int(mundo.clase_en(cp)) == 0:
 				_caja(st, Vector3(cp.x + 0.5, _suelo(cp) + 0.3, cp.y + 0.5), Vector3(1.1, 0.6, 0.9), piedra)
 	if puesto:
-		_malla(st, "Camino_%d" % dir)
+		_malla(st, "Camino_%d" % dir, 70.0, false)
 
 
 # ------------------------------------------------------------------ arboledas que encuadran
@@ -266,7 +273,7 @@ func _hacer_arboledas(ini: int, fin: int, z: int) -> void:
 			_arbol(st, Vector3(c.x + 0.5, _suelo(c), c.y + 0.5), 0.85 + float((k * 3) % 7) * 0.09)
 			n += 1
 	if n > 0:
-		_malla(st, "Arboleda")
+		_malla(st, "Arboleda", 95.0, false)
 
 
 func _arbol(st: SurfaceTool, p: Vector3, esc: float) -> void:
@@ -317,7 +324,13 @@ func _caja(st: SurfaceTool, centro_caja: Vector3, tam: Vector3, col: Color) -> v
 		st.add_vertex(verts[i] + centro_caja)
 
 
-func _malla(st: SurfaceTool, nombre: String) -> void:
+func _centro_puente() -> Vector3:
+	var c := _puente.position + _puente.size * 0.5
+	return Vector3(c.x, objetivo.global_position.y, c.y)
+
+
+## alcance: distancia a partir de la cual la pieza deja de dibujarse (0 = siempre visible).
+func _malla(st: SurfaceTool, nombre: String, alcance: float = 0.0, sombra: bool = true) -> void:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.roughness = 1.0
@@ -326,5 +339,8 @@ func _malla(st: SurfaceTool, nombre: String) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = nombre
 	mi.mesh = st.commit()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sombra else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if alcance > 0.0:
+		mi.visibility_range_end = alcance
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 	add_child(mi)
