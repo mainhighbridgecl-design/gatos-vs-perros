@@ -172,7 +172,6 @@ const PASIVAS_STATS := {
 	"cuerpo_templado": {"vida": 10, "defensa": 10},
 	"brazos_fuertes": {"ataque": 10},
 	"duro_de_roer": {"vida": 12},
-	"pelaje_impermeable": {"defensa": 10},
 }
 
 
@@ -450,6 +449,9 @@ func desde_diccionario(d: Dictionary) -> void:
 	for id in rg:
 		if not habilidad(str(id)).is_empty():
 			rangos[str(id)] = clampi(int(rg[id]), 1, RANGO_MAX)
+		else:
+			# habilidad que ya no existe (el Labrador pasó de Lanzador de huesos a Brujo): se devuelven sus puntos
+			puntos_habilidad += clampi(int(rg[id]), 0, RANGO_MAX)
 	activas = _slots(d.get("activas", []), SLOTS_ACTIVAS, "activa")
 	pasivas = _slots(d.get("pasivas", []), SLOTS_PASIVAS, "pasiva")
 	equipo = {}

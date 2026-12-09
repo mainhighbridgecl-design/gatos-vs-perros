@@ -39,11 +39,11 @@ BONO_ARMA = {   # según el arma de la clase
     "mandoble": {"fuerza": 2, "critico": 1}, "maza_escudo": {"fuerza": 2, "defensa": 1}, "hachas": {"fuerza": 2, "critico": 1},
     "lanza_escudo": {"fuerza": 2, "defensa": 1}, "garrote": {"fuerza": 2, "agilidad": 1}, "punos": {"fuerza": 1, "agilidad": 2},
     "dagas": {"fuerza": 1, "critico": 1, "agilidad": 1}, "arco": {"fuerza": 1, "critico": 1, "agilidad": 1}, "ballesta": {"fuerza": 2, "critico": 1},
-    "hueso": {"fuerza": 2, "habilidad": 1}, "piolet": {"fuerza": 2, "agilidad": 1},
+    "baculo": {"habilidad": 2, "critico": 1}, "piolet": {"fuerza": 2, "agilidad": 1},
     "baston": {"habilidad": 3}, "totem": {"habilidad": 2, "vida": 1},
 }
 NOMBRE_ARMA = {"mandoble": "Mandoble", "baston": "Bastón", "arco": "Arco", "dagas": "Dagas", "punos": "Vendas de combate",
-               "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "hueso": "Hueso arrojadizo",
+               "garrote": "Garrote", "maza_escudo": "Maza y escudo", "totem": "Tótem", "baculo": "Báculo de calavera",
                "ballesta": "Ballesta", "hachas": "Hachas", "lanza_escudo": "Lanza y escudo", "piolet": "Piolet"}
 NOMBRE_PIEZA = {
     "pesado": {"casco": "Yelmo", "armadura": "Coraza", "pantalones": "Grebas", "zapatos": "Botas de placas"},

@@ -15,6 +15,9 @@ vx.SS = 2; vx.S = 7 * vx.SS; vx.A = vx.S * 0.866; vx.B = vx.S * 0.5
 
 PINK, BLACK, WHITE = (238, 146, 156), (22, 18, 22), (250, 250, 250)
 GOLD = (236, 190, 72)
+OJO_BRUJO = (110, 255, 140)       # verde que brilla (está en herramientas/equipo.py BRILLOS)
+HUESO_B, HUESO_O = (238, 232, 212), (196, 188, 166)
+MADERA_OSC = (66, 44, 52)
 LEATHER, LEATHER_D = (110, 72, 44), (80, 52, 32)
 WOOD = (130, 86, 48)
 BLADE, BLADE_E = (214, 226, 240), (150, 210, 255)
@@ -31,7 +34,8 @@ def cla(c, f=1.25):
 # ----------------------------------------------------------------------------- razas
 # pelo: base, secundario (rayas/manchas), claro (hocico/pecho); patron: rayas|manchas|puntos|liso|silla|tricolor|mascara
 # orejas: mechon|grandes|normal|caidas|largas|erguidas|chicas
-# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|arco|dagas|punos|garrote|maza_escudo|totem|hueso|ballesta|hachas|lanza_escudo|piolet
+# equipo: armadura|tunica|ligera|gi ; arma: mandoble|baston|baculo|arco|dagas|punos|garrote|maza_escudo|totem|ballesta|hachas|lanza_escudo|piolet
+# brujo: túnica morada y negra, capucha, ojos verdes que brillan (equipo.BRILLOS) y colgante de luna (colgante=True)
 RAZAS = [
     ("gato", "maine_coon", dict(cola="esponjosa", cuerpo="rayas", pelo=(204, 120, 52), pelo2=(150, 78, 34), claro=(244, 222, 186), ojo=(255, 206, 60), patron="rayas", orejas="mechon",
                                 equipo="armadura", ropa=(70, 76, 96), ribete=GOLD, capa=(178, 38, 46), arma="mandoble", melena=True)),
@@ -51,8 +55,9 @@ RAZAS = [
                                       equipo="armadura", ropa=(110, 116, 128), ribete=(200, 160, 80), capa=(120, 40, 40), arma="maza_escudo", melena=True, ancho=2)),
     ("perro", "golden_retriever", dict(cola="plumosa", flecos=True, pelo=(222, 168, 88), pelo2=(196, 140, 66), claro=(240, 206, 148), ojo=(120, 80, 40), patron="liso", orejas="caidas",
                                        equipo="tunica", ropa=(92, 128, 70), ribete=(170, 120, 70), capa=None, arma="totem", orbe=(120, 240, 140))),
-    ("perro", "labrador", dict(cola="nutria", pelo=(122, 76, 46), pelo2=(98, 60, 36), claro=(150, 100, 64), ojo=(170, 120, 60), patron="liso", orejas="caidas",
-                               equipo="ligera", ropa=(150, 110, 70), ribete=(230, 226, 210), capa=None, arma="hueso")),
+    ("perro", "labrador", dict(cola="nutria", pelo=(122, 76, 46), pelo2=(98, 60, 36), claro=(150, 100, 64), ojo=OJO_BRUJO, patron="liso", orejas="caidas",
+                               equipo="tunica", ropa=(78, 40, 112), ribete=(30, 24, 38), capa=(26, 22, 34), arma="baculo", capucha=True,
+                               colgante=True, paleta_equipo="brujo")),
     ("perro", "beagle", dict(antes=True, pelo=(178, 104, 50), pelo2=(44, 36, 34), claro=(248, 244, 236), ojo=(120, 70, 36), patron="tricolor", orejas="largas",
                              equipo="ligera", ropa=(74, 110, 60), ribete=(170, 130, 80), capa=(60, 90, 48), arma="ballesta")),
     ("perro", "rottweiler", dict(cola="corta", puntos_cejas=(168, 96, 44), pelo=(36, 32, 34), pelo2=(168, 96, 44), claro=(168, 96, 44), ojo=(150, 90, 40), patron="mascara", orejas="chicas",
@@ -139,6 +144,12 @@ def _personaje(lado, p, paso, con_arma, brazos):
         b(0, 22, 2, W, 2, 8, p["bufanda"]); b(W - 3, 18, 10, 2, 4, 1, p["bufanda"])
     else:
         b(1, 22, 2, W - 2, 2, 8, osc(ROPA, 0.85) if eq != "ligera" else ROPA)
+    if p.get("colgante"):                                  # brujo: collar plateado con colgante de luna
+        b(1, 22, 10, W - 2, 1, 1, (150, 150, 165))
+        cx = W // 2
+        for (x, y) in [(cx, 21), (cx - 1, 20), (cx - 1, 19), (cx - 1, 18), (cx, 17), (cx + 1, 21), (cx + 1, 17)]:
+            put(x, y, 11, (246, 238, 170))
+        put(cx, 21, 10, (150, 150, 165))
     # ---- hombros y brazos (se balancean al caminar)
     for i, ax in enumerate((-5, W)):
         dz = -brazos if i == 0 else brazos
@@ -186,7 +197,7 @@ POSES_ATAQUE = {
     "hachas":       {"ataque1": {"d": (60, -110), "i": (-150, 45)}, "ataque2": {"d": (-150, 45), "i": (60, -110)}},
     "baston":       {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},             # golpe de bastón
     "totem":        {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},
-    "hueso":        {"ataque1": {"d": (-155, 55)}, "ataque2": {"d": (80, -40)}},            # lanzar hueso
+    "baculo":       {"ataque1": {"d": (-120, 20)}, "ataque2": {"d": (75, -95)}},             # golpe de báculo (brujo)
     "dagas":        {"ataque1": {"d": (90, -90), "i": (-35, -35)}, "ataque2": {"d": (-35, -35), "i": (90, -90)}},   # estocada derecha, izquierda
     "punos":        {"ataque1": {"d": (92, 92), "i": (-25, -25)}, "ataque2": {"d": (-25, -25), "i": (92, 92)}},   # puñetazo derecho, izquierdo
     "lanza_escudo": {"ataque1": {"d": (5, -90), "i": (40, 40)}, "ataque2": {"d": (85, -90), "i": (25, 25)}},       # estocada
@@ -367,9 +378,13 @@ def cabeza(m, lado, p, W):
         largo = 9 if o == "caidas" else 12
         for ex in (-2, 15):
             b(x0 + ex, 35 - largo, 3, 2, largo, 6, osc(PEL2 if (p.get("antes") and p["patron"] == "tricolor") else PEL, 0.85))
-    # capucha opcional
+    # capucha opcional (el brujo: con borde negro adelante y caída por la nuca; las orejas asoman a los lados)
     if p.get("capucha"):
         b(x0 - 1, 33, 0, 17, 4, 11, p["ropa"])
+        if p.get("colgante"):
+            b(x0 - 1, 33, 10, 17, 1, 1, p["ribete"])
+            b(x0 + 1, 37, 2, 13, 1, 7, osc(p["ropa"], 0.85))
+            b(x0, 24, 0, 15, 9, 1, osc(p["ropa"], 0.8))
 
 
 def cola(m, lado, p, W):
@@ -441,6 +456,12 @@ def arma(m, p, W, paso, pata):
     elif a == "baston":
         br(xr, 2, 8, 2, 30, 2, WOOD); br(xr - 1, 31, 7, 4, 1, 4, GOLD); br(xr - 1, 32, 7, 4, 4, 4, p.get("orbe", (255, 200, 80)))
         puno(W, dr)
+    elif a == "baculo":                                    # brujo: báculo oscuro con calavera de hueso
+        br(xr, 2, 8, 2, 28, 2, MADERA_OSC); br(xr - 1, 28, 7, 4, 1, 4, (112, 58, 160))
+        br(xr - 1, 29, 7, 4, 4, 4, HUESO_B); br(xr, 28, 8, 2, 1, 2, HUESO_O)           # cráneo y mandíbula
+        br(xr - 1, 31, 10, 1, 1, 1, OJO_BRUJO); br(xr + 2, 31, 10, 1, 1, 1, OJO_BRUJO)  # cuencas que brillan
+        br(xr, 30, 10, 2, 1, 1, HUESO_O); br(xr - 1, 33, 8, 4, 1, 2, HUESO_O)
+        puno(W, dr)
     elif a == "totem":
         br(xr, 2, 8, 2, 28, 2, WOOD); br(xr - 1, 28, 7, 4, 5, 4, (150, 100, 60)); br(xr, 33, 8, 2, 2, 2, p.get("orbe", (120, 240, 140)))
         for (dx, dy) in [(-2, 30), (4, 31)]:
@@ -466,11 +487,6 @@ def arma(m, p, W, paso, pata):
         puno(W, dr)
         # escudo en el brazo izquierdo, por fuera de la hombrera (x -6)
         b(xl - 3, 3, 2 + dl, 1, 22, 10, p["ropa"]); b(xl - 4, 8, 5 + dl, 1, 10, 4, p["ribete"]); b(xl - 5, 12, 6 + dl, 1, 2, 2, GOLD)
-    elif a == "hueso":
-        br(xr, 9, 8, 2, 12, 2, (240, 236, 220)); br(xr - 1, 20, 7, 4, 2, 4, (240, 236, 220)); br(xr - 1, 5, 7, 4, 2, 4, (240, 236, 220))
-        puno(W, dr)
-        for y in (15, 18, 21):
-            b(1, y, 9, 3, 1, 1, (240, 236, 220))             # huesos en la bandolera
     elif a == "ballesta":
         b(xr - 2, 12, 6, 6, 2, 8, WOOD); b(xr - 4, 13, 12, 10, 1, 1, (90, 90, 96)); b(xr, 12, 13, 2, 1, 2, BLADE)
     elif a == "hachas":

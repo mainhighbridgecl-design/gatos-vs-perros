@@ -176,7 +176,30 @@ func al_atacar(obj: Node3D, danio: int) -> int:
 	var em := Estados.si_hay(obj)
 	if em:
 		d *= em.mult_danio_recibido()
+		d *= _cazador_de_almas(em)
 	return int(round(d))
+
+
+## Pasiva de raza del Brujo (Labrador): +10% de daño a quien tenga un control de estado.
+func _cazador_de_almas(est: Estados) -> float:
+	if est == null or progreso == null or progreso.raza != "labrador" or not est.con_control():
+		return 1.0
+	_brilla_raza()
+	return 1.1
+
+
+## Brillo de la pasiva de raza (no está en los slots hexagonales).
+func _brilla_raza() -> void:
+	var ahora := _ahora()
+	if float(_ultimo_brillo.get("__raza", 0.0)) > ahora - 1.0:
+		return
+	_ultimo_brillo["__raza"] = ahora
+	Recetas.brillo_pasiva(jugador, str(progreso.pasiva_raza().get("icono", "")))
+
+
+## ¿Es un hechizo de la rama Sombra? (Oscuridad profunda)
+func _de_sombra(id: String) -> bool:
+	return id in ["labrador__orbe_sombrio", "labrador__garras_del_abismo", "labrador__eclipse"]
 
 
 ## El daño que recibe el jugador pasa por aquí: invulnerable, esquive, bloqueo, defensa, escudo, sin KO.
@@ -544,6 +567,13 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 					_brilla("brasas")
 			if mec.has("robo") and quien == jugador:
 				jugador.curar(int(d * float(mec["robo"]) / 100.0))
+			if _pasiva("vinculo_de_almas") and quien == jugador:
+				jugador.curar(maxi(1, int(d * 0.1)))
+				_brilla("vinculo_de_almas")
+		if mec.get("revela", false) and not solo and not _es_remoto(o):
+			var er := Estados.de(o)
+			if er:
+				er._revelar()
 		var est: Dictionary = mec.get("estado", {})
 		if mec.has("estado_ultimo") and ultimo:
 			est = mec["estado_ultimo"]
@@ -551,7 +581,7 @@ func _golpear_varios(ctx: Dictionary, objs: Array, pct: float, ultimo := true) -
 			var e := Estados.de(o)
 			if e:
 				var valor := float(est.get("valor", 0))
-				if str(est["tipo"]) in ["quemado", "veneno"]:
+				if str(est["tipo"]) in ["quemado", "veneno", "maldito"]:
 					valor = valor / 100.0 * _poder() * _mejora(ctx)
 				e.aplicar(str(est["tipo"]), float(est["s"]) * _mejora(ctx), valor, quien.global_position, quien)
 				if mec.has("estado2"):
@@ -596,13 +626,13 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	if est and est.tiene("marcado") and _pasiva("ojo_de_rastreador"):
 		d *= 1.15
 		_brilla("ojo_de_rastreador")
+	d *= _cazador_de_almas(est)
 	var icono := str(progreso.habilidad(str(ctx["id"])).get("icono", "")) if progreso else ""
 	if icono == "naturaleza" and _pasiva("hermano_del_bosque"):
 		d *= 1.1
 		_brilla("hermano_del_bosque")
-	if icono == "hueso" and _pasiva("brazo_de_lanzador"):
-		d *= 1.1
-		_brilla("brazo_de_lanzador")
+	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
+		_brilla("oscuridad_profunda")
 	if _pasiva("mientras_mas_duele") and jugador.vida >= 0.0:
 		var falta: float = 1.0 - float(jugador.vida) / maxf(1.0, float(jugador.vida_max()))
 		if falta > 0.1:
@@ -613,6 +643,8 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 		_brilla("puntos_debiles")
 	var v := progreso.valores() if progreso else {"prob_critico": 0.05, "danio_critico": 1.5}
 	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0
+	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
+		prob += 0.15
 	if mec.get("critico", false) or randf() < prob:
 		d *= float(v["danio_critico"])
 		if _pasiva("filo_del_leon"):
@@ -644,8 +676,9 @@ func _golpe_directo(o: Node3D, d: int, id := "") -> void:
 	o.recibir_golpe(d)
 
 
+## Otro jugador de verdad (el golpe lo resuelve el servidor). Los bots (sin conexión) se golpean aquí mismo.
 func _es_remoto(o: Node) -> bool:
-	return o.has_method("cabeza") and o.get("id") != null and o != jugador
+	return o.has_method("cabeza") and o.get("id") != null and o != jugador and not o.has_method("recibir_golpe_bot")
 
 
 # ------------------------------------------------------------------ aliados, curas en zona, revivir
@@ -832,7 +865,7 @@ func _invocar(ctx: Dictionary) -> void:
 		var nodo: Node3D = (ctx["crear_invocacion"] as Callable).call(i)
 		var vuela := str(inv.get("tipo", "")) == "halcon"
 		var fase := TAU * i / maxf(1.0, float(inv.get("n", 1)))
-		var acum := [0.0, 0.8]
+		var acum := [0.0, 0.8, false]          # tiempo, espera del próximo golpe, ya dio el primero
 		var a := Kit.animado(_escena(), quien.global_position + (Vector3(0, 12, 0) if vuela else Vector3.ZERO), dur)
 		a.add_child(nodo)
 		a.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
@@ -860,6 +893,11 @@ func _invocar(ctx: Dictionary) -> void:
 				acum[1] = float(inv.get("cada", 1))
 				if ctx.has("golpe_invocacion"):
 					(ctx["golpe_invocacion"] as Callable).call(nodo, obj)
+				if inv.has("aterroriza") and not acum[2] and not ctx["solo_visual"] and not _es_remoto(obj):
+					var et := Estados.de(obj)          # Manada espectral: el primer golpe de cada lobo aterroriza
+					if et:
+						et.aplicar("aterrorizado", float(inv["aterroriza"]), 2.0, n.global_position, quien)
+				acum[2] = true
 				if not ctx["solo_visual"]:
 					var v2 := progreso.valores() if progreso else {"ataque_min": 40, "ataque_max": 55}
 					var d := (float(v2["ataque_min"]) + float(v2["ataque_max"])) / 2.0 * float(inv.get("pct", 40)) / 100.0 * _mejora(ctx)

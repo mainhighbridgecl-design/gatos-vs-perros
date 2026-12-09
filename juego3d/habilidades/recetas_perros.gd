@@ -387,147 +387,195 @@ static func bosque_vivo(ctx: Dictionary) -> void:
 	Kit.estallido(_e(ctx), p + Vector3(0, 0.2, 0), TIERRA + VERDE, 20, 3.0, 0.5, 0.15, 8.0, 0.8)
 
 
-# ================================================================== LABRADOR
+# ================================================================== LABRADOR (BRUJO)
 
-## Hueso blanco que gira en arco y vuelve, dejando estela blanca curva.
-static func hueso_bumeran(ctx: Dictionary) -> void:
+const SOMBRA := [Color(0.42, 0.16, 0.62), Color(0.58, 0.28, 0.82), Color(0.24, 0.08, 0.36)]
+const VERDE_ALMA := [Color(0.42, 1.0, 0.5), Color(0.68, 1.0, 0.7), Color(0.25, 0.8, 0.35)]
+const NEGRO_SOMBRA := [Color(0.1, 0.07, 0.14), Color(0.16, 0.1, 0.22), Color(0.06, 0.04, 0.08)]
+const PIEDRA_C := [Color(0.58, 0.58, 0.6), Color(0.72, 0.72, 0.74), Color(0.44, 0.44, 0.47)]
+const ESPECTRO := Color(0.62, 0.9, 1.0, 0.55)
+const G_RUNA := ["X.X.X", ".XXX.", "XX.XX", ".XXX.", "X.X.X"]
+const G_CALAVERA := [".XXX.", "XXXXX", "X.X.X", "XXXXX", ".X.X."]
+
+
+## Esfera de cubitos morados con chispas verdes y estela de humo negro; al chocar, estallido morado.
+static func orbe_sombrio(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var largo := float(ctx["mec"].get("alcance", 7))
-	var hueso := _hueso()
-	var desde: Vector3 = _pecho(q, 1.2)
+	var orbe := Kit.vox([[-1, -1, -1, 3, 3, 3, SOMBRA[0]], [-2, -1, -1, 1, 3, 3, SOMBRA[2]], [2, -1, -1, 1, 3, 3, SOMBRA[2]],
+			[-1, 2, -1, 3, 1, 3, SOMBRA[1]], [-1, -2, -1, 3, 1, 3, SOMBRA[2]], [0, 0, 2, 1, 1, 1, VERDE_ALMA[0]],
+			[0, 0, -2, 1, 1, 1, VERDE_ALMA[1]]], 0.11)
+	var desde: Vector3 = _pecho(q, 1.3) + ctx["dir"] * 0.5
+	var hasta: Vector3 = ctx["punto"] + Vector3(0, 1.0, 0)
+	var al_llegar := func() -> void:
+		Kit.estallido(_e(ctx), hasta, SOMBRA + VERDE_ALMA, 34, 5.0, 0.55, 0.16, 4.0)
+		Kit.destello(_e(ctx), hasta, Color(0.6, 0.3, 0.9, 0.7), 2.0, 0.25)
+		Kit.anillo(_e(ctx), hasta - Vector3(0, 0.9, 0), 0.3, 1.6, SOMBRA, 0.4, 20, 0.16)
+	Kit.proyectil(_e(ctx), orbe, desde, hasta, Lanzador.VEL_PROYECTIL, NEGRO_SOMBRA + [VERDE_ALMA[0]], al_llegar, 0.0, Vector3(5, 7, 0), 0.15)
+
+
+## Garras negras con borde morado salen del suelo en fila y se hunden.
+static func garras_del_abismo(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
+	var largo := float(ctx["mec"].get("alcance", 5))
 	var dir: Vector3 = ctx["dir"]
-	var lado := Vector3(dir.z, 0, -dir.x)
-	var a := Kit.animado(_e(ctx), desde, 1.4)
-	a.add_child(hueso)
-	var rastro := Kit.particulas(_e(ctx), Vector3.ZERO)
-	rastro.mantener = true
-	rastro.girar = false
-	a.paso = func(n: Kit.Animado, f: float, dt: float) -> void:
-		var ang := f * TAU
-		var pos: Vector3 = (q.global_position + Vector3(0, 1.2, 0)) if f > 0.5 and is_instance_valid(q) else desde
-		n.global_position = pos.lerp(desde, 0.0) + dir * sin(ang / 2.0) * largo + lado * sin(ang) * 1.6
-		hueso.rotation.y += dt * 20.0
-		rastro.agregar(n.global_position - rastro.global_position, Vector3.ZERO, BLANCO, 0.1, 0.35)
-	a.al_final = func(_n: Kit.Animado) -> void: rastro.mantener = false
+	var base: Vector3 = q.global_position
+	for i in int(largo / 0.9):
+		var pos: Vector3 = base + dir * (0.9 + i * 0.9)
+		pos.y = (ctx["lanzador"] as Lanzador)._suelo(pos, base.y)
+		_tras(ctx, 0.08 + i * 0.05, func() -> void:
+			var garra := Kit.vox([[-1, 0, 0, 1, 5, 1, NEGRO_SOMBRA[0]], [-1, 5, 1, 1, 2, 1, SOMBRA[0]], [1, 0, 0, 1, 4, 1, NEGRO_SOMBRA[1]],
+					[1, 4, 1, 1, 2, 1, SOMBRA[1]], [0, 0, -1, 1, 3, 1, NEGRO_SOMBRA[2]], [0, 3, 0, 1, 1, 1, VERDE_ALMA[0]]], 0.14)
+			garra.rotation.y = atan2(dir.x, dir.z) + randf_range(-0.4, 0.4)
+			var a := Kit.animado(_e(ctx), pos, 0.9)
+			a.add_child(garra)
+			a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+				garra.position.y = -0.9 + 0.9 * clampf(f * 6.0, 0.0, 1.0) - 1.0 * clampf((f - 0.6) * 2.5, 0.0, 1.0)
+			Kit.marca_suelo(_e(ctx), pos, 0.45, Color(0.2, 0.05, 0.3, 0.8), 0.9, "cuadro", false)
+			Kit.estallido(_e(ctx), pos + Vector3(0, 0.2, 0), NEGRO_SOMBRA + [SOMBRA[0]], 6, 2.0, 0.35, 0.1, 6.0, 0.8))
 
 
-## Tres huesos girando en abanico.
-static func triple_hueso(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var desde: Vector3 = _pecho(q, 1.2)
-	for i in 3:
-		var d: Vector3 = (ctx["dir"] as Vector3).rotated(Vector3.UP, deg_to_rad(-22.0 + i * 22.0))
-		Kit.proyectil(_e(ctx), _hueso(), desde, desde + d * float(ctx["mec"].get("alcance", 7)), 16.0, [BLANCO], Callable(), 0.0, Vector3(0, 20, 0), 0.09)
-
-
-## Huesos que caen del cielo rebotando en el suelo.
-static func lluvia_de_huesos(ctx: Dictionary) -> void:
+## Disco de sombra en el suelo, el área se oscurece y una luna negra con aro verde flota encima.
+static func eclipse(ctx: Dictionary) -> void:
 	var p: Vector3 = ctx["punto"]
-	var dur := float(ctx["mec"].get("duracion", 5))
-	Kit.marca_suelo(_e(ctx), p, 3.0, Color(0.96, 0.94, 0.88, 0.25), dur + 0.5, "circulo", true)
-	var crear := func() -> Node3D:
-		var h := _hueso(0.1)
-		h.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
-		return h
-	var rebote := func(pos: Vector3) -> void:
-		var h2 := _hueso(0.1)
-		Kit.proyectil(_e(ctx), h2, pos + Vector3(0, 0.1, 0), pos + Vector3(randf_range(-0.6, 0.6), 0.05, randf_range(-0.6, 0.6)), 3.0, [], Callable(), 0.7, Vector3(9, 4, 0))
-		Kit.estallido(_e(ctx), pos + Vector3(0, 0.1, 0), POLVO, 3, 1.2, 0.25, 0.08, 6.0)
-	_tras(ctx, 0.4, func() -> void: Kit.lluvia(_e(ctx), p, 2.8, dur, 0.12, crear, 7.0, 14.0, Vector3.ZERO, rebote))
+	var dur: float = float(ctx["mec"].get("duracion", 6))
+	var radio: float = float(ctx["mec"].get("radio", 4))
+	Kit.marca_suelo(_e(ctx), p, radio, Color(0.08, 0.03, 0.12, 0.72), dur + 0.4, "circulo", true, 0.3)
+	Kit.nube(_e(ctx), p + Vector3(0, 3.6, 0), radio * 0.9, NEGRO_SOMBRA + [SOMBRA[2]], dur, 0.9, 46, 0.6)
+	var luna := Kit.glifo(G_LUNA, {"X": NEGRO_SOMBRA[0]}, 0.32, 2)
+	var aro := Kit.glifo(["..XXX..", ".X...X.", "X.....X", "X.....X", "X.....X", ".X...X.", "..XXX.."], {"X": VERDE_ALMA[0]}, 0.36, 1)
+	var c := Kit.Cartel.new()
+	c.add_child(aro)
+	c.add_child(luna)
+	luna.position = Vector3(0.15, 0.15, 0.05)
+	var a := Kit.animado(_e(ctx), p + Vector3(0, 6.5, 0), dur)
+	a.add_child(c)
+	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+		c.scale = Vector3.ONE * clampf(f * dur * 3.0, 0.05, 1.0) * clampf((1.0 - f) * dur * 3.0, 0.05, 1.0)
+	Kit.aura(Kit.animado(_e(ctx), p, dur), SOMBRA + VERDE_ALMA, dur, radio * 0.85, 2.0, 0.03, 0.12)
+	ctx["al_golpe"] = func(obj: Node3D) -> void:
+		Kit.estallido(_e(ctx), _pecho(obj, 1.0), SOMBRA, 5, 2.0, 0.3, 0.1, 0.0, 0.3)
 
 
-## Nubecitas de polvo y orejas al viento; signo de exclamación al chocar.
-static func a_buscar(ctx: Dictionary) -> void:
+## Nubecita de pulguitas verdes que salta sobre el enemigo y lo hace rascarse.
+static func maldicion_de_pulgas(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	Kit.estela(q, _e(ctx), POLVO, 0.45, 0.04, 0.25, 0.25, 0.6)
-	var choque := func(obj) -> void:
-		Kit.sobre_cabeza(q, _g(G_EXCLAMA, {"X": Color(1.0, 0.85, 0.2)}, 0.13, 2), 0.9, 2.5, 0.3)
-		if obj != null:
-			Kit.estallido(_e(ctx), _pecho(obj, 1.0), POLVO + [BLANCO], 14, 3.0, 0.35, 0.12)
-	ctx["al_chocar"] = choque
-	if ctx["solo_visual"]:
-		_tras(ctx, 0.4, func() -> void: choque.call(ctx["principal"]))
+	var obj: Node3D = ctx["principal"]
+	var hasta: Vector3 = _pecho(obj, 1.4) if obj else _pecho(q, 1.2) + ctx["dir"] * 5.0
+	var nube := Node3D.new()
+	for i in 9:
+		var pul := Kit.cubo(VERDE[i % 3], 0.09)
+		pul.position = Vector3(randf_range(-0.3, 0.3), randf_range(-0.2, 0.2), randf_range(-0.3, 0.3))
+		nube.add_child(pul)
+	Kit.proyectil(_e(ctx), nube, _pecho(q, 1.3), hasta, 12.0, [VERDE[1]], func() -> void:
+		Kit.estallido(_e(ctx), hasta, VERDE + SOMBRA, 14, 2.5, 0.4, 0.08, 6.0, 1.2), 0.8, Vector3(0, 9, 0), 0.07)
+	ctx["al_golpe"] = func(o: Node3D) -> void:
+		var m := _modelo(o)
+		if m == null:
+			return
+		var a := Kit.animado(o, o.global_position, 1.2)
+		var giro0 := m.rotation.z
+		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+			if is_instance_valid(m):
+				m.rotation.z = giro0 + sin(f * 40.0) * 0.12 * (1.0 - f)
 
 
-## Pelota roja de vóxeles que rebota dejando estrellitas en cada bote.
-static func pelota_saltarina(ctx: Dictionary) -> void:
+## Los ojos del brujo brillan verde y un rayo gris va al enemigo, que queda de piedra.
+static func mirada_de_piedra(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var pelota := func() -> Node3D:
-		return Kit.vox([[-1, -2, -1, 3, 5, 3, Color(0.9, 0.18, 0.15)], [-2, -1, -1, 5, 3, 3, Color(0.9, 0.18, 0.15)],
-				[-1, -1, -2, 3, 3, 5, Color(0.9, 0.18, 0.15)], [0, 0, 2, 1, 1, 1, BLANCO]], 0.08)
+	var ojos: Vector3 = q.global_position + Vector3(0, 2.0, 0) + ctx["dir"] * 0.45
+	Kit.destello(_e(ctx), ojos, Color(0.4, 1.0, 0.5, 0.9), 0.9, 0.35)
+	var obj: Node3D = ctx["principal"]
+	var hasta: Vector3 = _pecho(obj, 1.2) if obj else ojos + ctx["dir"] * 7.0
+	_tras(ctx, float(ctx["t_impacto"]) * 0.6, func() -> void:
+		Kit.rayo(_e(ctx), ojos, hasta, PIEDRA_C + [VERDE_ALMA[0]], 0.08, 0.35, 0.13)
+		Kit.estallido(_e(ctx), hasta, PIEDRA_C, 16, 3.0, 0.4, 0.13, 6.0))
+
+
+## Runas moradas giran en el suelo del área y suben calaveritas verdes de cada enemigo.
+static func maldicion_ancestral(ctx: Dictionary) -> void:
+	var p: Vector3 = ctx["punto"]
+	var radio: float = float(ctx["mec"].get("radio", 3.5))
+	Kit.marca_suelo(_e(ctx), p, radio, Color(0.45, 0.15, 0.65, 0.55), 1.6, "circulo", true, 1.2)
+	for i in 6:
+		var ang := TAU * i / 6.0
+		var r := Kit.glifo(G_RUNA, {"X": SOMBRA[1]}, 0.12, 1)
+		r.rotation = Vector3(-PI / 2.0, 0, 0)
+		var a := Kit.animado(_e(ctx), p, 1.6)
+		a.add_child(r)
+		a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void:
+			var g := ang + f * 3.0
+			r.position = Vector3(cos(g) * radio * 0.75, 0.12, sin(g) * radio * 0.75)
+	Kit.anillo(_e(ctx), p, 0.5, radio, SOMBRA + VERDE_ALMA, 0.7, 34, 0.18, 2, 0.1)
+	ctx["al_golpe"] = func(obj: Node3D) -> void:
+		var cal := Kit.glifo(G_CALAVERA, {"X": VERDE_ALMA[0]}, 0.09, 2)
+		Kit.sobre_cabeza(obj, cal, 1.4, _alto(obj) + 0.5, 0.8)
+		Kit.chispas_suben(_e(ctx), obj.global_position, SOMBRA + VERDE_ALMA, 12, 0.6, 2.2, 1.0, 0.1)
+
+
+## Hueso translúcido celeste que salta de enemigo en enemigo dejando estela de espíritus.
+static func hueso_fantasma(ctx: Dictionary) -> void:
+	var q: Node3D = ctx["quien"]
 	ctx["al_saltar"] = func(desde: Vector3, obj: Node3D, n: int) -> void:
-		var a: Vector3 = desde + Vector3(0, 0.6, 0) if n > 0 else _pecho(q, 1.0)
-		var b: Vector3 = obj.global_position + Vector3(0, 0.4, 0)
-		var bote := func() -> void: Kit.estallido(_e(ctx), b, RAYO + [BLANCO], 8, 2.5, 0.35, 0.09, 3.0, 0.6)
-		Kit.proyectil(_e(ctx), pelota.call(), a, b, 14.0, [], bote, 1.4, Vector3(8, 0, 0))
+		var a := desde + Vector3(0, 1.2, 0) if n > 0 else _pecho(q, 1.3)
+		var h := _hueso(0.1)
+		for mi in h.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = Kit.mat_propio(ESPECTRO)
+		Kit.proyectil(_e(ctx), h, a, _pecho(obj, 1.0), 26.0, CELESTE + [VERDE_ALMA[1]], func() -> void:
+			Kit.estallido(_e(ctx), _pecho(obj, 1.0), CELESTE + [BLANCO], 12, 3.0, 0.35, 0.1, 0.0, 0.2), 0.3, Vector3(0, 18, 0), 0.1)
 	if ctx["principal"] == null:
-		Kit.proyectil(_e(ctx), pelota.call(), _pecho(q, 1.0), q.global_position + ctx["dir"] * 4.0, 10.0, [], Callable(), 1.4)
+		Kit.estallido(_e(ctx), _pecho(q, 1.2) + ctx["dir"], CELESTE, 10, 2.0, 0.3, 0.1)
 
 
-## Cola que se mueve rapidísimo, notas musicales y aura amarilla.
-static func hora_de_jugar(ctx: Dictionary) -> void:
+## Golpe del báculo al suelo: anillo de runas grises que estalla alrededor y deja a todos de piedra.
+static func sello_de_piedra(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var dur := float(ctx["mec"].get("duracion", 8))
-	Kit.aura(q, [Color(1.0, 0.92, 0.35), Color(1.0, 0.85, 0.2)], dur, 0.6, 2.0, 0.05, 0.12)
-	var m := _modelo(q)
-	var cola := Kit.animado(q, q.global_position, dur)
-	cola.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void: m.rotation.z = 0.06 * sin(f * dur * 40.0)
-	cola.al_final = func(_n: Kit.Animado) -> void: m.rotation.z = 0.0
-	for i in int(dur * 2.0):
-		_tras(ctx, i * 0.5, func() -> void:
-			if not is_instance_valid(q):
-				return
-			var nota := _g(G_NOTA, {"X": Kit.al_azar([Color(1, 0.85, 0.2), Color(0.4, 0.7, 1.0), Color(1, 0.5, 0.6)])}, 0.08, 1)
-			var c := Kit.Cartel.new()
-			c.add_child(nota)
-			var b: Vector3 = q.global_position + Vector3(randf_range(-0.6, 0.6), 2.0, randf_range(-0.6, 0.6))
-			Kit.proyectil(_e(ctx), c, b, b + Vector3(randf_range(-0.4, 0.4), 1.2, 0), 1.6))
+	var c: Vector3 = q.global_position
+	var radio: float = float(ctx["mec"].get("radio", 3))
+	Kit.marca_suelo(_e(ctx), c, radio, Color(0.55, 0.55, 0.6, 0.6), 0.9, "circulo", true, 2.0)
+	Kit.anillo(_e(ctx), c, 0.4, radio, PIEDRA_C, 0.45, 36, 0.24, 2, 0.1, 0.4)
+	Kit.anillo(_e(ctx), c, 0.2, radio * 0.8, VERDE_ALMA, 0.35, 20, 0.12, 1, 0.3)
+	for i in 8:
+		var ang := TAU * i / 8.0
+		var r := Kit.glifo(G_RUNA, {"X": PIEDRA_C[1]}, 0.1, 1)
+		r.rotation = Vector3(-PI / 2.0, ang, 0)
+		var a := Kit.animado(_e(ctx), c + Vector3(cos(ang) * radio, 0.1, sin(ang) * radio), 0.8)
+		a.add_child(r)
+	Kit.estallido(_e(ctx), c + Vector3(0, 0.3, 0), PIEDRA_C + TIERRA, 30, 4.5, 0.5, 0.16, 9.0, 0.9, true)
+	Kit.destello(_e(ctx), _pecho(q, 1.0), Color(0.7, 1.0, 0.75, 0.6), 2.4, 0.2)
 
 
-## Se sacude y salpican gotas cuadradas celestes en círculo.
-static func chapuzon(ctx: Dictionary) -> void:
+## Cuatro lobos de cubitos celestes translúcidos salen de un remolino verde y aúllan.
+static func manada_espectral(ctx: Dictionary) -> void:
 	var q: Node3D = ctx["quien"]
-	var m := _modelo(q)
-	var r0 := m.rotation.y
-	var a := Kit.animado(q, q.global_position, 0.45)
-	a.paso = func(_n: Kit.Animado, f: float, _dt: float) -> void: m.rotation.y = r0 + 0.5 * sin(f * 40.0) * (1.0 - f)
-	a.al_final = func(_n: Kit.Animado) -> void: m.rotation.y = r0
-	Kit.estallido(_e(ctx), _pecho(q, 1.0), CELESTE + AZUL_AGUA, 60, 5.5, 0.6, 0.12, 6.0, 0.25, true)
-	Kit.anillo(_e(ctx), q.global_position, 0.4, 2.6, CELESTE, 0.5, 28, 0.13)
+	var c: Vector3 = q.global_position - ctx["dir"] * 1.5
+	Kit.marca_suelo(_e(ctx), c, 1.6, Color(0.35, 0.95, 0.5, 0.55), 1.2, "circulo", true, 4.0)
+	Kit.chispas_suben(_e(ctx), c, VERDE_ALMA + CELESTE, 30, 1.4, 2.6, 1.2, 0.12)
+	ctx["crear_invocacion"] = func(i: int) -> Node3D:
+		var raiz := Node3D.new()
+		var lobo := _lobo_fantasma()
+		raiz.add_child(lobo)
+		_tras(ctx, 0.01, func() -> void:
+			if is_instance_valid(raiz) and raiz.get_parent() is Node3D:
+				(raiz.get_parent() as Node3D).global_position = c + Vector3(cos(i * 1.6) * 0.9, 0, sin(i * 1.6) * 0.9))
+		return raiz
+	ctx["golpe_invocacion"] = func(nodo: Node3D, obj: Node3D) -> void:
+		Kit.estallido(_e(ctx), _pecho(obj, 0.8), CELESTE + [BLANCO], 8, 2.5, 0.3, 0.1)
+		Kit.destello(_e(ctx), nodo.global_position + Vector3(0, 0.6, 0), Color(0.6, 0.95, 1.0, 0.5), 0.8, 0.15)
 
 
-## Burbujas que suben y estela de agua al caminar.
-static func nadador(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var dur := float(ctx["mec"].get("duracion", 6))
-	Kit.aura(q, [Color(0.75, 0.9, 1.0, 1.0), Color(0.55, 0.8, 1.0)], dur, 0.5, 2.0, 0.09, 0.1)
-	Kit.estela(q, _e(ctx), AZUL_AGUA + ESPUMA, dur, 0.05, 0.1, 0.14, 0.6)
-
-
-## Ola alta de cubos azules con espuma blanca que avanza en línea.
-static func ola_gigante(ctx: Dictionary) -> void:
-	var q: Node3D = ctx["quien"]
-	var largo := float(ctx["mec"].get("alcance", 9))
-	var dir: Vector3 = ctx["dir"]
-	var lado := Vector3(dir.z, 0, -dir.x)
-	var inicio: Vector3 = q.global_position + dir * 0.6
-	var a := Kit.animado(_e(ctx), inicio, 1.3)
-	var cubos := []
-	for x in 8:
-		for y in 6:
-			var c := Kit.cubo(ESPUMA[0] if y == 5 else AZUL_AGUA[(x + y) % 3], 0.35)
-			a.add_child(c)
-			cubos.append([c, x, y])
-	a.paso = func(n: Kit.Animado, f: float, _dt: float) -> void:
-		n.global_position = inicio + dir * largo * f
-		for it in cubos:
-			var x: int = it[1]
-			var y: int = it[2]
-			var alto := (0.5 + 0.5 * sin(f * 9.0 + x * 0.8)) * 2.4 * clampf(f * 6.0, 0.0, 1.0) * clampf((1.0 - f) * 5.0, 0.0, 1.0)
-			(it[0] as Node3D).position = lado * (x - 3.5) * 0.36 + Vector3(0, y * alto / 5.0 + 0.1, -0.25 * y)
-			(it[0] as Node3D).visible = alto > 0.15
-		if fmod(f * 30.0, 1.0) < 0.2:
-			Kit.estallido(_e(ctx), n.global_position + Vector3(0, 1.8, 0), ESPUMA, 3, 2.0, 0.3, 0.1, 6.0, 0.5)
+## Lobo de vóxeles celeste translúcido con ojos verdes (Manada espectral).
+static func _lobo_fantasma() -> Node3D:
+	var lobo := Kit.vox([[-2, 3, -4, 4, 4, 8, BLANCO], [-2, 6, 3, 4, 4, 4, BLANCO], [-1, 6, 7, 2, 2, 2, BLANCO],
+			[-2, 10, 4, 1, 2, 1, BLANCO], [1, 10, 4, 1, 2, 1, BLANCO], [-2, 0, -3, 1, 3, 1, BLANCO], [1, 0, -3, 1, 3, 1, BLANCO],
+			[-2, 0, 2, 1, 3, 1, BLANCO], [1, 0, 2, 1, 3, 1, BLANCO], [0, 5, -6, 1, 1, 3, BLANCO]], 0.11, false)
+	for mi in lobo.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = Kit.mat_propio(ESPECTRO)
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for x in [-0.15, 0.15]:
+		var ojo := Kit.cubo(VERDE_ALMA[0], 0.08)
+		ojo.position = Vector3(x, 0.95, 0.82)
+		lobo.add_child(ojo)
+	return lobo
 
 
 # ================================================================== BEAGLE

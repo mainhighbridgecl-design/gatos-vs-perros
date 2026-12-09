@@ -79,6 +79,7 @@ var lanzador: Node = null         # Lanzador: maná, enfriamientos y mejoras act
 var mult_estados := 1.0           # frenado
 var puede_mover_estados := true   # congelado, aturdido, derribado, enredado
 var puede_atacar_estados := true
+var mult_cadencia_estados := 1.0  # pulgas (Maldición de pulgas): ataca más lento
 var fallo_estados := 0.0          # cegado: probabilidad de fallar el golpe
 var control_externo := false      # una habilidad lo está moviendo (embestida, salto, teletransporte)
 var invisible := false            # los monstruos no lo ven
@@ -418,7 +419,7 @@ func poner_primera_persona(si: bool) -> void:
 ## Enfriamiento del ataque básico ahora (1 s a velocidad normal, menos con velocidad de ataque).
 func enfriamiento_ataque() -> float:
 	var va := 1.0 if progreso == null else float(progreso.valores()["velocidad_ataque"])   # agilidad
-	return ENFRIAMIENTO_ATAQUE / (va * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
+	return ENFRIAMIENTO_ATAQUE * mult_cadencia_estados / (va * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
 
 
 ## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance

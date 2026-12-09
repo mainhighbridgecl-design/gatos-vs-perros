@@ -6,7 +6,8 @@ cubre torso, hombros y brazos; los pantalones piernas y cadera; los zapatos los 
 (herramientas/personajes_v2.py) con los colores y adornos de la rareza.
 
 Rarezas: normal (hierro y cuero), superior (acero y azul), epico (morado y oro), legendario (oro, gemas y alas).
-El estilo cambia con la clase: pesado (armadura), mago (túnica), ligero (cuero) y monje (gi).
+El estilo cambia con la clase: pesado (armadura), mago (túnica), ligero (cuero) y monje (gi). El brujo (Labrador)
+usa el estilo mago con su propia paleta morada y negra (p["paleta_equipo"] = "brujo").
 
 python3 herramientas/equipo.py lamina.png     -> lámina de muestra (todas las rarezas en varias razas)
 Lo usa herramientas/exportar_equipo.py para los modelos 3D.
@@ -29,7 +30,8 @@ ESTILO = {"armadura": "pesado", "tunica": "mago", "ligera": "ligero", "gi": "mon
 # colores que BRILLAN (en el juego: pulsan y dan luz; en la lámina: resplandor). Solo épico y legendario.
 G_EPI, G_EPI2 = (214, 130, 255), (255, 196, 255)
 G_LEG, G_CIAN, G_RUBI = (255, 236, 150), (130, 250, 255), (255, 84, 100)
-BRILLOS = {G_EPI, G_EPI2, G_LEG, G_CIAN, G_RUBI}
+G_VERDE = pv2.OJO_BRUJO                # ojos y calavera del brujo
+BRILLOS = {G_EPI, G_EPI2, G_LEG, G_CIAN, G_RUBI, G_VERDE}
 ORO, ORO_L, ORO_D = (246, 198, 72), (255, 228, 140), (196, 140, 36)
 PLUMA, PLUMA2 = (252, 252, 255), (236, 240, 252)
 
@@ -60,6 +62,14 @@ PALETA = {
         "legendario": ((250, 248, 240), ORO, G_RUBI, (220, 210, 190)),
     },
 }
+# brujo: el estilo mago en morado y negro, con detalles verdes que brillan desde épico
+PALETA["brujo"] = {
+    "normal": ((72, 40, 100), (30, 24, 38), (150, 120, 190), (44, 26, 62)),
+    "superior": ((88, 46, 134), (22, 20, 28), (190, 160, 236), (52, 28, 82)),
+    "epico": ((98, 38, 144), (24, 20, 30), G_VERDE, (60, 22, 92)),
+    "legendario": ((38, 30, 50), ORO, G_VERDE, (112, 60, 164)),
+}
+
 # armas: metal, filo, adorno, mango, gema
 PALETA_ARMA = {
     "normal": ((150, 150, 158), (190, 192, 198), (140, 104, 60), (120, 80, 46), (200, 180, 120)),
@@ -117,7 +127,7 @@ def piezas(lado, p, paso=0):
     zap_c = _pos_libres_junto(cuerpo, lambda x, y, z: 0 <= y <= 3 and piernas(x, y, z), lambda x, y, z: 0 <= y <= 3)
 
     for r in RAREZAS:
-        P, B, D, O = PALETA[estilo][r]
+        P, B, D, O = PALETA[p.get("paleta_equipo", estilo)][r]
         # ---- casco
         v = {}
         for (x, y, z) in casco_c:
@@ -285,7 +295,7 @@ def _arma(arma_v, rareza, p):
             v[k] = metal
         elif c == pv2.GOLD:
             v[k] = adorno
-        elif c in (pv2.WOOD, pv2.LEATHER, (150, 100, 56), (150, 100, 60)):
+        elif c in (pv2.WOOD, pv2.LEATHER, (150, 100, 56), (150, 100, 60), pv2.MADERA_OSC):
             v[k] = mango
         elif c in (p.get("orbe"), (255, 200, 80), (120, 240, 140)):
             v[k] = gema

@@ -36,6 +36,12 @@ var lider: Node3D = null           # si anda en grupo y no es el líder
 var hueco := Vector3.ZERO          # dónde va respecto del líder
 var lleno := false                 # cerca del jugador: modelo, animación e IA completa (lo decide bots.gd)
 var _t_lejos := 0.0
+# lo que fijan los estados (juego3d/habilidades/estados.gd): petrificado, congelado, pulgas, frenado...
+var mult_estados := 1.0
+var puede_mover_estados := true
+var puede_atacar_estados := true
+var mult_danio_estados := 1.0
+var mult_cadencia_estados := 1.0
 
 var _p := Vector3.ZERO           # dónde está (la vista la sigue suave)
 var _ang := 0.0
@@ -298,15 +304,15 @@ func _mover(delta: float) -> void:
 	var v := _plano(meta - _p)
 	if _objetivo != null and v.length() <= alcance:
 		_anda = false
-		if v.length() > 0.05:
+		if v.length() > 0.05 and puede_mover_estados:
 			_ang = atan2(v.x, v.z)
-		if _enfriamiento <= 0.0:
+		if _enfriamiento <= 0.0 and puede_atacar_estados:
 			_atacar(_objetivo)
 		return
-	if v.length() < 0.3:
+	if v.length() < 0.3 or not puede_mover_estados:
 		_anda = false
 		return
-	var paso := v.normalized() * minf(RAPIDEZ * delta, v.length())
+	var paso := v.normalized() * minf(RAPIDEZ * mult_estados * delta, v.length())
 	var sig := _p + paso
 	var c := Vector2i(floori(sig.x), floori(sig.z))
 	if bots.agua(c):
@@ -322,10 +328,10 @@ func _mover(delta: float) -> void:
 
 
 func _atacar(o: Node3D) -> void:
-	_enfriamiento = 1.0 + randf_range(0.0, 0.25)
+	_enfriamiento = (1.0 + randf_range(0.0, 0.25)) * mult_cadencia_estados
 	_g += 1
 	_punto = o.global_position
-	var golpe := randi_range(int(danio * 0.85), int(danio * 1.15))
+	var golpe := randi_range(int(danio * 0.85 * mult_danio_estados), int(danio * 1.15 * mult_danio_estados))
 	var critico := randf() < 0.08
 	if critico:
 		golpe = int(golpe * 1.6)

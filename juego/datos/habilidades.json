@@ -2138,232 +2138,257 @@
    "bando": "perros",
    "id": "labrador",
    "nombre": "Labrador",
-   "clase": "Lanzador de huesos",
+   "clase": "Brujo",
    "pasiva_raza": {
     "tipo": "pasiva",
-    "nombre": "Buen olfato",
-    "icono": "hueso",
-    "texto": "Ves en el minimapa a los enemigos y cofres cercanos.",
-    "id": "labrador__buen_olfato"
+    "nombre": "Cazador de almas",
+    "icono": "alma",
+    "texto": "+10% daño a enemigos con control de estado (petrificado, aturdido, congelado...).",
+    "id": "labrador__cazador_de_almas"
    },
    "ramas": [
     {
-     "nombre": "Huesos",
-     "icono": "hueso",
+     "nombre": "Sombra",
+     "icono": "sombra",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "Hueso bumerán",
-       "icono": "hueso",
-       "mana": 8,
-       "enfriamiento": 4,
-       "texto": "Lanza un hueso que va y vuelve (2 × 100%).",
+       "nombre": "Orbe sombrío",
+       "icono": "sombra",
+       "mana": 10,
+       "enfriamiento": 3,
+       "texto": "Bola de sombra que explota al chocar (150% en área chica).",
        "nivel": 1,
-       "efecto": "Hueso blanco que gira en arco y vuelve, dejando estela blanca curva.",
+       "efecto": "Esfera de cubitos morados con chispas verdes y estela de humo negro; al chocar, estallido morado.",
        "mecanica": {
-        "forma": "linea",
-        "alcance": 7,
-        "pct": 100,
-        "perfora": true,
-        "golpes": 2,
-        "cada": 0.7,
-        "retraso": 0.25
+        "forma": "proyectil",
+        "alcance": 8,
+        "radio": 1.5,
+        "pct": 150
        },
-       "id": "labrador__hueso_bumeran"
+       "id": "labrador__orbe_sombrio"
       },
       {
        "tipo": "activa",
-       "nombre": "Triple hueso",
-       "icono": "hueso",
-       "mana": 12,
-       "enfriamiento": 7,
-       "texto": "Tres huesos en abanico (3 × 90%).",
+       "nombre": "Garras del abismo",
+       "icono": "piedra",
+       "mana": 16,
+       "enfriamiento": 14,
+       "texto": "Garras salen del suelo en línea de 5 bloques (180%) y petrifican 1 s.",
        "nivel": 10,
-       "efecto": "Tres huesos girando en abanico.",
+       "efecto": "Garras negras con borde morado salen del suelo en fila y se hunden; los tocados quedan de piedra gris.",
        "mecanica": {
-        "forma": "cono",
-        "alcance": 7,
-        "angulo": 45,
-        "pct": 90,
-        "flechas": 3,
-        "retraso": 0.25
+        "forma": "linea",
+        "alcance": 5,
+        "ancho": 1.2,
+        "pct": 180,
+        "perfora": true,
+        "retraso": 0.35,
+        "estado": {
+         "tipo": "petrificado",
+         "s": 1
+        }
        },
-       "id": "labrador__triple_hueso"
+       "id": "labrador__garras_del_abismo"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Brazo de lanzador",
-       "icono": "hueso",
-       "texto": "+2 bloques de alcance y +10% daño con huesos.",
+       "nombre": "Oscuridad profunda",
+       "icono": "sombra",
+       "texto": "+15% probabilidad de crítico con los hechizos de sombra.",
        "nivel": 20,
-       "id": "labrador__brazo_de_lanzador"
+       "id": "labrador__oscuridad_profunda"
       },
       {
        "tipo": "activa",
-       "nombre": "Lluvia de huesos",
-       "icono": "hueso",
-       "mana": 32,
-       "enfriamiento": 28,
-       "texto": "Caen huesos 5 s en un área (90% por segundo).",
+       "nombre": "Eclipse",
+       "icono": "sombra",
+       "mana": 35,
+       "enfriamiento": 30,
+       "texto": "Oscurece un área grande 6 s: 70% por segundo y los de adentro no ven el minimapa.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Huesos que caen del cielo rebotando en el suelo.",
+       "efecto": "Disco de sombra en el suelo, el cielo del área se oscurece y una luna negra con aro verde flota encima.",
        "mecanica": {
         "forma": "area",
         "alcance": 6,
-        "radio": 3,
-        "pct": 90,
+        "radio": 4,
+        "pct": 70,
         "cada": 1,
-        "duracion": 5,
-        "retraso": 0.5
+        "duracion": 6,
+        "retraso": 0.4,
+        "estado": {
+         "tipo": "eclipsado",
+         "s": 1.3
+        }
        },
-       "id": "labrador__lluvia_de_huesos"
+       "id": "labrador__eclipse"
       }
      ]
     },
     {
-     "nombre": "Juego",
-     "icono": "viento",
+     "nombre": "Maldiciones",
+     "icono": "maldicion",
      "habilidades": [
       {
        "tipo": "activa",
-       "nombre": "A buscar",
-       "icono": "viento",
-       "mana": 10,
-       "enfriamiento": 10,
-       "texto": "Corre 6 bloques; el primer enemigo que toca recibe 150%.",
+       "nombre": "Maldición de pulgas",
+       "icono": "maldicion",
+       "mana": 8,
+       "enfriamiento": 6,
+       "texto": "40% de daño en 6 s y el enemigo ataca 20% más lento (se rasca).",
        "nivel": 1,
-       "efecto": "Nubecitas de polvo y orejas al viento; signo de exclamación al chocar.",
+       "efecto": "Nubecita de pulguitas verdes que salta sobre el enemigo y lo hace rascarse.",
        "mecanica": {
-        "forma": "carga",
-        "alcance": 6,
-        "pct": 150
+        "forma": "objetivo",
+        "alcance": 7,
+        "pct": 0,
+        "estado": {
+         "tipo": "maldito",
+         "s": 6,
+         "valor": 40
+        },
+        "estado2": {
+         "tipo": "pulgas",
+         "s": 6,
+         "valor": 20
+        }
        },
-       "id": "labrador__a_buscar"
+       "id": "labrador__maldicion_de_pulgas"
       },
       {
        "tipo": "activa",
-       "nombre": "Pelota saltarina",
-       "icono": "viento",
-       "mana": 10,
-       "enfriamiento": 8,
-       "texto": "Una pelota rebota entre 4 enemigos (80%).",
+       "nombre": "Mirada de piedra",
+       "icono": "piedra",
+       "mana": 12,
+       "enfriamiento": 12,
+       "texto": "Petrifica 2 s a un enemigo a distancia.",
        "nivel": 10,
-       "efecto": "Pelota roja de vóxeles que rebota dejando estrellitas en cada bote.",
+       "efecto": "Los ojos del brujo brillan verde y un rayo gris va al enemigo, que queda de piedra.",
        "mecanica": {
-        "forma": "cadena",
-        "alcance": 6,
-        "rebotes": 3,
-        "pct": 80
+        "forma": "objetivo",
+        "alcance": 8,
+        "pct": 0,
+        "retraso": 0.25,
+        "estado": {
+         "tipo": "petrificado",
+         "s": 2
+        }
        },
-       "id": "labrador__pelota_saltarina"
+       "id": "labrador__mirada_de_piedra"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Energía sin fin",
-       "icono": "viento",
-       "texto": "+15% recuperación de maná.",
+       "nombre": "Contagio",
+       "icono": "maldicion",
+       "texto": "Cada tic de maldición tiene 15% de petrificar 1 s; al caer un maldito, su maldición salta a otro cercano.",
        "nivel": 20,
-       "id": "labrador__energia_sin_fin"
+       "id": "labrador__contagio"
       },
       {
        "tipo": "activa",
-       "nombre": "Hora de jugar",
-       "icono": "viento",
-       "mana": 30,
+       "nombre": "Maldición ancestral",
+       "icono": "maldicion",
+       "mana": 35,
        "enfriamiento": 35,
-       "texto": "8 s: +40% velocidad de ataque y de movimiento.",
+       "texto": "Maldice a todos en el área: 300% repartido en 8 s y −30% defensa.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Cola que se mueve rapidísimo, notas musicales y aura amarilla.",
+       "efecto": "Runas moradas giran en el suelo del área y suben calaveritas verdes de cada enemigo.",
        "mecanica": {
-        "forma": "propio",
-        "duracion": 8,
-        "mejora": {
-         "velocidad_ataque": 40,
-         "velocidad": 40
-        }
-       },
-       "id": "labrador__hora_de_jugar"
-      }
-     ]
-    },
-    {
-     "nombre": "Agua",
-     "icono": "agua",
-     "habilidades": [
-      {
-       "tipo": "activa",
-       "nombre": "Chapuzón",
-       "icono": "agua",
-       "mana": 10,
-       "enfriamiento": 10,
-       "texto": "Se sacude y moja a los enemigos cerca (100%) y los frena 30%.",
-       "nivel": 1,
-       "efecto": "Se sacude y salpican gotas cuadradas celestes en círculo.",
-       "mecanica": {
-        "forma": "circulo",
-        "radio": 2.5,
-        "pct": 100,
+        "forma": "area",
+        "alcance": 6,
+        "radio": 3.5,
+        "pct": 0,
+        "retraso": 0.5,
         "estado": {
-         "tipo": "frenado",
-         "s": 2,
+         "tipo": "maldito",
+         "s": 8,
+         "valor": 300
+        },
+        "estado2": {
+         "tipo": "marcado",
+         "s": 8,
          "valor": 30
         }
        },
-       "id": "labrador__chapuzon"
+       "id": "labrador__maldicion_ancestral"
+      }
+     ]
+    },
+    {
+     "nombre": "Espíritus",
+     "icono": "espiritu",
+     "habilidades": [
+      {
+       "tipo": "activa",
+       "nombre": "Hueso fantasma",
+       "icono": "espiritu",
+       "mana": 10,
+       "enfriamiento": 4,
+       "texto": "Hueso espectral que rebota entre 3 enemigos (90% cada uno).",
+       "nivel": 1,
+       "efecto": "Hueso translúcido celeste que salta de enemigo en enemigo dejando estela de espíritus.",
+       "mecanica": {
+        "forma": "cadena",
+        "alcance": 6,
+        "rebotes": 2,
+        "pct": 90
+       },
+       "id": "labrador__hueso_fantasma"
       },
       {
        "tipo": "activa",
-       "nombre": "Nadador",
-       "icono": "agua",
-       "mana": 8,
-       "enfriamiento": 14,
-       "texto": "6 s: te mueves +40% y cada golpe te cura 2%.",
+       "nombre": "Sello de piedra",
+       "icono": "piedra",
+       "mana": 14,
+       "enfriamiento": 15,
+       "texto": "Instantáneo: petrifica 1,5 s a todos los enemigos a 3 bloques (80%) y revela a los invisibles.",
        "nivel": 10,
-       "efecto": "Burbujas que suben y estela de agua al caminar.",
+       "efecto": "Golpe del báculo al suelo: anillo de runas grises que estalla alrededor y deja a todos de piedra.",
        "mecanica": {
-        "forma": "propio",
-        "duracion": 6,
-        "mejora": {
-         "velocidad": 40,
-         "cura_golpe": 2
-        }
+        "forma": "circulo",
+        "radio": 3,
+        "pct": 80,
+        "estado": {
+         "tipo": "petrificado",
+         "s": 1.5
+        },
+        "revela": true
        },
-       "id": "labrador__nadador"
+       "id": "labrador__sello_de_piedra"
       },
       {
        "tipo": "pasiva",
-       "nombre": "Pelaje impermeable",
-       "icono": "agua",
-       "texto": "+10% defensa y no te afectan los frenos.",
+       "nombre": "Vínculo de almas",
+       "icono": "espiritu",
+       "texto": "El 10% del daño de tus hechizos te cura.",
        "nivel": 20,
-       "id": "labrador__pelaje_impermeable"
+       "id": "labrador__vinculo_de_almas"
       },
       {
        "tipo": "activa",
-       "nombre": "Ola gigante",
-       "icono": "agua",
-       "mana": 34,
-       "enfriamiento": 32,
-       "texto": "Gran ola en línea que arrastra a los enemigos (320%).",
+       "nombre": "Manada espectral",
+       "icono": "espiritu",
+       "mana": 35,
+       "enfriamiento": 40,
+       "texto": "4 lobos fantasma atacan 12 s; el primer golpe de cada uno aterroriza 1 s.",
        "nivel": 30,
        "definitiva": true,
-       "efecto": "Ola alta de cubos azules con espuma blanca que avanza en línea.",
+       "efecto": "Cuatro lobos de cubitos celestes translúcidos salen de un remolino verde y aúllan.",
        "mecanica": {
-        "forma": "linea",
-        "alcance": 9,
-        "ancho": 2.5,
-        "pct": 320,
-        "perfora": true,
-        "retraso": 0.3,
-        "estado": {
-         "tipo": "empujado",
-         "s": 0.5,
-         "valor": 3
+        "forma": "invocar",
+        "alcance": 8,
+        "duracion": 12,
+        "invoca": {
+         "tipo": "lobo",
+         "n": 4,
+         "pct": 40,
+         "cada": 1,
+         "aterroriza": 1
         }
        },
-       "id": "labrador__ola_gigante"
+       "id": "labrador__manada_espectral"
       }
      ]
     }

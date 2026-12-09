@@ -71,7 +71,7 @@ local ALCANCE_RAZA = {
   mau_egipcio = 16.5,                           -- arco 9 + Ojo de cazador 2 + Ojo del halcón 4
   beagle = 10.5,                                -- ballesta: 9
   esfinge = 9.5, angora = 9.5,                  -- bastón: 8
-  golden_retriever = 8.5, labrador = 8.5,       -- tótem, hueso: 7
+  golden_retriever = 8.5, labrador = 8.5,       -- tótem, báculo (brujo): 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
 }
 -- dos armas (dagas, puños, hachas): 2 golpes por ataque al mismo ritmo, cada uno con el 60% del daño
