@@ -958,963 +958,848 @@
   },
   {
    "tipo": "escorpion",
-   "x": 410.33,
-   "z": 93.66
+   "x": 582.81,
+   "z": 233.05
   },
   {
    "tipo": "escorpion",
-   "x": 409.15,
-   "z": 96.71
+   "x": 587.22,
+   "z": 223.14
   },
   {
    "tipo": "escorpion",
-   "x": 409.05,
-   "z": 92.12
+   "x": 577.74,
+   "z": 226.15
   },
   {
    "tipo": "murcielago",
-   "x": 530.0,
-   "z": 223.77
+   "x": 331.51,
+   "z": 247.04
   },
   {
    "tipo": "murcielago",
-   "x": 525.75,
-   "z": 220.64
+   "x": 334.64,
+   "z": 240.6
   },
   {
    "tipo": "murcielago",
-   "x": 516.83,
-   "z": 210.83
+   "x": 326.3,
+   "z": 239.37
   },
   {
    "tipo": "salamandra_lava",
-   "x": 566.35,
-   "z": 234.7
+   "x": 331.7,
+   "z": 115.08
   },
   {
    "tipo": "salamandra_lava",
-   "x": 553.95,
-   "z": 228.89
+   "x": 334.18,
+   "z": 127.89
   },
   {
    "tipo": "salamandra_lava",
-   "x": 565.95,
-   "z": 230.26
+   "x": 337.42,
+   "z": 114.96
   },
   {
    "tipo": "escorpion",
-   "x": 410.16,
-   "z": 220.11
+   "x": 587.31,
+   "z": 186.64
   },
   {
    "tipo": "escorpion",
-   "x": 421.99,
-   "z": 214.01
+   "x": 587.0,
+   "z": 197.27
   },
   {
    "tipo": "escorpion",
-   "x": 416.32,
-   "z": 216.89
+   "x": 593.04,
+   "z": 194.31
   },
   {
    "tipo": "murcielago",
-   "x": 340.37,
-   "z": 187.25
+   "x": 344.27,
+   "z": 163.47
   },
   {
    "tipo": "murcielago",
-   "x": 340.3,
-   "z": 184.35
+   "x": 333.87,
+   "z": 172.74
   },
   {
    "tipo": "murcielago",
-   "x": 348.63,
-   "z": 181.34
+   "x": 333.91,
+   "z": 168.68
   },
   {
    "tipo": "salamandra_lava",
-   "x": 349.88,
-   "z": 154.65
+   "x": 608.22,
+   "z": 208.1
   },
   {
    "tipo": "salamandra_lava",
-   "x": 346.45,
-   "z": 145.55
+   "x": 608.22,
+   "z": 220.05
   },
   {
    "tipo": "salamandra_lava",
-   "x": 353.32,
-   "z": 152.38
+   "x": 613.37,
+   "z": 208.65
   },
   {
-   "tipo": "escorpion",
-   "x": 364.38,
-   "z": 244.06
+   "tipo": "cangrejo",
+   "x": 584.21,
+   "z": 310.49
   },
   {
-   "tipo": "escorpion",
-   "x": 366.89,
-   "z": 244.77
+   "tipo": "cangrejo",
+   "x": 583.58,
+   "z": 307.02
   },
   {
-   "tipo": "escorpion",
-   "x": 375.85,
-   "z": 250.56
+   "tipo": "cangrejo",
+   "x": 590.11,
+   "z": 313.42
   },
   {
-   "tipo": "murcielago",
-   "x": 422.14,
-   "z": 181.97
+   "tipo": "gaviota",
+   "x": 451.51,
+   "z": 370.46
   },
   {
-   "tipo": "murcielago",
-   "x": 424.64,
-   "z": 181.57
+   "tipo": "gaviota",
+   "x": 454.29,
+   "z": 378.64
   },
   {
-   "tipo": "murcielago",
-   "x": 428.06,
+   "tipo": "gaviota",
+   "x": 451.08,
+   "z": 374.1
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 478.88,
+   "z": 318.92
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 483.98,
+   "z": 332.2
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 488.33,
+   "z": 318.91
+  },
+  {
+   "tipo": "gaviota",
+   "x": 367.82,
+   "z": 301.54
+  },
+  {
+   "tipo": "gaviota",
+   "x": 373.4,
+   "z": 301.35
+  },
+  {
+   "tipo": "gaviota",
+   "x": 365.18,
+   "z": 304.73
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 621.62,
+   "z": 293.21
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 630.85,
+   "z": 298.78
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 628.63,
+   "z": 296.05
+  },
+  {
+   "tipo": "gaviota",
+   "x": 358.95,
+   "z": 354.89
+  },
+  {
+   "tipo": "gaviota",
+   "x": 358.95,
+   "z": 353.26
+  },
+  {
+   "tipo": "gaviota",
+   "x": 363.82,
+   "z": 358.29
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 526.99,
+   "z": 295.01
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 527.32,
+   "z": 306.89
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 529.97,
+   "z": 306.96
+  },
+  {
+   "tipo": "gaviota",
+   "x": 481.23,
+   "z": 385.97
+  },
+  {
+   "tipo": "gaviota",
+   "x": 484.64,
+   "z": 383.38
+  },
+  {
+   "tipo": "gaviota",
+   "x": 481.56,
+   "z": 380.11
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 577.18,
+   "z": 265.14
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 571.3,
+   "z": 271.43
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 581.1,
+   "z": 271.63
+  },
+  {
+   "tipo": "gaviota",
+   "x": 331.06,
+   "z": 330.89
+  },
+  {
+   "tipo": "gaviota",
+   "x": 337.77,
+   "z": 330.85
+  },
+  {
+   "tipo": "gaviota",
+   "x": 340.56,
+   "z": 324.78
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 445.64,
+   "z": 337.57
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 449.06,
+   "z": 334.76
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 440.04,
+   "z": 328.65
+  },
+  {
+   "tipo": "gaviota",
+   "x": 334.96,
+   "z": 376.57
+  },
+  {
+   "tipo": "gaviota",
+   "x": 341.04,
+   "z": 367.54
+  },
+  {
+   "tipo": "gaviota",
+   "x": 327.95,
+   "z": 369.83
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 340.51,
+   "z": 249.75
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 330.98,
+   "z": 249.73
+  },
+  {
+   "tipo": "cangrejo",
+   "x": 336.97,
+   "z": 259.3
+  },
+  {
+   "tipo": "sapo",
+   "x": 394.43,
+   "z": 551.25
+  },
+  {
+   "tipo": "sapo",
+   "x": 396.9,
+   "z": 539.06
+  },
+  {
+   "tipo": "sapo",
+   "x": 392.02,
+   "z": 548.26
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 419.31,
+   "z": 423.83
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 411.61,
+   "z": 427.22
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 413.18,
+   "z": 421.74
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 543.99,
+   "z": 404.32
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 543.77,
+   "z": 400.09
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 540.64,
+   "z": 400.27
+  },
+  {
+   "tipo": "sapo",
+   "x": 524.37,
+   "z": 459.99
+  },
+  {
+   "tipo": "sapo",
+   "x": 523.05,
+   "z": 451.2
+  },
+  {
+   "tipo": "sapo",
+   "x": 514.03,
+   "z": 456.89
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 346.8,
+   "z": 515.08
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 339.8,
+   "z": 518.29
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 343.81,
+   "z": 520.4
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 565.45,
+   "z": 451.03
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 562.05,
+   "z": 457.03
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 568.78,
+   "z": 454.39
+  },
+  {
+   "tipo": "sapo",
+   "x": 371.06,
+   "z": 394.87
+  },
+  {
+   "tipo": "sapo",
+   "x": 370.21,
+   "z": 385.47
+  },
+  {
+   "tipo": "sapo",
+   "x": 376.09,
+   "z": 387.76
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 418.64,
+   "z": 514.02
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 414.86,
+   "z": 511.45
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 419.4,
+   "z": 507.92
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 344.24,
+   "z": 439.12
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 346.03,
+   "z": 437.09
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 340.87,
+   "z": 445.38
+  },
+  {
+   "tipo": "sapo",
+   "x": 450.94,
+   "z": 463.09
+  },
+  {
+   "tipo": "sapo",
+   "x": 451.62,
+   "z": 469.27
+  },
+  {
+   "tipo": "sapo",
+   "x": 454.0,
+   "z": 471.78
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 380.26,
+   "z": 589.54
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 381.81,
+   "z": 588.6
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 378.9,
+   "z": 580.73
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 481.9,
+   "z": 539.22
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 489.97,
+   "z": 529.86
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 487.54,
+   "z": 541.83
+  },
+  {
+   "tipo": "sapo",
+   "x": 332.05,
+   "z": 607.43
+  },
+  {
+   "tipo": "sapo",
+   "x": 337.83,
+   "z": 600.78
+  },
+  {
+   "tipo": "sapo",
+   "x": 334.41,
+   "z": 598.37
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 433.6,
+   "z": 410.15
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 436.5,
+   "z": 406.44
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 432.71,
+   "z": 404.37
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 443.33,
+   "z": 591.66
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 432.77,
+   "z": 587.08
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 436.6,
+   "z": 589.03
+  },
+  {
+   "tipo": "sapo",
+   "x": 399.88,
+   "z": 471.99
+  },
+  {
+   "tipo": "sapo",
+   "x": 394.9,
+   "z": 468.87
+  },
+  {
+   "tipo": "sapo",
+   "x": 399.89,
+   "z": 463.37
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 425.01,
+   "z": 561.96
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 421.33,
+   "z": 566.0
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 415.33,
+   "z": 553.06
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 484.88,
+   "z": 414.76
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 486.7,
+   "z": 412.27
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 487.36,
+   "z": 416.38
+  },
+  {
+   "tipo": "sapo",
+   "x": 580.48,
+   "z": 421.99
+  },
+  {
+   "tipo": "sapo",
+   "x": 577.61,
+   "z": 424.67
+  },
+  {
+   "tipo": "sapo",
+   "x": 570.99,
+   "z": 423.94
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 476.11,
+   "z": 490.11
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 483.95,
+   "z": 494.2
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 485.18,
+   "z": 499.7
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 367.78,
+   "z": 482.13
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 377.21,
+   "z": 486.67
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 369.9,
+   "z": 489.97
+  },
+  {
+   "tipo": "sapo",
+   "x": 514.09,
+   "z": 509.21
+  },
+  {
+   "tipo": "sapo",
+   "x": 511.4,
+   "z": 505.98
+  },
+  {
+   "tipo": "sapo",
+   "x": 515.24,
+   "z": 502.33
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 448.39,
+   "z": 526.55
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 439.28,
+   "z": 525.79
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 449.04,
+   "z": 528.66
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 468.87,
+   "z": 568.41
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 472.13,
+   "z": 577.48
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 469.92,
+   "z": 570.85
+  },
+  {
+   "tipo": "sapo",
+   "x": 331.79,
+   "z": 472.11
+  },
+  {
+   "tipo": "sapo",
+   "x": 331.27,
+   "z": 478.82
+  },
+  {
+   "tipo": "sapo",
+   "x": 322.32,
+   "z": 478.38
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 380.08,
+   "z": 431.12
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 385.3,
+   "z": 440.2
+  },
+  {
+   "tipo": "pulga_gigante",
+   "x": 376.38,
+   "z": 434.39
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 337.32,
+   "z": 553.58
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 340.81,
+   "z": 549.92
+  },
+  {
+   "tipo": "caracol_barro",
+   "x": 337.7,
+   "z": 544.57
+  },
+  {
+   "tipo": "sapo",
+   "x": 403.28,
+   "z": 607.15
+  },
+  {
+   "tipo": "sapo",
+   "x": 404.21,
+   "z": 604.69
+  },
+  {
+   "tipo": "sapo",
+   "x": 405.6,
+   "z": 600.96
+  },
+  {
+   "tipo": "raton_ladron",
+   "x": 493.04,
+   "z": 175.13
+  },
+  {
+   "tipo": "raton_ladron",
+   "x": 487.25,
+   "z": 183.8
+  },
+  {
+   "tipo": "raton_ladron",
+   "x": 487.05,
+   "z": 175.21
+  },
+  {
+   "tipo": "raton_ladron",
+   "x": 425.18,
    "z": 178.76
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 481.29,
-   "z": 252.75
+   "tipo": "raton_ladron",
+   "x": 411.87,
+   "z": 184.88
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 480.63,
-   "z": 244.27
+   "tipo": "raton_ladron",
+   "x": 412.85,
+   "z": 181.56
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 468.93,
-   "z": 253.98
+   "tipo": "ardilla_bellotera",
+   "x": 495.82,
+   "z": 232.85
   },
   {
-   "tipo": "escorpion",
-   "x": 600.65,
-   "z": 229.51
+   "tipo": "ardilla_bellotera",
+   "x": 485.07,
+   "z": 229.72
   },
   {
-   "tipo": "escorpion",
-   "x": 594.75,
-   "z": 234.98
+   "tipo": "ardilla_bellotera",
+   "x": 486.68,
+   "z": 230.26
   },
   {
-   "tipo": "escorpion",
-   "x": 603.73,
-   "z": 225.97
+   "tipo": "ardilla_bellotera",
+   "x": 501.82,
+   "z": 209.25
   },
   {
-   "tipo": "murcielago",
-   "x": 372.72,
-   "z": 163.75
+   "tipo": "ardilla_bellotera",
+   "x": 508.86,
+   "z": 215.23
   },
   {
-   "tipo": "murcielago",
-   "x": 375.79,
-   "z": 170.13
+   "tipo": "ardilla_bellotera",
+   "x": 508.83,
+   "z": 210.77
   },
   {
-   "tipo": "murcielago",
-   "x": 366.66,
-   "z": 166.84
+   "tipo": "cuervo",
+   "x": 440.08,
+   "z": 146.26
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 343.85,
-   "z": 103.63
+   "tipo": "cuervo",
+   "x": 443.35,
+   "z": 154.91
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 348.88,
-   "z": 105.91
+   "tipo": "cuervo",
+   "x": 435.87,
+   "z": 146.29
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 351.88,
-   "z": 109.5
+   "tipo": "cuervo",
+   "x": 468.8,
+   "z": 148.55
   },
   {
-   "tipo": "escorpion",
-   "x": 442.07,
-   "z": 124.75
+   "tipo": "cuervo",
+   "x": 464.11,
+   "z": 150.95
   },
   {
-   "tipo": "escorpion",
-   "x": 439.26,
-   "z": 133.87
+   "tipo": "cuervo",
+   "x": 472.95,
+   "z": 142.37
   },
   {
-   "tipo": "escorpion",
-   "x": 445.72,
-   "z": 124.13
+   "tipo": "erizo",
+   "x": 393.82,
+   "z": 211.78
   },
   {
-   "tipo": "murcielago",
-   "x": 341.15,
-   "z": 231.61
+   "tipo": "erizo",
+   "x": 388.11,
+   "z": 202.71
   },
   {
-   "tipo": "murcielago",
-   "x": 331.77,
-   "z": 244.05
+   "tipo": "erizo",
+   "x": 395.13,
+   "z": 207.8
   },
   {
-   "tipo": "murcielago",
-   "x": 334.6,
-   "z": 245.02
+   "tipo": "erizo",
+   "x": 526.04,
+   "z": 216.65
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 470.04,
-   "z": 170.36
+   "tipo": "erizo",
+   "x": 526.25,
+   "z": 211.32
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 472.93,
-   "z": 169.51
+   "tipo": "erizo",
+   "x": 529.14,
+   "z": 217.44
   },
   {
-   "tipo": "salamandra_lava",
-   "x": 474.63,
-   "z": 169.03
-  },
-  {
-   "tipo": "escorpion",
-   "x": 577.66,
-   "z": 246.91
-  },
-  {
-   "tipo": "escorpion",
-   "x": 577.09,
-   "z": 244.98
-  },
-  {
-   "tipo": "escorpion",
-   "x": 586.05,
-   "z": 254.32
-  },
-  {
-   "tipo": "murcielago",
-   "x": 414.67,
-   "z": 154.8
-  },
-  {
-   "tipo": "murcielago",
-   "x": 420.72,
-   "z": 142.66
-  },
-  {
-   "tipo": "murcielago",
-   "x": 409.21,
-   "z": 151.05
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 481.58,
-   "z": 323.11
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 487.39,
-   "z": 315.77
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 485.06,
-   "z": 325.77
-  },
-  {
-   "tipo": "gaviota",
-   "x": 592.23,
-   "z": 273.82
-  },
-  {
-   "tipo": "gaviota",
-   "x": 583.87,
-   "z": 273.62
-  },
-  {
-   "tipo": "gaviota",
-   "x": 582.83,
-   "z": 264.96
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 382.42,
-   "z": 364.66
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 387.77,
-   "z": 365.4
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 382.62,
-   "z": 361.02
-  },
-  {
-   "tipo": "gaviota",
-   "x": 501.68,
-   "z": 346.69
-  },
-  {
-   "tipo": "gaviota",
-   "x": 510.65,
-   "z": 345.92
-  },
-  {
-   "tipo": "gaviota",
-   "x": 503.03,
-   "z": 348.81
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 605.27,
-   "z": 298.84
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 595.68,
-   "z": 311.35
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 593.17,
-   "z": 305.3
-  },
-  {
-   "tipo": "gaviota",
-   "x": 343.12,
-   "z": 316.63
-  },
-  {
-   "tipo": "gaviota",
-   "x": 352.52,
-   "z": 313.35
-  },
-  {
-   "tipo": "gaviota",
-   "x": 343.6,
-   "z": 325.12
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 483.7,
-   "z": 272.0
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 478.09,
-   "z": 275.09
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 475.45,
-   "z": 276.74
-  },
-  {
-   "tipo": "gaviota",
-   "x": 642.83,
-   "z": 280.76
-  },
-  {
-   "tipo": "gaviota",
-   "x": 643.05,
-   "z": 285.9
-  },
-  {
-   "tipo": "gaviota",
-   "x": 646.12,
-   "z": 280.27
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 462.88,
-   "z": 379.74
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 452.17,
-   "z": 376.46
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 450.86,
-   "z": 374.2
-  },
-  {
-   "tipo": "gaviota",
-   "x": 430.3,
-   "z": 310.35
-  },
-  {
-   "tipo": "gaviota",
-   "x": 420.97,
-   "z": 311.27
-  },
-  {
-   "tipo": "gaviota",
-   "x": 418.14,
-   "z": 306.98
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 345.83,
-   "z": 366.82
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 335.32,
-   "z": 370.37
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 339.81,
-   "z": 367.44
-  },
-  {
-   "tipo": "gaviota",
-   "x": 409.3,
-   "z": 380.25
-  },
-  {
-   "tipo": "gaviota",
-   "x": 402.93,
-   "z": 379.32
-  },
-  {
-   "tipo": "gaviota",
-   "x": 406.67,
-   "z": 391.52
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 550.49,
-   "z": 280.4
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 547.8,
-   "z": 277.45
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 548.21,
-   "z": 286.02
-  },
-  {
-   "tipo": "gaviota",
-   "x": 406.13,
-   "z": 258.78
-  },
-  {
-   "tipo": "gaviota",
-   "x": 400.16,
-   "z": 246.9
-  },
-  {
-   "tipo": "gaviota",
-   "x": 399.85,
-   "z": 256.07
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 502.85,
-   "z": 301.69
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 508.64,
-   "z": 300.69
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 507.94,
-   "z": 307.31
-  },
-  {
-   "tipo": "gaviota",
-   "x": 613.99,
-   "z": 253.73
-  },
-  {
-   "tipo": "gaviota",
-   "x": 623.21,
-   "z": 259.84
-  },
-  {
-   "tipo": "gaviota",
-   "x": 616.67,
-   "z": 253.03
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 347.21,
-   "z": 269.06
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 346.67,
-   "z": 274.05
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 341.31,
-   "z": 272.37
-  },
-  {
-   "tipo": "gaviota",
-   "x": 516.96,
-   "z": 258.84
-  },
-  {
-   "tipo": "gaviota",
-   "x": 515.18,
-   "z": 256.59
-  },
-  {
-   "tipo": "gaviota",
-   "x": 511.78,
-   "z": 254.25
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 409.62,
-   "z": 340.75
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 405.98,
-   "z": 339.6
-  },
-  {
-   "tipo": "cangrejo",
-   "x": 402.69,
-   "z": 338.22
-  },
-  {
-   "tipo": "sapo",
-   "x": 427.45,
-   "z": 472.33
-  },
-  {
-   "tipo": "sapo",
-   "x": 417.95,
-   "z": 472.4
-  },
-  {
-   "tipo": "sapo",
-   "x": 423.82,
-   "z": 472.32
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 403.6,
-   "z": 397.61
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 405.81,
-   "z": 396.85
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 412.6,
-   "z": 404.15
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 451.06,
-   "z": 509.26
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 460.5,
-   "z": 510.95
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 460.59,
-   "z": 505.82
-  },
-  {
-   "tipo": "sapo",
-   "x": 364.95,
-   "z": 527.24
-  },
-  {
-   "tipo": "sapo",
-   "x": 351.99,
-   "z": 526.61
-  },
-  {
-   "tipo": "sapo",
-   "x": 361.19,
-   "z": 522.74
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 562.22,
-   "z": 417.98
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 565.03,
-   "z": 418.25
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 574.52,
-   "z": 418.32
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 491.1,
-   "z": 408.6
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 494.3,
-   "z": 399.92
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 493.63,
-   "z": 403.62
-  },
-  {
-   "tipo": "sapo",
-   "x": 332.0,
-   "z": 553.27
-  },
-  {
-   "tipo": "sapo",
-   "x": 334.54,
-   "z": 550.09
-  },
-  {
-   "tipo": "sapo",
-   "x": 328.73,
-   "z": 556.12
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 379.17,
-   "z": 574.77
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 382.11,
-   "z": 567.79
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 376.44,
-   "z": 571.77
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 343.71,
-   "z": 430.27
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 351.77,
-   "z": 427.57
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 354.87,
-   "z": 419.13
-  },
-  {
-   "tipo": "sapo",
-   "x": 330.8,
-   "z": 605.18
-  },
-  {
-   "tipo": "sapo",
-   "x": 330.93,
-   "z": 601.07
-  },
-  {
-   "tipo": "sapo",
-   "x": 327.92,
-   "z": 608.18
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 392.28,
-   "z": 443.39
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 397.4,
-   "z": 448.75
-  },
-  {
-   "tipo": "pulga_gigante",
+   "tipo": "rata_granero",
    "x": 394.11,
-   "z": 442.38
+   "z": 241.61
   },
   {
-   "tipo": "caracol_barro",
-   "x": 405.88,
-   "z": 583.86
+   "tipo": "rata_granero",
+   "x": 397.65,
+   "z": 248.16
   },
   {
-   "tipo": "caracol_barro",
-   "x": 416.24,
-   "z": 579.64
+   "tipo": "rata_granero",
+   "x": 403.27,
+   "z": 241.32
   },
   {
-   "tipo": "caracol_barro",
-   "x": 412.35,
-   "z": 580.12
-  },
-  {
-   "tipo": "sapo",
-   "x": 469.73,
-   "z": 458.1
-  },
-  {
-   "tipo": "sapo",
-   "x": 463.96,
-   "z": 454.13
-  },
-  {
-   "tipo": "sapo",
-   "x": 460.77,
-   "z": 463.85
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 526.45,
-   "z": 443.32
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 524.29,
-   "z": 450.83
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 525.9,
-   "z": 454.57
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 433.17,
-   "z": 571.76
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 439.32,
-   "z": 568.58
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 431.28,
-   "z": 570.88
-  },
-  {
-   "tipo": "sapo",
-   "x": 473.36,
-   "z": 571.69
-  },
-  {
-   "tipo": "sapo",
-   "x": 469.01,
-   "z": 571.44
-  },
-  {
-   "tipo": "sapo",
-   "x": 469.14,
-   "z": 575.0
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 383.24,
-   "z": 479.09
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 387.72,
-   "z": 481.97
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 382.38,
-   "z": 484.67
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 598.72,
-   "z": 429.94
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 595.82,
-   "z": 428.34
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 595.65,
-   "z": 429.94
-  },
-  {
-   "tipo": "sapo",
-   "x": 422.19,
-   "z": 523.81
-  },
-  {
-   "tipo": "sapo",
-   "x": 424.01,
-   "z": 532.36
-  },
-  {
-   "tipo": "sapo",
-   "x": 411.61,
-   "z": 528.82
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 371.18,
-   "z": 597.85
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 363.9,
-   "z": 600.71
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 371.23,
-   "z": 594.94
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 490.79,
-   "z": 487.38
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 490.94,
-   "z": 489.78
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 478.15,
-   "z": 491.29
-  },
-  {
-   "tipo": "sapo",
-   "x": 435.76,
-   "z": 416.02
-  },
-  {
-   "tipo": "sapo",
-   "x": 427.83,
-   "z": 415.08
-  },
-  {
-   "tipo": "sapo",
-   "x": 430.91,
-   "z": 418.05
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 336.87,
-   "z": 481.13
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 347.34,
-   "z": 485.39
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 334.55,
-   "z": 478.04
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 375.68,
-   "z": 422.27
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 375.84,
-   "z": 415.26
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 388.84,
-   "z": 414.63
-  },
-  {
-   "tipo": "sapo",
-   "x": 509.01,
-   "z": 505.91
-  },
-  {
-   "tipo": "sapo",
-   "x": 512.39,
-   "z": 517.24
-  },
-  {
-   "tipo": "sapo",
-   "x": 511.57,
-   "z": 504.96
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 340.84,
-   "z": 586.49
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 346.97,
-   "z": 577.09
-  },
-  {
-   "tipo": "pulga_gigante",
-   "x": 340.1,
-   "z": 573.85
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 343.81,
-   "z": 388.74
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 335.34,
-   "z": 382.94
-  },
-  {
-   "tipo": "caracol_barro",
-   "x": 346.26,
-   "z": 395.33
-  },
-  {
-   "tipo": "sapo",
-   "x": 517.7,
-   "z": 397.16
-  },
-  {
-   "tipo": "sapo",
-   "x": 518.08,
-   "z": 388.77
-  },
-  {
-   "tipo": "sapo",
-   "x": 514.87,
-   "z": 391.84
+   "tipo": "buho",
+   "x": 529.29,
+   "z": 220.99
   },
   {
    "tipo": "buho",

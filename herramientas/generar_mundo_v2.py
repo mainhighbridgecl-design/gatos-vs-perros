@@ -1014,6 +1014,7 @@ def validar():
 
 
 SALTO_MIN = 2               # bloques: la raza que menos salta pasa 2 (caminando se sube 1, saltando 2 o más)
+INICIO_PERROS = 30          # celdas alrededor de la base perruna con monstruos de nivel bajo
 VISIBLES = set()            # celdas a las que se llega caminando desde la base gatuna (las llena validar)
 
 
@@ -1033,7 +1034,8 @@ def monstruos():
         if not comunes:
             continue
         cand = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]]
-                and min(abs(c[0] - a) + abs(c[1] - b) for (a, b) in lejos_de) > 12]
+                and min(abs(c[0] - a) + abs(c[1] - b) for (a, b) in lejos_de) > 12
+                and (max(m["nivel"] for m in comunes) <= 10 or np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]) > INICIO_PERROS + 10)]
         cand.sort()
         r.shuffle(cand)
         campos = []
@@ -1047,6 +1049,28 @@ def monstruos():
             vecinas = [v for v in ((c[0] + dx, c[1] + dz) for dx in range(-2, 3) for dz in range(-2, 3)) if v in VISIBLES]
             for v in r.sample(vecinas, min(3, len(vecinas))):
                 salida.append(punto(v, m["id"]))
+    # zona de inicio de los perros (su base está en la Fortaleza, nivel 40-50): monstruos de nivel 1 a 10 alrededor
+    inicio = [c for c in VISIBLES if 7 < np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]) < INICIO_PERROS - 4
+              and not camino[c[1], c[0]] and not puente[c[1], c[0]] and not lava[c[1], c[0]]]
+    inicio.sort()
+    r.shuffle(inicio)
+    bajos = [m for m in lista if m["rango"] == "normal" and m["nivel"] <= 8]
+    bajos.sort(key=lambda m: m["nivel"])
+    campos = []
+    for c in inicio:
+        if len(campos) >= 9:
+            break
+        if all(abs(c[0] - a) + abs(c[1] - b) >= 8 for (a, b) in campos):
+            campos.append(c)
+    campos.sort(key=lambda c: np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]))   # los más débiles, más cerca de la base
+    for i, c in enumerate(campos):
+        m = bajos[min(len(bajos) - 1, i * len(bajos) // max(1, len(campos)))]
+        vecinas = [v for v in ((c[0] + dx, c[1] + dz) for dx in range(-2, 3) for dz in range(-2, 3)) if v in VISIBLES]
+        for v in r.sample(vecinas, min(3, len(vecinas))):
+            salida.append(punto(v, m["id"]))
+    lejos_buho = max(inicio, key=lambda c: np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1])) if inicio else None
+    if lejos_buho:
+        salida.append(punto(lejos_buho, "buho"))                            # mini-jefe de la zona de inicio perruna
     lugares = {"buho": (44, 160), "gallo_bravo": (PUEBLO[0] - 19, PUEBLO[1] - 2), "cocodrilo": W(22, 38),
                "pulpo": (FARO[0] - 3, FARO[1] + 2) if FARO else None, "dragon_esmeralda": (CUMBRE[0], CUMBRE[1] + 2),
                "dragon_fuego": (VOLCAN[0] + 7, VOLCAN[1] + 7)}
