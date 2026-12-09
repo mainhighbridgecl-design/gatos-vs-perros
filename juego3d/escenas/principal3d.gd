@@ -14,6 +14,7 @@ const ParticulasAmbiente := preload("res://juego3d/ambiente/particulas_ambiente.
 const VegetacionPantano := preload("res://juego3d/ambiente/vegetacion_pantano.gd")
 const PostalPantano := preload("res://juego3d/ambiente/postal_pantano.gd")
 const CalidadAuto := preload("res://juego3d/ambiente/calidad_auto.gd")
+const PanelProgreso := preload("res://juego/hud/panel_progreso.gd")
 const REAPARECER_EN := 4.0        # segundos tumbado tras perder contra un monstruo
 const GUARDAR_LOCAL_CADA := 10.0
 const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
@@ -172,6 +173,8 @@ func _ready() -> void:
 	calidad.particulas = particulas
 	calidad.vegetacion = vegetacion
 	add_child(calidad)
+	# la calidad elegida en Opciones (Automático, o una fija)
+	PanelProgreso.aplicar_calidad_guardada.call_deferred(get_tree())
 
 
 var _nombre := ""

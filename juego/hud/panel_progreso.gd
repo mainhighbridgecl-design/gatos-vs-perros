@@ -583,6 +583,60 @@ func _armar_opciones() -> void:
 				Son.ef("ui_punto"))
 		_contenido.add_child(sl)
 		_contenido.add_child(pct)
+	_armar_graficos(420.0)
+
+
+# Calidad de los gráficos: Automático (calidad_auto.gd baja / sube según los FPS) o fija.
+const CALIDADES := [["Automático", -1], ["Alta", 0], ["Media", 1], ["Baja", 2], ["Muy baja", 3]]
+
+
+## Lee la calidad guardada (-1 = automático) y la aplica al nodo CalidadAuto de la escena.
+static func aplicar_calidad_guardada(arbol: SceneTree) -> void:
+	aplicar_calidad(arbol, calidad_guardada())
+
+
+static func calidad_guardada() -> int:
+	var cfg := ConfigFile.new()
+	if cfg.load("user://ajustes.cfg") != OK:
+		return -1
+	return int(cfg.get_value("graficos", "calidad", -1))
+
+
+static func aplicar_calidad(arbol: SceneTree, n: int) -> void:
+	var cal := arbol.current_scene.find_child("CalidadAuto", true, false) if arbol.current_scene else null
+	if cal == null:
+		return
+	cal.set_process(n < 0)                     # automático: sigue midiendo los FPS
+	if n >= 0:
+		cal.call("_aplicar", n)
+
+
+func _armar_graficos(y: float) -> void:
+	var l := _etiqueta("Gráficos", 36)
+	l.position = Vector2(30, y)
+	_contenido.add_child(l)
+	var actual := calidad_guardada()
+	for i in CALIDADES.size():
+		var nombre: String = CALIDADES[i][0]
+		var n: int = CALIDADES[i][1]
+		var b := _boton(nombre, 28)
+		b.name = "Calidad_%d" % n
+		b.position = Vector2(260 + i * 250, y - 8)
+		b.size = Vector2(230, 80)
+		if n == actual:
+			b.add_theme_color_override("font_color", DORADO)
+			b.add_theme_stylebox_override("normal", _estilo(1.6))
+		b.pressed.connect(func() -> void:
+			var cfg := ConfigFile.new()
+			cfg.load("user://ajustes.cfg")
+			cfg.set_value("graficos", "calidad", n)
+			cfg.save("user://ajustes.cfg")
+			aplicar_calidad(get_tree(), n)
+			_redibujar())
+		_contenido.add_child(b)
+	var ayuda := _etiqueta("Automático baja los efectos si el juego va lento. Baja / Muy baja: sin sombras ni brillo, menos partículas y vegetación.", 22, GRIS)
+	ayuda.position = Vector2(30, y + 96)
+	_contenido.add_child(ayuda)
 
 
 # ------------------------------------------------------------------ pestaña EQUIPO
