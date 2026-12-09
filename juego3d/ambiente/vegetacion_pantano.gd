@@ -10,7 +10,7 @@ const TIPOS := ["arbol", "junco", "roca", "tronco"]
 
 @export var objetivo: Node3D = null
 @export var mundo: Node = null
-@export var radio := 26                  # celdas alrededor del jugador con vegetación
+@export var radio := 20                  # celdas alrededor del jugador con vegetación
 @export var separacion := 3              # candidato cada N celdas (3 = tamaño de bloque)
 @export var lod_cerca := 14              # hasta aquí malla completa; más allá, simplificada
 @export var paso_rellenar := 3           # celdas de movimiento antes de recalcular

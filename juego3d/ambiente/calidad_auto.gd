@@ -10,12 +10,12 @@ extends Node
 ##   3 = vegetación más rala y cercana, render 3D al 85 %
 
 const FPS_OBJETIVO := 30.0
-const FPS_SUBIR := 48.0                  # con más de esto durante 15 s, sube un escalón
+const FPS_SUBIR := 50.0                  # con más de esto durante 15 s, sube un escalón
 const VENTANA := 3.0                     # segundos por medición
 const NIVEL_MAX := 3
 
 @export var mostrar_fps := true          # pon false para la versión final
-@export var nivel_inicial := 0           # en Android puedes partir en 1 para no sufrir los primeros segundos
+@export var nivel_inicial := 2           # parte liviano (sin sombras ni brillo) y sube solo si sobran FPS
 
 var sol: DirectionalLight3D = null
 var ambiente: WorldEnvironment = null
@@ -82,7 +82,7 @@ func _aplicar(n: int) -> void:
 			var base: int = _base_particulas[p]
 			p.amount = base if n < 2 else maxi(4, int(base / 2.0))
 	if vegetacion != null and is_instance_valid(vegetacion):
-		vegetacion.set("radio", 26 if n < 3 else 16)
+		vegetacion.set("radio", 20 if n < 3 else 14)
 		vegetacion.set("separacion", 3 if n < 3 else 4)
 		vegetacion.set("lod_cerca", 14 if n < 3 else 8)
 		vegetacion.set("_ultima_celda", Vector2i(999999, 999999))   # fuerza el rellenado
