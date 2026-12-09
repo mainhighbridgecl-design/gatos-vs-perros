@@ -74,6 +74,8 @@ local ALCANCE_RAZA = {
   golden_retriever = 8.5, labrador = 8.5,       -- tótem, hueso: 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
 }
+-- dos armas (dagas, puños, hachas): 2 golpes por ataque al mismo ritmo, cada uno con el 60% del daño
+local DOS_ARMAS = { gato_negro = true, siames = true, rottweiler = true }
 -- ritmo del ataque básico: enfriamiento_golpe() según la agilidad
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
@@ -729,14 +731,23 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         golpe_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_HABILIDAD_APOYO and yo.ko == 0 and type(datos.id) == "string" then
         apoyo_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
-      elseif msg.op_code == OP_ATACAR and yo.ko == 0 and yo.enfriamiento <= 0 and yo.x then
+      elseif msg.op_code == OP_ATACAR and yo.ko == 0 and yo.x
+          and (yo.enfriamiento <= 0 or (yo.segundo_golpe or 0) > 0) then
         local otro = state.jugadores[datos.objetivo]
         if otro and otro.ko == 0 and otro.bando ~= yo.bando and otro.x then
           local dx, dz = otro.x - yo.x, otro.z - yo.z
-          local alcance = ALCANCE_RAZA[raza_corta(yo.raza)] or ALCANCE
+          local rc = raza_corta(yo.raza)
+          local alcance = ALCANCE_RAZA[rc] or ALCANCE
           if dx * dx + dz * dz <= alcance * alcance then
-            yo.enfriamiento = enfriamiento_golpe(yo.progreso)
+            -- dos armas: el 2º golpe (mano izquierda) entra dentro del mismo enfriamiento
+            if yo.enfriamiento <= 0 then
+              yo.enfriamiento = enfriamiento_golpe(yo.progreso)
+              yo.segundo_golpe = DOS_ARMAS[rc] and 1 or 0
+            else
+              yo.segundo_golpe = 0
+            end
             local danio = math.random(DANIO_MIN, DANIO_MAX)
+            if DOS_ARMAS[rc] then danio = math.floor(danio * 0.6 + 0.5) end
             danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil)
           end
         end

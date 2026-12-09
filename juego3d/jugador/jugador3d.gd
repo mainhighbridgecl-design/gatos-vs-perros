@@ -24,6 +24,10 @@ const ENFRIAMIENTO_ATAQUE := 1.0  # ~1 golpe por segundo; la velocidad de ataque
 ## dura ANIM_ATAQUE del enfriamiento, el daño entra al pasar a ataque2 (PREPARACION de la animación).
 const ANIM_ATAQUE := 0.8
 const PREPARACION := 0.4
+## Dos armas: el golpe derecho entra a esta fracción de la animación (cuadro ataque1) y el izquierdo a esta otra
+## (cuadro ataque2, que empieza en CAMBIO_DOS_ARMAS).
+const GOLPES_DOS_ARMAS := [0.18, 0.62]
+const CAMBIO_DOS_ARMAS := 0.45
 const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
@@ -48,6 +52,7 @@ var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en 
 var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
 var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
 var _soltar_pendiente := false
+var _golpes_pendientes: Array = []   # dos armas: fracciones de la animación en que entra cada golpe
 var golpes := 0                   # ataques hechos (la red lo manda para que los demás vean la animación)
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
@@ -300,7 +305,8 @@ func _animar(delta: float) -> void:
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
-		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * PREPARACION else Razas.CUADRO_ATAQUE2
+		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza) else PREPARACION
+		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * cambio else Razas.CUADRO_ATAQUE2
 	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
@@ -338,6 +344,7 @@ func atacar() -> void:
 	_t_ataque = _dur_ataque
 	_impacto = null
 	_soltar_pendiente = true
+	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza) else []
 	golpes += 1
 	var mejor := elegir_objetivo()
 	var frente := vista() if en_primera_persona() else Vector3(sin(_angulo), 0, cos(_angulo))
@@ -352,17 +359,47 @@ func atacar() -> void:
 		punto_ataque = global_position + frente * alcance_ataque()
 	if mejor == null:
 		return
+	if not _golpes_pendientes.is_empty():
+		_impacto = mejor                               # dos armas: cada golpe tira su daño al bajar su arma
+		return
+	var danio := _tirar_danio()
+	if fallo_estados > 0.0 and randf() < fallo_estados:
+		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
+		return
+	_impacto = mejor
+	_danio_pendiente = danio
+
+
+## Daño de un golpe básico (con su propia tirada de crítico).
+func _tirar_danio() -> int:
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
 	if progreso != null:
 		var v := progreso.valores()
 		danio = randi_range(int(v["ataque_min"]), int(v["ataque_max"]))
 		if randf() < float(v["prob_critico"]):
 			danio = int(danio * float(v["danio_critico"]))
-	if fallo_estados > 0.0 and randf() < fallo_estados:
-		Kit.texto(get_tree().current_scene, mejor.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
+	return danio
+
+
+## ¿Sigue en pie para recibir golpes?
+static func _vivo(o: Node3D) -> bool:
+	return o != null and is_instance_valid(o) and o.is_in_group("objetivo_combate") and o.get("ko") != true \
+			and (o.get("vida") == null or float(o.get("vida")) > 0.0)
+
+
+## Dos armas: golpe con la mano que baja. Si el objetivo ya cayó, va al siguiente dentro del alcance (o se pierde).
+func _golpe_mano() -> void:
+	var obj := _impacto if _vivo(_impacto) else elegir_objetivo()
+	_impacto = obj
+	if obj == null or ko:
 		return
-	_impacto = mejor
-	_danio_pendiente = danio
+	if fallo_estados > 0.0 and randf() < fallo_estados:
+		Kit.texto(get_tree().current_scene, obj.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
+		return
+	var danio := maxi(1, int(round(_tirar_danio() * Ataque.DANIO_DOS_ARMAS)))
+	Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0),
+			[Color(1, 1, 0.85), Color(1, 0.85, 0.4), Color.WHITE], 10, 3.0, 0.3)   # chispa de impacto
+	_golpear(obj, danio)
 
 
 ## Alcance del ataque básico: el del arma + Ojo de cazador (pasiva de raza del Mau, +2 con el arco)
@@ -417,6 +454,14 @@ func _avanzar_ataque(delta: float) -> void:
 	if _t_ataque <= 0.0:
 		return
 	_t_ataque = maxf(0.0, _t_ataque - delta)
+	if not _golpes_pendientes.is_empty():
+		var hecho := _dur_ataque - _t_ataque
+		while not _golpes_pendientes.is_empty() and hecho >= _dur_ataque * float(_golpes_pendientes[0]):
+			_golpes_pendientes.pop_front()
+			_golpe_mano()
+		if _golpes_pendientes.is_empty():
+			_soltar_pendiente = false
+		return
 	if not _soltar_pendiente or _dur_ataque - _t_ataque < _dur_ataque * PREPARACION:
 		return
 	_soltar_pendiente = false

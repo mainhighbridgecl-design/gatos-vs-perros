@@ -19,6 +19,10 @@ const ARMA := {
 const ALCANCE_CUERPO := 1.6
 const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "hueso": 7.0, "lanza_escudo": 2.6}
 const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "hueso"]
+## Dos armas (Gato negro, Siamés, Rottweiler): dos golpes por ataque, derecho (ataque1) e izquierdo (ataque2),
+## cada uno con DANIO_DOS_ARMAS del daño normal y su propio crítico.
+const DOS_ARMAS := ["dagas", "punos", "hachas"]
+const DANIO_DOS_ARMAS := 0.6
 const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "hueso": 10.0}   # bloques/s: que se alcancen a ver
 
 # color del filo / gema por rareza (herramientas/equipo.py: PALETA_ARMA y G_EPI, G_EPI2, G_LEG, ORO)
@@ -42,6 +46,10 @@ static func arma(raza: String) -> String:
 
 static func alcance(raza: String) -> float:
 	return float(ALCANCE.get(arma(raza), ALCANCE_CUERPO))
+
+
+static func dos_armas(raza: String) -> bool:
+	return arma(raza) in DOS_ARMAS
 
 
 static func a_distancia(raza: String) -> bool:
