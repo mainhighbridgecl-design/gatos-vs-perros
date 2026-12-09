@@ -82,7 +82,7 @@ func actualizar(d: Dictionary) -> void:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
 		_sonar_golpe = true
-		if Ataque.a_distancia(raza) and d.has("gx"):
+		if Ataque.a_distancia(_raza_ataque()) and d.has("gx"):
 			_disparo_pendiente = Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
 	_golpes = g
 	var nueva := int(d.get("vida", vida))
@@ -93,9 +93,18 @@ func actualizar(d: Dictionary) -> void:
 
 
 ## Rearma el modelo con el equipo puesto ({slot: rareza}) si cambió.
+var _tiene_arma := true
+
+
+## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo".
+func _raza_ataque() -> String:
+	return raza if _tiene_arma else Ataque.ZARPAZO
+
+
 func _poner_equipo(eq) -> void:
 	if not eq is Dictionary:
 		eq = {}
+	_tiene_arma = (eq as Dictionary).has("arma")
 	var txt := JSON.stringify(eq, "", true)
 	if txt == _equipo_txt:
 		return
@@ -164,18 +173,18 @@ func _process(delta: float) -> void:
 		_t_ataque -= delta
 		if _sonar_golpe and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:
 			_sonar_golpe = false
-			Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))
+			Son.arma(Ataque.arma(_raza_ataque()), global_position + Vector3(0, 1, 0))
 		if _disparo_pendiente != null and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:
 			var hasta: Vector3 = _disparo_pendiente
 			_disparo_pendiente = null
 			var frente := Vector3(sin(_angulo), 0, cos(_angulo))
 			var eq: Dictionary = JSON.parse_string(_equipo_txt) if _equipo_txt.begins_with("{") else {}
-			Ataque.disparar(get_parent(), raza, str(eq.get("arma", "normal")),
+			Ataque.disparar(get_parent(), _raza_ataque(), str(eq.get("arma", "normal")),
 					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0))
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
 	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
-			float(_hab[3]), Ataque.dos_armas(raza))
+			float(_hab[3]), Ataque.dos_armas(_raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = c_hab
 	cuadro_activo = activo

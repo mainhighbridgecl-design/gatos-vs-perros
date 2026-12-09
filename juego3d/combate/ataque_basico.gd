@@ -6,6 +6,8 @@ extends RefCounted
 ##   arco (Mau) y ballesta (Beagle) 9 bloques: flecha / virote.
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
 ##   tótem 7 (Golden): espíritu verde.   hueso 7 (Labrador): hueso que gira, va y vuelve.
+## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
+## Se pide con la "raza" especial "zarpazo" (jugador3d.raza_ataque(), jugador_remoto._raza_ataque()).
 ## El proyectil lleva el color de la rareza del arma (filo / gema): superior azul, épico violeta brillante,
 ## legendario dorado con chispitas. El servidor valida el mismo alcance (servidor/modulos/gatos_vs_perros.lua).
 
@@ -15,7 +17,9 @@ const ARMA := {
 	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "hueso",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
 	"perro_husky_siberiano": "piolet",
+	"zarpazo": "zarpazo",
 }
+const ZARPAZO := "zarpazo"
 const ALCANCE_CUERPO := 1.6
 const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "hueso": 7.0, "lanza_escudo": 2.6}
 const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "hueso"]
@@ -46,7 +50,21 @@ const IMPACTO := {
 	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
 	"punos": "impacto_contundente", "hueso": "impacto_contundente", "arco": "impacto_flecha",
 	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia",
+	"zarpazo": "impacto_corte",
 }
+
+
+## Tres rasguños blancos delante de `pos`, cruzados en diagonal (el ataque sin arma).
+static func efecto_zarpazo(padre: Node, pos: Vector3, frente: Vector3) -> void:
+	var f := Vector3(frente.x, 0.0, frente.z).normalized()
+	if f == Vector3.ZERO:
+		f = Vector3.FORWARD
+	var lado := f.cross(Vector3.UP).normalized()
+	for i in 3:
+		var o := lado * (float(i) - 1.0) * 0.18 - f * 0.05
+		var a := pos + o + lado * 0.28 + Vector3(0, 0.32, 0)
+		var b := pos + o - lado * 0.28 - Vector3(0, 0.32, 0)
+		Kit.rayo(padre, a, b, [Color.WHITE, Color(1, 0.92, 0.85), Color(1, 0.75, 0.7)], 0.0, 0.22, 0.07, 8.0)
 
 
 static func sonido_impacto(raza: String) -> String:

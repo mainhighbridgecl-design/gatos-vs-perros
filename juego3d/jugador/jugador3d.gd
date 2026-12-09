@@ -58,6 +58,11 @@ var _danio_pendiente := 0
 var _critico_pendiente := false
 var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en primera persona lo copia
 var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
+
+
+## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo" (todos rasguñan).
+func raza_ataque() -> String:
+	return raza if rarezas_equipo.has("arma") else Ataque.ZARPAZO
 var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
 var _soltar_pendiente := false
 var _golpes_pendientes: Array = []   # dos armas: fracciones de la animación en que entra cada golpe
@@ -344,10 +349,10 @@ func _animar(delta: float) -> void:
 	var activo := 0 if not _moviendo else (1 if _paso == 0 else 2)
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
-		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza) else PREPARACION
+		var cambio := CAMBIO_DOS_ARMAS if Ataque.dos_armas(raza_ataque()) else PREPARACION
 		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * cambio else Razas.CUADRO_ATAQUE2
 	var c_hab := GolpeArma.cuadro(Time.get_ticks_msec() / 1000.0 - float(_hab[0]), float(_hab[1]), int(_hab[2]),
-			float(_hab[3]), Ataque.dos_armas(raza))
+			float(_hab[3]), Ataque.dos_armas(raza_ataque()))
 	if c_hab >= 0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		activo = c_hab
 	cuadro_activo = activo
@@ -433,7 +438,7 @@ func atacar() -> void:
 	_t_ataque = _dur_ataque
 	_impacto = null
 	_soltar_pendiente = true
-	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza) else []
+	_golpes_pendientes = GOLPES_DOS_ARMAS.duplicate() if Ataque.dos_armas(raza_ataque()) else []
 	golpes += 1
 	var mejor := elegir_objetivo()
 	var frente := frente_modelo()
@@ -489,7 +494,7 @@ func _golpe_mano() -> void:
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		Kit.texto(get_tree().current_scene, obj.global_position + Vector3(0, 2.2, 0), "Falló", Color(0.85, 0.85, 0.9), 48)
 		return
-	Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))     # dos armas: un sonido por mano
+	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))     # dos armas: un sonido por mano
 	var danio := maxi(1, int(round(_tirar_danio() * Ataque.DANIO_DOS_ARMAS)))
 	Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0),
 			[Color(1, 1, 0.85), Color(1, 0.85, 0.4), Color.WHITE], 10, 3.0, 0.3)   # chispa de impacto
@@ -502,12 +507,12 @@ const PASIVAS_ALCANCE := {"mau_egipcio__ojo_de_cazador": 2.0}
 
 
 func alcance_ataque() -> float:
-	var a := Ataque.alcance(raza)
+	var a := Ataque.alcance(raza_ataque())
 	if progreso != null:
 		var ids: Array = [str(progreso.pasiva_raza().get("id", ""))] + Array(progreso.pasivas)
 		for id in ids:
 			a += float(PASIVAS_ALCANCE.get(str(id), 0.0))
-	if lanzador != null and Ataque.a_distancia(raza):
+	if lanzador != null and Ataque.a_distancia(raza_ataque()):
 		a += lanzador.mejora_valor("alcance")
 	return a
 
@@ -579,17 +584,22 @@ func _avanzar_ataque(delta: float) -> void:
 	_impacto = null
 	if ko:
 		return
-	Son.arma(Ataque.arma(raza), global_position + Vector3(0, 1, 0))
-	if Ataque.a_distancia(raza):
+	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))
+	if Ataque.a_distancia(raza_ataque()):
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
 		var crit := _critico_pendiente
-		Ataque.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
+		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
 				func() -> void: _golpear(mejor, danio, true, crit))
 	else:
+		if raza_ataque() == Ataque.ZARPAZO:
+			var p_garra := global_position + Vector3(0, 0.9, 0) + frente_modelo() * 0.8
+			if mejor != null and is_instance_valid(mejor):
+				p_garra = mejor.global_position + Vector3(0, 0.9, 0)
+			Ataque.efecto_zarpazo(get_tree().current_scene, p_garra, frente_modelo())
 		_golpear(mejor, _danio_pendiente, false, _critico_pendiente)
 
 
@@ -601,7 +611,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	if not a_distancia and not delante(mejor, alcance_ataque() + 0.6):
 		Son.ef("fallo", global_position + Vector3(0, 1, 0))
 		return                                         # quedó detrás o lejos: el golpe falla al aire
-	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza), mejor.global_position + Vector3(0, 1, 0))
+	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
 	mejor.recibir_golpe(danio)
