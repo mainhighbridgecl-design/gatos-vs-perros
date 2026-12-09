@@ -149,3 +149,40 @@ Misma estructura que la Esfinge: 1 pasiva de clase + 3 ramas de 4 (activa, activ
 **Estado nuevo "petrificado"** (si no existe): personaje gris piedra, quieto, sin acciones. **Regla anti-encadenar:** al terminar una petrificación,
 ese personaje queda **inmune a petrificar 3 s**. Íconos de las 12 habilidades + pasiva al estilo de los existentes.
 Al terminar: capturas del Labrador brujo y del Sello de piedra contra el Gato negro.
+
+## TAREA ROBER — MUNDO COMPLETO: isla de los perros + continente central (aprobado por el dueño, 9 dic 2026)
+Problema: los perros aparecen en la Fortaleza (Nv 40–50) rodeados de monstruos de nivel muy alto. Solución:
+**la isla actual pasa a ser la ISLA DE LOS GATOS**, se agrega una **ISLA DE LOS PERROS** del mismo tamaño y, entre las dos,
+un **CONTINENTE CENTRAL** más grande (Nv 50–80, mazmorras, nadie aparece ahí). PvP en todas partes, como hoy.
+Reparto y nombres: `herramientas/mapa_archipielago_concepto.py` (CONT, PERROS, CENTRO, MAZMORRAS, BIOMA) y la vista
+`referencias/archipielago_concepto.png` (solo es el boceto del reparto; el arte real es el de generar_mundo_v2).
+
+### Reglas del dueño (importantes)
+- **La isla de los gatos NO cambia de forma ni se regenera**: no tocar bosque/pueblo/pantano/puerto/montana/fort .json.
+  Solo en `indice.json`: Montañas del Hueso → **Montañas Ronroneo** (gatos, Nv 30–40) y Fortaleza del Huargo → **Ciudadela del León** (gatos, Nv 40–50);
+  Puerto Sardina y Pantano Pulga pasan a bando "gatos".
+- **Mismo estilo visual exacto que la isla actual**: generar las zonas nuevas con `herramientas/generar_mundo_v2.py`
+  (refactorizarlo para generar un continente desde una especificación: forma, centros de zona, río, semilla y ORIGEN global),
+  mismos cubos 3x3x3, árboles, flores, piedritas, caminos, río, pueblos con casitas, faro y muelle, castillo con lava, etc.
+- Isla de los perros: **mismos biomas que la de gatos, otra forma y otro reparto** (no espejo), mismo espacio (~648 × 648 bloques).
+  Prados del Hueso (Nv 1–10, bosque, AQUÍ APARECEN LOS PERROS, en la esquina lejos del centro), Villa Cola Feliz (5–15, pueblo),
+  Puerto Hocico (15–25, costa con faro), Ciénaga Garrapata (20–30, pantano), Picos del Aullido (30–40, montaña nevada),
+  Fortaleza del Huargo (40–50, volcán con castillo; la que hoy está en la isla gato se "muda" aquí como zona nueva).
+  Lo de nivel alto mira hacia el continente central; el inicio queda rodeado de zonas de nivel bajo.
+- Continente central (~900 × 900 bloques, más grande que cada isla): Ruinas del Primer Rey (50–60), Selva Esmeralda (55–65),
+  Desierto de los Arenales (55–65), Glaciar Bigote Blanco (60–70), Cumbres de la Tormenta (60–70), Volcán Carbón (70–80),
+  Valle de las Sombras (70–80). Biomas nuevos (selva, desierto, glaciar, tormenta, sombra, ruinas) en el mismo estilo de cubos.
+  Cada bioma tiene su elemento en BIOMA["elem"] (para las debilidades por elemento que vienen después).
+  **Una entrada de mazmorra por bioma** (MAZMORRAS: Cripta del Primer Rey, Nido del Dragón Esmeralda, Pirámide del Faraón Gato,
+  Cueva de Hielo Eterno, Torre del Rayo, Corazón del Volcán, Abismo de las Sombras): por ahora la entrada visible (portal/edificio).
+- Uniones de tierra: a cada lado **un istmo natural** y **un puente de piedra**, lo más atractivo visualmente. Sin pantallas de carga.
+
+### Lo demás
+- `indice.json`: zonas nuevas con su origen global y bando ("gatos" / "perros" / "neutral"); "inicio" por bando.
+- Base y reaparición de los perros en los Prados del Hueso (cliente `Bases`, servidor `servidor/modulos/gatos_vs_perros.lua`).
+- Monstruos por zona según su nivel (como ya hiciste en el inicio de los perros): Nv 1–10 alrededor de los Prados; los de nivel
+  alto lejos. Monstruos nuevos de nivel 50–80 para el centro (pueden ser versiones más fuertes de los existentes por ahora).
+- Bots repartidos por bando en su isla; mapa y minimapa con el mundo completo; carga por chunks y rendimiento con un mundo
+  ~3,6 veces más grande (que no baje el FPS en celulares).
+- **Avances con imágenes en el estilo real del juego** (`herramientas/vista_mundo.py general`), nunca mapas planos 2D.
+  Primero manda la vista de la isla de los perros sola, para aprobarla antes de seguir con el centro.
