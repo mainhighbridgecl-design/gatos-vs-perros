@@ -10,6 +10,7 @@ const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
 const Son := preload("res://juego3d/audio/son.gd")
+const ParticulasAmbiente := preload("res://juego3d/ambiente/particulas_ambiente.gd")
 const REAPARECER_EN := 4.0        # segundos tumbado tras perder contra un monstruo
 const GUARDAR_LOCAL_CADA := 10.0
 const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
@@ -83,6 +84,10 @@ func _ready() -> void:
 	jugador.colocar(mundo.centro_celda(inicio))
 	camara.objetivo = jugador
 	camara.global_position = camara._destino()
+	var particulas := ParticulasAmbiente.new()          # luciérnagas, polen y bruma en el Pantano Pulga
+	particulas.objetivo = jugador
+	particulas.mundo = mundo
+	add_child(particulas)
 
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
