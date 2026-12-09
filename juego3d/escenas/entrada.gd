@@ -24,6 +24,7 @@ var _grilla: HBoxContainer
 var bando := "gatos"
 var raza := ""
 var boton_sin_conexion: Button
+var boton_nuevo_local: Button          # "Nuevo personaje": aparece si ya hay uno guardado en este equipo
 var _modo_local := false
 var _pulso: Tween = null
 
@@ -153,6 +154,14 @@ func _armar_sin_conexion() -> void:
 	boton_sin_conexion.add_theme_font_size_override("font_size", 38)
 	boton_sin_conexion.pressed.connect(jugar_sin_conexion)
 	add_child(boton_sin_conexion)
+	if Red.hay_personaje_local():
+		boton_nuevo_local = _boton("Nuevo personaje (sin conexión)")
+		boton_nuevo_local.set_anchors_preset(Control.PRESET_CENTER)
+		boton_nuevo_local.position = Vector2(-340, 445)
+		boton_nuevo_local.size = Vector2(680, 70)
+		boton_nuevo_local.add_theme_font_size_override("font_size", 28)
+		boton_nuevo_local.pressed.connect(nuevo_personaje_local)
+		add_child(boton_nuevo_local)
 
 
 ## Deja el botón "sin conexión" resaltado (más claro y latiendo).
@@ -284,6 +293,17 @@ func jugar_sin_conexion() -> void:
 	caja_cuenta.visible = false
 	boton_sin_conexion.visible = false
 	caja_personaje.visible = true
+
+
+## Elegir bando y raza de nuevo sin conexión (reemplaza al personaje guardado en este equipo).
+func nuevo_personaje_local() -> void:
+	Red.entrar_sin_conexion()
+	_modo_local = true
+	caja_cuenta.visible = false
+	boton_sin_conexion.visible = false
+	boton_nuevo_local.visible = false
+	caja_personaje.visible = true
+	mensaje_personaje.text = "Ojo: este personaje reemplaza al que tenías guardado en este equipo."
 
 
 func crear_personaje() -> void:
