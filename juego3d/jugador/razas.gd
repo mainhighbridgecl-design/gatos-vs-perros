@@ -51,7 +51,7 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 		var n: Node3D = (load("res://arte3d/personajes/%s/%s.glb" % [raza, cuadro]) as PackedScene).instantiate()
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = material
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje
 		n.visible = cuadro == "quieto"
 		padre.add_child(n)
 		lista.append(n)
