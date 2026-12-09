@@ -10,6 +10,7 @@ signal derrotado(m: Node3D)
 
 const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
 const Estrellas := preload("res://juego3d/combate/estrellas.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const TEX_VACIA := preload("res://arte/hud/barra_vacia.png")
 const TEX_LLENA := preload("res://arte/hud/barra_vida_enemigo_llena.png")
 
@@ -84,6 +85,8 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 
 
 func _exit_tree() -> void:
+	if _es_jefe():
+		Son.jefe_suelta(self)
 	if is_instance_valid(_barra):
 		_barra.queue_free()
 	if is_instance_valid(_nombre):
@@ -104,12 +107,18 @@ func recibir_golpe(danio: int) -> void:
 	if vida <= 0.0:
 		_caer()
 	else:
-		_estado = "caza"
+		if randf() < 0.5:
+			Son.ef("monstruo_herido", global_position, 0.0, _tono_voz())
+		_empezar_caza()
 
 
 func _caer() -> void:
 	_estado = "ko"
 	_t_ko = TIEMPO_KO
+	Son.ef("monstruo_muere", global_position)
+	if _es_jefe():
+		Son.ef("victoria_jefe")
+		Son.jefe_suelta(self)
 	remove_from_group("objetivo_combate")
 	_modelo.rotation.z = PI / 2.0                       # tumbado de lado
 	var soporte := Node3D.new()
@@ -125,10 +134,32 @@ func _atacar() -> void:
 	var base := float(datos["ataque"])
 	var danio := int(round(randf_range(base * 0.85, base * 1.15) * mult_danio_estados))
 	_modelo.position += _adelante() * 0.25              # embestida corta
+	Son.ef("blandir_punos", global_position, -4.0, _tono_voz())
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		return
 	if jugador.has_method("recibir_danio"):
 		jugador.recibir_danio(danio)
+
+
+## Pasa a perseguir al jugador (sonido de alerta la primera vez; los jefes rugen y cambian la música).
+func _empezar_caza() -> void:
+	if _estado == "caza":
+		return
+	_estado = "caza"
+	if _es_jefe():
+		Son.ef("jefe_rugido", global_position)
+		Son.jefe_caza(self)
+	else:
+		Son.ef("monstruo_alerta", global_position, 0.0, _tono_voz())
+
+
+func _es_jefe() -> bool:
+	return str(datos.get("rango", "normal")) == "jefe"
+
+
+## Los monstruos grandes suenan más graves.
+func _tono_voz() -> float:
+	return clampf(1.5 - float(datos.get("alto", 1.0)) * 0.12, 0.6, 1.4)
 
 
 # ------------------------------------------------------------------ movimiento
@@ -150,9 +181,11 @@ func _process(delta: float) -> void:
 	var lejos_casa := _plano(global_position - origen).length()
 
 	if _estado == "paseo" and jug_ok and bool(datos["agresivo"]) and dist_jug < VISTA:
-		_estado = "caza"
+		_empezar_caza()
 	if _estado == "caza" and (not jug_ok or lejos_casa > LARGO_CORREA):
 		_estado = "vuelta"
+		if _es_jefe():
+			Son.jefe_suelta(self)
 
 	var objetivo := global_position
 	var rapidez := float(datos["velocidad"]) * mult_estados

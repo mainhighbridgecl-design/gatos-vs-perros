@@ -9,6 +9,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
+const Son := preload("res://juego3d/audio/son.gd")
 const REAPARECER_EN := 4.0        # segundos tumbado tras perder contra un monstruo
 const GUARDAR_LOCAL_CADA := 10.0
 const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
@@ -61,7 +62,9 @@ func _ready() -> void:
 	Red.progreso.nivel_subido.connect(_al_subir_nivel)
 	muneco.derribado.connect(_al_derribar_muneco)
 	jugador.poner_equipo(Red.progreso.rarezas_puestas())
-	Red.progreso.equipo_cambiado.connect(func() -> void: jugador.poner_equipo(Red.progreso.rarezas_puestas()))
+	Red.progreso.equipo_cambiado.connect(func() -> void:
+		jugador.poner_equipo(Red.progreso.rarezas_puestas())
+		Son.ef("equipar"))
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
 	Red.progreso.cambio.connect(_marcar_progreso)
@@ -171,6 +174,7 @@ func _al_cambiar_progreso() -> void:
 
 
 func _al_subir_nivel(n: int) -> void:
+	Son.ef("subir_nivel")
 	aviso_region.mostrar("¡Nivel %d!" % n, "+1 punto de stat y +1 de habilidad")
 	_guardar_local()
 
@@ -180,6 +184,10 @@ const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "É
 
 func _al_recibir_botin(id: String, resultado: String) -> void:
 	var o := Progresion.objeto(id)
+	match str(o.get("rareza", "")):
+		"legendario": Son.ef("botin_legendario")
+		"epico": Son.ef("botin_epico")
+		_: Son.ef("botin_recoger")
 	var que: String = {"equipado": "¡Te lo pusiste!", "guardado": "Guardado en el inventario", "lleno": "Inventario lleno"}[resultado]
 	aviso_region.mostrar(str(o.get("nombre", id)), "%s · %s" % [NOMBRE_RAREZA.get(str(o.get("rareza", "")), ""), que])
 	_guardar_local()
@@ -187,6 +195,7 @@ func _al_recibir_botin(id: String, resultado: String) -> void:
 
 ## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.
 func _al_perder() -> void:
+	Son.ef("ko_jugador")
 	await get_tree().create_timer(REAPARECER_EN).timeout
 	if not is_instance_valid(jugador):
 		return
@@ -196,6 +205,7 @@ func _al_perder() -> void:
 	jugador.colocar(mundo.centro_celda(c))
 	jugador.poner_ko(false)
 	jugador.curar_todo()
+	Son.ef("reaparecer")
 
 
 func _al_derribar_muneco() -> void:
