@@ -41,6 +41,8 @@ var _t_ataque := 0.0              # tiempo que queda de la animación de ataque
 var _dur_ataque := 0.0
 var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataque2
 var _danio_pendiente := 0
+var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en primera persona lo copia
+var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
 var golpes := 0                   # ataques hechos (la red lo manda para que los demás vean la animación)
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
@@ -87,6 +89,7 @@ var _efectos: Node3D = null
 func poner_equipo(rarezas: Dictionary) -> void:
 	for m in _modelos:
 		m.queue_free()
+	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
 	if _efectos != null:
 		_efectos.queue_free()
@@ -200,6 +203,8 @@ func _physics_process(delta: float) -> void:
 	if salto > 0.3:
 		modelo.position.y -= salto
 	modelo.position.y = lerpf(modelo.position.y, 0.0, clampf(SUAVIZADO_SUBIDA * delta, 0.0, 1.0))
+	if en_primera_persona():
+		_angulo = atan2(vista().x, vista().z)        # mira (y lo ven mirar) hacia donde mira la cámara
 	modelo.rotation.y = lerp_angle(modelo.rotation.y, _angulo, clampf(GIRO * delta, 0.0, 1.0))
 	_animar(delta)
 
@@ -258,8 +263,25 @@ func _animar(delta: float) -> void:
 	if _t_ataque > 0.0 and _modelos.size() > Razas.CUADRO_ATAQUE2:
 		var hecho := _dur_ataque - _t_ataque
 		activo = Razas.CUADRO_ATAQUE1 if hecho < _dur_ataque * PREPARACION else Razas.CUADRO_ATAQUE2
+	cuadro_activo = activo
 	for i in _modelos.size():
 		_modelos[i].visible = i == activo
+
+
+# ------------------------------------------------------------------ primera persona
+
+func en_primera_persona() -> bool:
+	return camara != null and camara.get("primera_persona") == true
+
+
+## Hacia dónde mira la cámara en primera persona (en el suelo); ZERO si no está en primera persona.
+func vista() -> Vector3:
+	return camara.frente_vista() if en_primera_persona() else Vector3.ZERO
+
+
+## En primera persona el cuerpo se esconde (no tapa la vista); el arma la pone la cámara.
+func poner_primera_persona(si: bool) -> void:
+	modelo.visible = not si
 
 
 ## Enfriamiento del ataque básico ahora (1 s a velocidad normal, menos con velocidad de ataque).
@@ -279,9 +301,12 @@ func atacar() -> void:
 	golpes += 1
 	var mejor: Node3D = null
 	var mejor_d := ALCANCE_ATAQUE
+	var mira := vista()
 	for o in get_tree().get_nodes_in_group("objetivo_combate"):
 		var v: Vector3 = (o as Node3D).global_position - global_position
 		v.y = 0.0
+		if mira != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(mira) < 0.5:
+			continue                                   # primera persona: solo lo que está delante de la vista
 		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
 		if d <= mejor_d:
 			mejor = o
