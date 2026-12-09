@@ -225,3 +225,106 @@ def dibujar(salida):
 
 if __name__ == "__main__":
     dibujar(sys.argv[1] if len(sys.argv) > 1 else "/tmp/archipielago.png")
+
+
+# ------------------------------------------------------------------ vista isométrica con cubos (estilo del juego)
+ALTO = {"bosque": 2, "pradera": 2, "pantano": 1, "costa": 1, "montana": 6, "nieve": 7, "volcan": 4, "desierto": 2,
+        "selva": 2, "ruinas": 3, "sombra": 3, "tormenta": 5}
+
+
+def sh(c, f):
+    return tuple(max(0, min(255, int(v * f))) for v in c)
+
+
+def dibujar_iso(salida, U=9):
+    tierra, zona, puentes = armar()
+    rn = suave(9, 5, ANCHO, LARGO)
+    rn2 = suave(13, 2, ANCHO, LARGO)
+    costa = tierra & ~ndimage.binary_erosion(tierra, iterations=1)
+    cols = {}                                       # (x, z) -> lista de (y, color_arriba, color_lado)
+    for z in range(LARGO):
+        for x in range(ANCHO):
+            if not tierra[z, x]:
+                cols[(x, z)] = [(0, (66, 140, 210) if (x + z) % 7 else (110, 176, 232), (50, 110, 170))]
+                continue
+            k = zona[z, x]
+            if k == "istmo":
+                b = "costa"
+            else:
+                b = TODAS[k][4]
+            h = 1 + (0 if costa[z, x] else int(ALTO[b] * (0.5 + 0.9 * rn[z, x])))
+            top = BIOMA[b]["suelo"]
+            top = sh(top, 0.92 + 0.16 * rn2[z, x])
+            if costa[z, x] and b not in ("montana", "nieve"):
+                top = (226, 206, 150)
+            if b == "montana" and h >= 6:
+                top = (246, 248, 252)
+            pila = [(y, top if y == h else BIOMA[b]["lado"], BIOMA[b]["lado"]) for y in range(1, h + 1)]
+            # decoración: árboles, rocas, cristales, lava
+            r = (x * 73 + z * 151) % 97
+            if not costa[z, x] and k != "istmo":
+                if b in ("bosque", "selva") and r < (30 if b == "selva" else 22):
+                    pila += [(h + 1, (120, 80, 46), (100, 66, 40)), (h + 2, (54, 132, 62) if b == "bosque" else (30, 110, 60), (40, 100, 50))]
+                elif b == "pradera" and r < 5:
+                    pila += [(h + 1, (200, 90, 70), (150, 70, 60))]             # techitos
+                elif b == "nieve" and r < 10:
+                    pila += [(h + 1, (56, 116, 80), (46, 100, 70)), (h + 2, (240, 244, 250), (200, 210, 220))]
+                elif b == "volcan" and r < 8:
+                    pila[-1] = (h, (255, 120, 40), (200, 70, 30))              # lava
+                elif b == "pantano" and r < 14:
+                    pila[-1] = (h, (90, 130, 110), (70, 100, 80))              # charcos
+                elif b == "desierto" and r < 3:
+                    pila += [(h + 1, (90, 160, 80), (70, 130, 60)), (h + 2, (90, 160, 80), (70, 130, 60))]   # cactus
+                elif b == "sombra" and r < 6:
+                    pila += [(h + 1, (170, 110, 230), (120, 70, 180))]          # cristales
+                elif b == "tormenta" and r < 5:
+                    pila += [(h + 1, (250, 240, 140), (200, 190, 90))]
+                elif b == "ruinas" and r < 7:
+                    pila += [(h + 1, (190, 186, 170), (150, 146, 130)), (h + 2, (190, 186, 170), (150, 146, 130))]
+            cols[(x, z)] = pila
+    for (xa, xb, zp) in puentes:
+        for x in range(xa, xb):
+            cols[(x, zp)] = cols.get((x, zp), []) + [(2, (160, 156, 150), (120, 116, 110))]
+    for (x, z), nom, nv in MAZMORRAS:
+        X, Z = global_de("centro", x, z)
+        base = max(y for y, *_ in cols[(X, Z)])
+        for dx in (0, 1):
+            for dz in (0, 1):
+                cols[(X + dx, Z + dz)] = cols[(X + dx, Z + dz)] + [(base + i, (120, 60, 160), (90, 40, 120)) for i in range(1, 4)] + [(base + 4, (220, 120, 255), (170, 80, 210))]
+    A, B = U * 0.866, U * 0.5
+    H_U = U * 0.9
+    def P(x, y, z):
+        return ((x - z) * A, (x + z) * B - y * H_U)
+    xs = [P(x, 0, z)[0] for x in (0, ANCHO) for z in (0, LARGO)]
+    ox = -min(xs) + 20
+    oy = 120
+    W = int(max(xs) - min(xs) + 40)
+    Hh = int((ANCHO + LARGO) * B + oy + 60)
+    img = Image.new("RGB", (W, Hh), (40, 80, 140))
+    d = ImageDraw.Draw(img)
+    for s in range(ANCHO + LARGO):
+        for x in range(max(0, s - LARGO + 1), min(ANCHO, s + 1)):
+            z = s - x
+            for (y, top, lado) in cols[(x, z)]:
+                px, py = P(x, y, z)
+                px += ox; py += oy
+                t = [(px, py - B), (px + A, py), (px, py + B), (px - A, py)]
+                l = [(px - A, py), (px, py + B), (px, py + B + H_U), (px - A, py + H_U)]
+                r = [(px + A, py), (px, py + B), (px, py + B + H_U), (px + A, py + H_U)]
+                d.polygon(l, fill=sh(lado, 0.78), outline=sh(lado, 0.6))
+                d.polygon(r, fill=sh(lado, 0.62), outline=sh(lado, 0.5))
+                d.polygon(t, fill=top, outline=sh(top, 0.8))
+    f1 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 15)
+    f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 12)
+    col_b = {"gatos": (255, 200, 90), "perros": (120, 190, 255), "neutral": (255, 255, 255)}
+    for nombre, ox_, oz_, n, regs in CONT:
+        for k, ((cx, cz), nom, nv, bando, bio) in regs.items():
+            X, Y = P(ox_ + cx, 9, oz_ + cz)
+            d.text((X + ox, Y + oy - 8), nom, font=f1, fill=(255, 255, 255), anchor="mm", stroke_width=3, stroke_fill=(20, 20, 30))
+            d.text((X + ox, Y + oy + 8), nv, font=f2, fill=col_b[bando], anchor="mm", stroke_width=3, stroke_fill=(20, 20, 30))
+    for (cont, (x, z), txt, c) in [("gatos", (20, 60), "INICIO GATOS", (255, 200, 90)), ("perros", (62, 58), "INICIO PERROS", (120, 190, 255))]:
+        X, Z = global_de(cont, x, z)
+        px, py = P(X, 5, Z)
+        d.text((px + ox, py + oy), txt, font=f1, fill=c, anchor="mm", stroke_width=3, stroke_fill=(20, 20, 30))
+    img.save(salida)
+    print(img.size)
