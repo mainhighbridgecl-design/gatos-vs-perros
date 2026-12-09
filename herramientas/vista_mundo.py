@@ -1,13 +1,16 @@
 """Vista isométrica del mundo por zonas (juego/datos/mundo), como lo dibuja el juego.
 
 Uso: python3 herramientas/vista_mundo.py general salida.png
+     python3 herramientas/vista_mundo.py perros salida.png [escala]   (un continente: perros = zonas p_*, centro = c_*)
      python3 herramientas/vista_mundo.py <zona> salida.png      (acercamiento con la cuadrícula 4x4 en cada cara)
+Otra carpeta de datos: MUNDO=/ruta python3 herramientas/vista_mundo.py ...
 """
 import json, os, random, sys
 from PIL import Image, ImageDraw
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CARP = os.path.join(RAIZ, "juego", "datos", "mundo")
+CARP = os.environ.get("MUNDO") or os.path.join(RAIZ, "juego", "datos", "mundo")
+PREFIJO = {"perros": "p_", "centro": "c_"}
 
 
 def cargar(zonas=None):
@@ -86,6 +89,10 @@ if __name__ == "__main__":
     if que == "general":
         _, cubos = cargar()
         im = dibujar(cubos, 1.6, False)
+    elif que in PREFIJO:
+        ind = json.load(open(os.path.join(CARP, "indice.json"), encoding="utf-8"))
+        _, cubos = cargar([z["id"] for z in ind["zonas"] if z["id"].startswith(PREFIJO[que])])
+        im = dibujar(cubos, float(sys.argv[3]) if len(sys.argv) > 3 else 1.6, False)
     else:
         _, cubos = cargar([que])
         im = dibujar(cubos, 6, True)
