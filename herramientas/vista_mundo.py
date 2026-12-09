@@ -49,16 +49,19 @@ def nombres(im, ind, cubos):
     def texto(x, z, t, f, c, dy=0):
         X, Y = Q(x, alto.get((int(x) // 9, int(z) // 9), 6) + 4, z)
         d.text((X, Y + dy), t, font=f, fill=c, anchor="mm", stroke_width=3, stroke_fill=(20, 20, 30))
+    dibujadas = {(int(x) // 9, int(z) // 9) for x, y, z, *_r in cubos}
+    def visible(zn):
+        return (int(zn["origen"]["x"] + zn["ancho"] / 2) // 9, int(zn["origen"]["z"] + zn["largo"] / 2) // 9) in dibujadas
     for zn in ind["zonas"]:
-        if zn["id"].startswith("c_paso"):
+        if zn["id"].startswith("c_paso") or not visible(zn):
             continue
         x = zn["origen"]["x"] + zn["ancho"] / 2; z = zn["origen"]["z"] + zn["largo"] / 2
         texto(x, z, zn["nombre"], f1, (255, 255, 255), -9)
         texto(x, z, zn["nivel"], f2, col.get(zn["bando"], (255, 255, 255)), 8)
     for bando, p in ind.get("inicios", {"gatos": ind.get("inicio")}).items():
-        if p:
-            texto(p["x"], p["z"], "INICIO " + bando.upper(), f1, col[bando], 26)
-    for zn in ind["zonas"]:
+        if p and (int(p["x"]) // 9, int(p["z"]) // 9) in dibujadas:
+            texto(p["x"], p["z"], "INICIO " + bando.upper(), f1, col[bando], 44)
+    for zn in [zn for zn in ind["zonas"] if visible(zn) or zn["id"].startswith("c_")]:
         try:
             dz_ = json.load(open(os.path.join(CARP, zn["archivo"]), encoding="utf-8"))
         except OSError:

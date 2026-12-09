@@ -77,6 +77,18 @@ def generar(S):
     N1, N2 = suave(41, 10), suave(42, 4)
     alt = 3 + 5 * (N1 - 0.35) + 1.2 * (N2 - 0.5)
     CERROS = S["cerros"]        # (x, z, radio, alto) en celdas del mundo, puestos sobre la tierra de cada región
+    if S.get("colinas"):            # lomas repartidas por todo el terreno (isla de los perros y continente central)
+        _rc = random.Random(300 + SEM)
+        _tierra = np.argwhere(isla & (ndimage.distance_transform_edt(isla) > 6))
+        _alto_bioma = {"montana": 1.6, "nieve": 1.6, "volcan": 1.4, "tormenta": 1.5, "ruinas": 0.9, "selva": 1.1,
+                       "bosque": 0.65, "pradera": 0.6, "costa": 0.55, "pantano": 0.4, "desierto": 0.6, "sombra": 1.0}
+        CERROS = list(CERROS)
+        for _i in range(S["colinas"]):
+            _z, _x = _tierra[_rc.randrange(len(_tierra))]
+            _b = bioma[_z, _x]
+            if _b == "costa" and S["id"] == "centro":
+                continue                                    # los pasos (istmos) quedan bajos
+            CERROS.append((int(_x), int(_z), _rc.uniform(7, 15), _rc.uniform(3.0, 6.0) * _alto_bioma.get(_b, 1.0)))
     for (_cx, _cz, _r, _h) in CERROS:
         alt = alt + _h * np.clip(1 - np.hypot(xx - _cx, zz - _cz) / _r, 0, 1)
     alt = alt + 1.2 * (bioma == "volcan")                     # roca volcánica, más alta
@@ -271,7 +283,14 @@ def generar(S):
                  ROL["puerto"]: (TORRE_PU[0], TORRE_PU[1] + 5), ROL["fort"]: APAR_P, ROL["montana"]: CENT[ROL["montana"]]}
         ARISTAS = [(ROL[a], ROL[b]) for (a, b) in S["aristas"]]
     else:                           # continente central: un nodo por zona (y los extremos de los pasos), aristas por zona
-        NODOS = {k: CENT[k] for k in S["nodos_zonas"]}
+        NODOS = {}
+        for k in S["nodos_zonas"]:                 # el punto de cada zona, tierra adentro y fuera de la lava
+            _c = CENT[k]
+            _ok = np.argwhere(isla & (dmar >= 10) & ~lava & (bioma == BIO[k]) & ~rio)
+            if len(_ok) and not (isla[_c[1], _c[0]] and dmar[_c[1], _c[0]] >= 10 and not lava[_c[1], _c[0]]):
+                _j = np.argmin(np.hypot(_ok[:, 1] - _c[0], _ok[:, 0] - _c[1]))
+                _c = (int(_ok[_j][1]), int(_ok[_j][0]))
+            NODOS[k] = _c
         NODOS.update({k: _f(c) for k, c in S.get("nodos", {}).items()})
         ARISTAS = list(S["aristas"])
     # puentes de piedra: de la costa de la isla vecina (afuera, en celdas ajenas) hasta la costa de este continente
@@ -1497,7 +1516,7 @@ PERROS = dict(
         (88, 168, 9, 2.5),
     ],
     rio=[(34, 18), (36, 26), (38, 34), (40, 42), (37, 50), (32, 56), (27, 62), (24, 67)],
-    rio_ancho_por_avance=True,
+    rio_ancho_por_avance=True, colinas=90,
     pantano_pulga=None, lagos=[(157, 145)], cumbre=(91, 43), volcan=(40, 72), molino=(148, 68), nido=False, cienaga_baja=True,
     base=(8, -2), campamento="base", aparicion_castillo=None, lado_mar="sur",
     aristas=[("bosque", "pueblo"), ("bosque", "pantano"), ("bosque", "puerto"), ("pueblo", "montana"),
@@ -1580,7 +1599,7 @@ def _centro(carpeta):
     bioma = {k: v[4] for k, v in A.CENTRO.items()}
     bioma.update({"c_paso_oeste": "costa", "c_paso_este": "costa"})
     return dict(
-        id="centro", bando="neutral", semilla=200, origen=((CX0 - 0) * 9, (CZ0 - 14) * 9), concepto=_concepto_centro, n=CN,
+        id="centro", bando="neutral", semilla=200, colinas=230, origen=((CX0 - 0) * 9, (CZ0 - 14) * 9), concepto=_concepto_centro, n=CN,
         bioma=bioma, roles={}, datos=datos, cerros=cerros, rio=[], lagos=[], base=None,
         volcan=(fino("c_volcan")[0] - 18, fino("c_volcan")[1] + 4),
         ajenas=lambda N: (np.mgrid[0:N, 0:N][1] < (72 - CX0) * F) | (np.mgrid[0:N, 0:N][1] >= (192 - CX0) * F),
