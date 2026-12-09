@@ -587,6 +587,16 @@ local function lanzar_habilidad(dispatcher, state, id_yo, yo, datos)
 end
 
 -- Golpe de habilidad a otro jugador: dentro de la ventana del lanzamiento, del otro bando y al alcance.
+-- ¿`otro` está delante de `yo` según hacia dónde mira su personaje (yo.a, el ángulo del modelo)? El cliente solo
+-- pega en un cono frontal de 120°; acá se acepta la mitad de adelante (margen por la latencia). Pegados, siempre.
+local function delante(yo, otro)
+  local dx, dz = otro.x - yo.x, otro.z - yo.z
+  local d = math.sqrt(dx * dx + dz * dz)
+  if d < 0.6 then return true end
+  local a = yo.a or 0
+  return (dx * math.sin(a) + dz * math.cos(a)) / d >= 0.0
+end
+
 local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
   local l = yo.lanzamientos and yo.lanzamientos[datos.id]
   local otro = state.jugadores[datos.objetivo]
@@ -597,6 +607,9 @@ local function golpe_habilidad(dispatcher, state, id_yo, yo, datos)
   local a = alcance_de(l.mec)
   if distancia2(yo, otro) > a * a then
     return
+  end
+  if (l.mec.forma == "objetivo" or l.mec.forma == "cono") and not delante(yo, otro) then
+    return                                     -- nada de daño hacia atrás
   end
   l.golpes = l.golpes - 1
   local base
@@ -738,7 +751,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           local dx, dz = otro.x - yo.x, otro.z - yo.z
           local rc = raza_corta(yo.raza)
           local alcance = ALCANCE_RAZA[rc] or ALCANCE
-          if dx * dx + dz * dz <= alcance * alcance then
+          if dx * dx + dz * dz <= alcance * alcance and delante(yo, otro) then
             -- dos armas: el 2º golpe (mano izquierda) entra dentro del mismo enfriamiento
             if yo.enfriamiento <= 0 then
               yo.enfriamiento = enfriamiento_golpe(yo.progreso)
