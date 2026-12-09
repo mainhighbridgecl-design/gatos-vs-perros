@@ -115,3 +115,37 @@ El mapa mundial actual es un **prototipo**: el mundo final será **gigantesco** 
 4. Bosses (dragones y animales fuertes).
 5. Equipo: inventario, rarezas, crafteo, forja, refinamiento y mejora.
 6. Resto: stats, builds por ramas, energía, día/noche, torres y guerra semanal, monetización.
+
+## TAREA ROBER — Labrador pasa a ser BRUJO (aprobado por el dueño, 9 dic 2026)
+Los perros no tenían clase mágica (los gatos tienen a la Esfinge Maga). El **Labrador deja de ser "Lanzador de huesos" y pasa a ser "Brujo"**.
+Es además un **counter del Gato negro** (que se tira encima de los de rango y aparece a la espalda). El Beagle sigue igual (Rastreador).
+Misma estructura que la Esfinge: 1 pasiva de clase + 3 ramas de 4 (activa, activa, pasiva, definitiva). Cambiar en `herramientas/habilidades.py`,
+`juego3d/jugador/razas.gd`, `juego3d/combate/ataque_basico.gd`, `juego3d/habilidades/` (recetas_perros.gd), `progresion.gd`, `DISENO.md`, bots, etc.
+
+**Arma / ataque básico:** báculo con calavera de hueso; el básico lanza un proyectil de sombra (colores morado/verde).
+**Aspecto:** túnica oscura morada y negra (estilo de equipo "mago" de la Esfinge con otros colores), capucha con orejas caídas, ojos que brillan verde, collar con colgante de luna.
+
+**Pasiva de clase — Cazador de almas:** +10% daño a enemigos con control de estado (aturdido, congelado, petrificado, dormido, enraizado, aterrorizado, etc.).
+
+**Rama Sombra (daño)**
+- Orbe sombrío (10 maná, 3 s): bola de sombra que explota al chocar (150% en área chica).
+- Garras del abismo (16 maná, 14 s): garras salen del suelo en línea de 5 bloques (180%) y **petrifican 1 s**.
+- Oscuridad profunda (pasiva): +15% crítico en hechizos de sombra.
+- Eclipse (35 maná, 30 s): oscurece un área grande 6 s; 70% por segundo y los de adentro no ven el minimapa.
+
+**Rama Maldiciones (debilitar)**
+- Maldición de pulgas (8 maná, 6 s): 40% de daño en 6 s y el enemigo ataca 20% más lento (se rasca).
+- Mirada de piedra (12 maná, 12 s): **petrifica 2 s** a un enemigo a distancia.
+- Contagio (pasiva): cada tic de maldición tiene 15% de **petrificar 1 s**; al morir un maldito, su maldición salta a otro cercano.
+- Maldición ancestral (35 maná, 35 s): maldice a todos en el área, 300% repartido en 8 s y −30% defensa.
+
+**Rama Espíritus (invocación y control)**
+- Hueso fantasma (10 maná, 4 s): hueso espectral que rebota entre 3 enemigos (90% cada uno).
+- **Sello de piedra (14 maná, 15 s) — el counter del Gato negro:** INSTANTÁNEO (sin carga), **petrifica 1,5 s a todos los enemigos a 3 bloques alrededor** y les pega 80%.
+  Petrificado = no se mueve, no ataca, no usa habilidades. Si el enemigo estaba invisible/en sigilo, se le quita y queda visible.
+- Vínculo de almas (pasiva): el 10% del daño de tus hechizos te cura.
+- Manada espectral (35 maná, 40 s): 4 lobos fantasma atacan 12 s; el primer golpe de cada uno aterroriza (huye 1 s).
+
+**Estado nuevo "petrificado"** (si no existe): personaje gris piedra, quieto, sin acciones. **Regla anti-encadenar:** al terminar una petrificación,
+ese personaje queda **inmune a petrificar 3 s**. Íconos de las 12 habilidades + pasiva al estilo de los existentes.
+Al terminar: capturas del Labrador brujo y del Sello de piedra contra el Gato negro.
