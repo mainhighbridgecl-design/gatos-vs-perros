@@ -43,6 +43,8 @@ var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataq
 var _danio_pendiente := 0
 var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en primera persona lo copia
 var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
+var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
+var _soltar_pendiente := false
 var golpes := 0                   # ataques hechos (la red lo manda para que los demás vean la animación)
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
@@ -298,25 +300,21 @@ func atacar() -> void:
 	_dur_ataque = _enfriamiento * ANIM_ATAQUE
 	_t_ataque = _dur_ataque
 	_impacto = null
+	_soltar_pendiente = true
 	golpes += 1
-	var mejor: Node3D = null
-	var mejor_d := ALCANCE_ATAQUE
-	var mira := vista()
-	for o in get_tree().get_nodes_in_group("objetivo_combate"):
-		var v: Vector3 = (o as Node3D).global_position - global_position
-		v.y = 0.0
-		if mira != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(mira) < 0.5:
-			continue                                   # primera persona: solo lo que está delante de la vista
-		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
-		if d <= mejor_d:
-			mejor = o
-			mejor_d = d
+	var mejor := elegir_objetivo()
+	var frente := vista() if en_primera_persona() else Vector3(sin(_angulo), 0, cos(_angulo))
+	if mejor != null:
+		var hacia := mejor.global_position - global_position
+		hacia.y = 0.0
+		if hacia.length() > 0.01 and not en_primera_persona():
+			_mirar_hacia(hacia.normalized())
+			_angulo = atan2(hacia.x, hacia.z)         # justo hacia él (a distancia se nota)
+		punto_ataque = mejor.global_position
+	else:
+		punto_ataque = global_position + frente * AtaqueBasico.alcance(raza)
 	if mejor == null:
 		return
-	var hacia := mejor.global_position - global_position
-	hacia.y = 0.0
-	if hacia.length() > 0.01:
-		_mirar_hacia(hacia.normalized())
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
 	if progreso != null:
 		var v := progreso.valores()
@@ -330,21 +328,68 @@ func atacar() -> void:
 	_danio_pendiente = danio
 
 
-## Lleva la animación del ataque y, al pasar a ataque2, aplica el golpe preparado.
+## El enemigo más cercano dentro del alcance del arma y del cono hacia donde mira; si no hay, el más cercano dentro
+## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
+func elegir_objetivo() -> Node3D:
+	var alcance := AtaqueBasico.alcance(raza)
+	var pp := en_primera_persona()
+	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
+	var en_cono: Node3D = null
+	var d_cono := alcance
+	var cualquiera: Node3D = null
+	var d_cual := alcance
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if o.get("ko") == true:
+			continue
+		var v: Vector3 = (o as Node3D).global_position - global_position
+		v.y = 0.0
+		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
+		if d > alcance:
+			continue
+		var delante := v.length() < 0.3 or v.normalized().dot(frente) >= 0.5
+		if delante and d <= d_cono:
+			en_cono = o
+			d_cono = d
+		if d <= d_cual:
+			cualquiera = o
+			d_cual = d
+	if en_cono != null or pp:
+		return en_cono
+	return cualquiera
+
+
+## Lleva la animación del ataque. Al pasar a ataque2 suelta el golpe: cuerpo a cuerpo el daño entra ahí;
+## a distancia sale el proyectil y el daño entra cuando llega.
 func _avanzar_ataque(delta: float) -> void:
 	if _t_ataque <= 0.0:
 		return
 	_t_ataque = maxf(0.0, _t_ataque - delta)
-	if _impacto != null and _dur_ataque - _t_ataque >= _dur_ataque * PREPARACION:
-		var mejor := _impacto
-		_impacto = null
-		if ko or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
-			return
+	if not _soltar_pendiente or _dur_ataque - _t_ataque < _dur_ataque * PREPARACION:
+		return
+	_soltar_pendiente = false
+	var mejor := _impacto
+	_impacto = null
+	if ko:
+		return
+	if AtaqueBasico.a_distancia(raza):
+		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
+		var hasta := punto_ataque + Vector3(0, 0.9, 0)
+		if mejor != null and is_instance_valid(mejor):
+			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
-		if lanzador:
-			danio = lanzador.al_atacar(mejor, danio)
-		mejor.recibir_golpe(danio)
-		golpe_dado.emit(mejor, danio)
+		AtaqueBasico.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
+				func() -> void: _golpear(mejor, danio))
+	else:
+		_golpear(mejor, _danio_pendiente)
+
+
+func _golpear(mejor: Node3D, danio: int) -> void:
+	if mejor == null or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
+		return
+	if lanzador:
+		danio = lanzador.al_atacar(mejor, danio)
+	mejor.recibir_golpe(danio)
+	golpe_dado.emit(mejor, danio)
 
 
 func _mult_velocidad() -> float:
