@@ -197,9 +197,11 @@ func unirse_mundo() -> String:
 
 
 ## golpes: cuántos ataques básicos lleva (los demás animan el golpe cuando cambia); dur: lo que dura la animación.
-func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8) -> void:
+## punto: adonde fue el último ataque (los demás ven volar el proyectil hasta ahí).
+func enviar_movimiento(p: Vector3, angulo: float, caminando: bool, golpes := 0, dur := 0.8, punto := Vector3.ZERO) -> void:
 	_enviar_dato(OP_MOVER, {"x": snappedf(p.x, 0.01), "y": snappedf(p.y, 0.01), "z": snappedf(p.z, 0.01),
-		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01)})
+		"a": snappedf(angulo, 0.01), "m": caminando, "g": golpes, "gd": snappedf(dur, 0.01),
+		"gx": snappedf(punto.x, 0.01), "gz": snappedf(punto.z, 0.01)})
 
 
 func atacar(objetivo_id: String) -> void:

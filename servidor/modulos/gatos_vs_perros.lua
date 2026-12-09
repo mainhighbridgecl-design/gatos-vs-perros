@@ -9,7 +9,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
 - RPC "personaje_crear"    {bando, raza} -> lo valida (la raza debe ser de su bando) y lo guarda (nivel 1).
 - RPC "mundo_unirse"       -> id de la partida del mundo (una sola, autoritativa; se crea si no existe).
 - Partida del mundo (este mismo módulo es su manejador, etiqueta "mundo", 10 ticks/s):
-    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd}  posición, ángulo, si camina, ataques hechos y lo que dura su animación
+    cliente -> servidor  OP_MOVER   {x, y, z, a, m, g, gd, gx, gz}  posición, ángulo, si camina, ataques hechos,
+                                    lo que dura su animación y adonde fue el último (los demás ven el proyectil)
                          OP_ATACAR  {objetivo}           id del jugador golpeado
                          OP_PROGRESO {progreso}          al subir de nivel, al gastar puntos y al salir
                          OP_HABILIDAD {id, x, z, dx, dz, px, pz}   lanzó una activa (los demás la ven)
@@ -63,7 +64,15 @@ local MAX_DERROTAS_MINUTO = 25
 local TICKS = 10
 local VIDA_MAX = 2000
 local DANIO_MIN, DANIO_MAX = 60, 80          -- igual que el ataque contra el muñeco
-local ALCANCE = 2.2                          -- 1.6 del cliente + margen por la latencia
+local ALCANCE = 2.2                          -- cuerpo a cuerpo: 1.6 del cliente + margen por la latencia
+-- alcance del ataque básico según el arma de la raza (juego3d/combate/ataque_basico.gd) + margen:
+-- a distancia el daño llega cuando llega el proyectil, así que el margen es mayor
+local ALCANCE_RAZA = {
+  mau_egipcio = 10.5, beagle = 10.5,            -- arco, ballesta: 9
+  esfinge = 9.5, angora = 9.5,                  -- bastón: 8
+  golden_retriever = 8.5, labrador = 8.5,       -- tótem, hueso: 7
+  pastor_aleman = 3.2,                          -- lanza: 2.6
+}
 local ENFRIAMIENTO = 5                       -- ticks (0.5 s): el cliente pega cada 1 s, más rápido con velocidad de ataque (tope ×2)
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
@@ -692,6 +701,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           yo.a = tonumber(datos.a) or 0
           if type(datos.g) == "number" then yo.g = math.floor(datos.g) end
           if type(datos.gd) == "number" then yo.gd = math.min(1.2, math.max(0.2, datos.gd)) end
+          if type(datos.gx) == "number" and type(datos.gz) == "number" then yo.gx, yo.gz = datos.gx, datos.gz end
           yo.m = datos.m and true or false
         end
       elseif msg.op_code == OP_PROGRESO then
@@ -715,7 +725,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         local otro = state.jugadores[datos.objetivo]
         if otro and otro.ko == 0 and otro.bando ~= yo.bando and otro.x then
           local dx, dz = otro.x - yo.x, otro.z - yo.z
-          if dx * dx + dz * dz <= ALCANCE * ALCANCE then
+          local alcance = ALCANCE_RAZA[raza_corta(yo.raza)] or ALCANCE
+          if dx * dx + dz * dz <= alcance * alcance then
             yo.enfriamiento = ENFRIAMIENTO
             local danio = math.random(DANIO_MIN, DANIO_MAX)
             danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil)
@@ -753,7 +764,8 @@ function M.match_loop(_, dispatcher, tick, state, messages)
     if j.x then
       table.insert(lista, { id = id, nombre = j.nombre, bando = j.bando, raza = j.raza,
                             x = j.x, y = j.y, z = j.z, a = j.a, m = j.m, vida = math.floor(j.vida), ko = j.ko > 0,
-                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8 })
+                            eq = rarezas_puestas(j.progreso), g = j.g or 0, gd = j.gd or 0.8,
+                            gx = j.gx or j.x, gz = j.gz or j.z })
     end
   end
   if #lista > 0 then
