@@ -87,7 +87,9 @@ class VistaMini extends Control:
 		var yo := D.a_pixel(jugador.global_position)
 		var medio := Vector2(radio, radio) / z
 		var region := Rect2(yo - medio, medio * 2.0)
-		draw_texture_rect_region(D.PLANO, Rect2(c - medio * z, medio * 2.0 * z), region)
+		var foto := D.plano()
+		if foto != null:
+			draw_texture_rect_region(foto, Rect2(c - medio * z, medio * 2.0 * z), region)
 		draw_arc(c, radio - 1.5, 0, TAU, 64, Color(0.05, 0.04, 0.07), 3.0, true)
 		if mini.marcador != null:
 			var m: Vector2 = mini.marcador
@@ -125,7 +127,8 @@ class MapaCompleto extends Control:
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		mouse_filter = MOUSE_FILTER_STOP
-		_foto = Vector2(D.PLANO.get_size())
+		var foto := D.plano()
+		_foto = Vector2(foto.get_size()) if foto != null else Vector2.ONE
 		var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
 		if ind is Dictionary:
 			for z in ind.get("zonas", []):
@@ -288,7 +291,9 @@ class MapaCompleto extends Control:
 		var f0 := _a_foto(_area.position).max(Vector2.ZERO)
 		var f1 := _a_foto(_area.end).min(_foto)
 		if f1.x > f0.x and f1.y > f0.y:
-			draw_texture_rect_region(D.PLANO, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
+			var foto := D.plano()
+			if foto != null:
+				draw_texture_rect_region(foto, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
 		# nombres de las zonas
 		for z in zonas:
 			var r: Rect2 = z["rect"]

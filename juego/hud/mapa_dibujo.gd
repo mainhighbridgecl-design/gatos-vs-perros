@@ -2,7 +2,16 @@ extends RefCounted
 ## Dibujos comunes del mapa del HUD (mapa.gd): pin, flecha y el frente de la cámara.
 
 ## Foto isométrica del mundo real (herramientas/foto_mapa.gd) y su proyección (plano_mundo.json).
-const PLANO := preload("res://arte/hud/plano_mundo.webp")
+## Se carga en tiempo de ejecución (no con preload): si la foto aún no está importada el script igual compila.
+const RUTA_PLANO := "res://arte/hud/plano_mundo.webp"
+static var _plano: Texture2D = null
+
+
+static func plano() -> Texture2D:
+	if _plano == null and ResourceLoader.exists(RUTA_PLANO):
+		_plano = load(RUTA_PLANO) as Texture2D
+	return _plano
+
 const PROYECCION := "res://arte/hud/plano_mundo.json"
 const ALTO_SUELO := 14.0             # altura del suelo que se supone donde no se sabe
 
