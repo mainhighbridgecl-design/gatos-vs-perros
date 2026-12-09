@@ -128,11 +128,16 @@ for _, o in ipairs(leer_json("datos/equipo.json").objetos or {}) do
   OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
 end
 
--- monstruos y zonas: MONSTRUOS[id] = {zona, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
+-- monstruos y zonas: MONSTRUOS[id] = {zonas = {zona = true}, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
+-- (un monstruo puede vivir en varias zonas: los de la isla de los gatos también en la equivalente de los perros)
 local MONSTRUOS, EXP_MAX_ZONA, ZONAS = {}, {}, {}
 for _, m in ipairs(leer_json("datos/monstruos.json").monstruos or {}) do
-  MONSTRUOS[m.id] = { zona = m.zona, exp = m.exp or 0 }
-  EXP_MAX_ZONA[m.zona] = math.max(EXP_MAX_ZONA[m.zona] or 0, m.exp or 0)
+  local zonas = {}
+  for _, z in ipairs(m.zonas or { m.zona }) do
+    zonas[z] = true
+    EXP_MAX_ZONA[z] = math.max(EXP_MAX_ZONA[z] or 0, m.exp or 0)
+  end
+  MONSTRUOS[m.id] = { zonas = zonas, exp = m.exp or 0 }
 end
 for _, z in ipairs(leer_json("datos/mundo/indice.json").zonas or {}) do
   local o = z.origen or { x = 0, z = 0 }
@@ -440,11 +445,8 @@ local function exp_monstruo(state, yo, datos)
     return
   end
   local zona = zona_de(yo.x, yo.z)
-  if zona and m.zona ~= zona then
+  if zona and not m.zonas[zona] then
     nk.logger_info("exp rechazada: " .. tostring(datos.monstruo) .. " no es de la zona " .. zona)
-    return
-  end
-  if m.exp > (EXP_MAX_ZONA[m.zona] or 0) then
     return
   end
   yo.derrotas = yo.derrotas or {}

@@ -1,5 +1,6 @@
 extends Node3D
 ## Un monstruo para farmear (datos en juego/datos/monstruos.json, modelo en arte3d/monstruos/<id>/modelo.glb).
+## Las variantes del continente central usan el modelo de otro ("modelo"), más grande ("escala") y con otro tono ("tinte").
 ## Pasea cerca de su punto de aparición; si es agresivo y ve al jugador (o si le pegan) lo persigue y lo ataca.
 ## Camina sobre el mundo por columnas (sube o baja hasta 1 bloque del mapa, no pisa agua ni lava) y no se
 ## aleja más de LARGO_CORREA de su punto: si se aleja, vuelve a casa y se cura.
@@ -61,6 +62,7 @@ var _angulo := 0.0
 var _barra: TextureProgressBar = null
 var _nombre: Label = null
 var _estrellas: Node3D = null
+var _escala := 1.0                # variantes del continente central: más grandes
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -74,12 +76,16 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	add_to_group("objetivo_combate")
 	_mat = ShaderMaterial.new()
 	_mat.shader = load("res://juego3d/materiales/voxel.gdshader")
+	if d.has("tinte"):                                    # variantes del continente central: otro tono
+		var t: Array = d["tinte"]
+		_mat.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
 	if _es_jefe():
 		_mat.set_shader_parameter("brillo_extra", 0.35)   # los jefes relucen un poco siempre
 		_mat.set_shader_parameter("fuerza_rim", 0.75)     # y se recortan más del fondo
+	_escala = float(d.get("escala", 1.0))
 	_pivote = Node3D.new()
 	add_child(_pivote)
-	_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % d["id"], false)
+	_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(), false)
 	add_to_group("monstruos")                             # CalidadAuto les baja la calidad en celulares viejos
 	if _es_jefe():
 		_luz_jefe = OmniLight3D.new()                     # aura cálida que anuncia al jefe
@@ -119,6 +125,7 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 		_modelo.queue_free()
 	_modelo = (load(ruta) as PackedScene).instantiate()
 	_modelo.rotation = rot
+	_modelo.scale = Vector3.ONE * _escala
 	_modelo.set_meta("es_bajo", es_bajo)
 	_mallas.clear()
 	for mi in _modelo.find_children("*", "MeshInstance3D", true, false):
@@ -126,6 +133,11 @@ func _poner_modelo(ruta: String, es_bajo: bool) -> void:
 		mesh.material_override = _mat
 		_mallas.append(mesh)
 	_pivote.add_child(_modelo)
+
+
+## Las variantes del centro usan el modelo de otro monstruo ("modelo" en monstruos.json).
+func _id_modelo() -> String:
+	return str(datos.get("modelo", datos.get("id", "")))
 
 
 ## CalidadAuto lo llama (grupo "monstruos"). 0-1 = sombra y animación · 2 = sin sombra ·
@@ -139,13 +151,13 @@ func poner_calidad(n: int) -> void:
 		_pivote.rotation = Vector3.ZERO
 	if _mat != null:
 		_mat.set_shader_parameter("calidad", n)
-	var ruta_bajo := "res://arte3d/monstruos_bajo/%s/modelo.glb" % str(datos.get("id", ""))
+	var ruta_bajo := "res://arte3d/monstruos_bajo/%s/modelo.glb" % _id_modelo()
 	if _modelo != null and is_instance_valid(_modelo):
 		var es_bajo: bool = _modelo.get_meta("es_bajo", false)
 		if n >= 3 and not es_bajo and ResourceLoader.exists(ruta_bajo):
 			_poner_modelo(ruta_bajo, true)
 		elif n < 3 and es_bajo:
-			_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % str(datos.get("id", "")), false)
+			_poner_modelo("res://arte3d/monstruos/%s/modelo.glb" % _id_modelo(), false)
 	for mi in _mallas:
 		if is_instance_valid(mi):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if n < 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -177,7 +189,7 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 		_barra.value = vida
 	if capa:
 		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio)
-	_modelo.scale = Vector3(1.15, 0.85, 1.15)          # se aplasta un instante al recibir el golpe
+	_modelo.scale = Vector3(1.15, 0.85, 1.15) * _escala   # se aplasta un instante al recibir el golpe
 	if vida <= 0.0:
 		_caer()
 	else:
@@ -240,7 +252,7 @@ func _tono_voz() -> float:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_modelo.scale = _modelo.scale.lerp(Vector3.ONE, clampf(10.0 * delta, 0.0, 1.0))
+	_modelo.scale = _modelo.scale.lerp(Vector3.ONE * _escala, clampf(10.0 * delta, 0.0, 1.0))
 	_modelo.position = _modelo.position.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
 	_actualizar_barra()
 	_animar_vida(delta)
