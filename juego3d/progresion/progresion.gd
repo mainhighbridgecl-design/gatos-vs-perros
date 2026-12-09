@@ -5,7 +5,8 @@ class_name Progresion
 ##
 ## Reglas:
 ##  - Cada vez que sube de nivel gana 1 punto de stat y 1 punto de habilidad (al empezar, en nivel 1, ya tiene 1 de habilidad).
-##  - Stats: vida, fuerza, habilidad, defensa, resistencia, velocidad, crítico. Un punto va a cualquiera.
+##  - Stats: vida, fuerza, habilidad, defensa, resistencia, agilidad, crítico. Un punto va a cualquiera.
+##    (Ya no hay stat de velocidad: la velocidad de movimiento sale de la agilidad.)
 ##  - Árbol: 3 ramas por raza. En cada rama: activa (nv 1) -> activa (nv 10) -> pasiva (nv 20) -> definitiva (nv 30);
 ##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
 ##  - Se equipan 4 activas (slots alrededor del botón de ataque) y 2 pasivas (slots hexagonales).
@@ -26,10 +27,10 @@ const NIVEL_MAX := 50
 const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
-const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "agilidad", "critico"]
+const STATS := ["vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico"]
 const NOMBRE_STAT := {
 	"vida": "Vida", "fuerza": "Fuerza", "habilidad": "Habilidad", "defensa": "Defensa",
-	"resistencia": "Resistencia", "velocidad": "Velocidad", "agilidad": "Agilidad", "critico": "Crítico",
+	"resistencia": "Resistencia", "agilidad": "Agilidad", "critico": "Crítico",
 }
 ## Altura de salto de cada raza en bloques (sin agilidad). Caminando se sube solo 1 bloque; para 2 o más hay que
 ## saltar (Espacio / botón). Todas pasan 2 bloques; los gatos ágiles saltan más y los perros pesados menos.
@@ -39,6 +40,7 @@ const SALTO_RAZA := {
 	"pastor_aleman": 2.5, "husky_siberiano": 2.7,
 }
 const SALTO_POR_AGILIDAD := 0.05     # bloques por punto
+const MOVIMIENTO_POR_AGILIDAD := 0.01  # +1% de velocidad de movimiento por punto (tope +60%)
 const SUBE_CAMINANDO := 1.0          # bloques que se suben sin saltar
 ## Qué da cada punto (para mostrarlo en la pantalla de stats).
 const TEXTO_STAT := {
@@ -47,8 +49,7 @@ const TEXTO_STAT := {
 	"habilidad": "+6 de poder de habilidades y +15 de maná",
 	"defensa": "menos daño de golpes",
 	"resistencia": "menos daño de habilidades",
-	"velocidad": "+2% de velocidad de movimiento",
-	"agilidad": "+2% de velocidad de ataque, un poco de velocidad de movimiento y saltas más alto",
+	"agilidad": "+2% de velocidad de ataque, +1% de velocidad de movimiento y saltas más alto",
 	"critico": "+2% de probabilidad de golpe crítico",
 }
 
@@ -133,12 +134,11 @@ func valores() -> Dictionary:
 	var h := int(t.get("habilidad", 0))
 	var d := 10 + 6 * int(t.get("defensa", 0))
 	var r := 10 + 6 * int(t.get("resistencia", 0))
-	var ve := int(t.get("velocidad", 0))
 	var ag := int(t.get("agilidad", 0))
 	var c := int(t.get("critico", 0))
 	var nv := nivel - 1                                     # un poco de crecimiento por nivel, aparte de los puntos
 	var b := bonos_pasivas()                               # % de las pasivas que suben stats (raza + equipadas)
-	var vel := 1.0 + 0.02 * ve + 0.005 * ag
+	var vel := 1.0 + MOVIMIENTO_POR_AGILIDAD * ag              # la agilidad también da velocidad de movimiento
 	return {
 		"vida_max": int(round((600 + 60 * v + 20 * nv) * (1.0 + b["vida"] / 100.0))),
 		"mana_max": int(round((200 + 15 * h + 5 * nv) * (1.0 + b["mana"] / 100.0))),
@@ -210,7 +210,8 @@ func stats_totales() -> Dictionary:
 		var o := objeto(str(equipo[slot]))
 		var b: Dictionary = o.get("bonos", {})
 		for s in b:
-			t[s] = int(t.get(s, 0)) + int(b[s])
+			var k: String = "agilidad" if s == "velocidad" else s   # equipo viejo con "velocidad": cuenta como agilidad
+			t[k] = int(t.get(k, 0)) + int(b[s])
 	return t
 
 
@@ -443,6 +444,7 @@ func desde_diccionario(d: Dictionary) -> void:
 	var st: Dictionary = d.get("stats", {})
 	for s in STATS:
 		stats[s] = maxi(0, int(st.get(s, 0)))
+	stats["agilidad"] = int(stats["agilidad"]) + maxi(0, int(st.get("velocidad", 0)))   # la stat velocidad se quitó: sus puntos pasan a agilidad
 	rangos = {}
 	var rg: Dictionary = d.get("rangos", {})
 	for id in rg:
