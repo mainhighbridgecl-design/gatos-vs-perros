@@ -149,7 +149,7 @@ func valores() -> Dictionary:
 		"reduccion_habilidades": minf(0.75, float(r) / float(r + 100)),
 		"velocidad": minf(1.6, vel * (1.0 + b["velocidad"] / 100.0)),   # movimiento (tope +60%)
 		"velocidad_ataque": minf(1.8, (1.0 + 0.02 * ag) * (1.0 + b["velocidad"] / 200.0)),   # rapidez del ataque básico (tope +80%)
-		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag,   # bloques que alcanza a subir de un salto
+		"salto": float(SALTO_RAZA.get(raza, 2.4)) + SALTO_POR_AGILIDAD * ag + salto_pasivas(),   # bloques que alcanza a subir de un salto
 		"sube_caminando": SUBE_CAMINANDO,
 		"prob_critico": minf(0.6, 0.05 + 0.02 * c),         # tope 60%
 		"danio_critico": 1.5,
@@ -190,6 +190,17 @@ func bonos_pasivas() -> Dictionary:
 		for k in PASIVAS_STATS.get(clave, {}):
 			b[k] = float(b[k]) + float(PASIVAS_STATS[clave][k])
 	return b
+
+
+## Bloques de salto extra de las pasivas equipadas (Husky: Agarre firme +1).
+const PASIVAS_SALTO := {"husky_siberiano__agarre_firme": 1.0}
+
+
+func salto_pasivas() -> float:
+	var extra := 0.0
+	for id in pasivas:
+		extra += float(PASIVAS_SALTO.get(str(id), 0.0))
+	return extra
 
 
 ## Puntos de stat repartidos + los bonos del equipo puesto.

@@ -179,11 +179,13 @@ func _armar_stats() -> void:
 	var v := p.valores()
 	var totales := p.stats_totales()
 	var y := 112.0
+	# las filas se acomodan al alto (con Agilidad son 8)
+	var paso := minf(102.0, floorf((_contenido.size.y - 112.0) / Progresion.STATS.size()))
 	for s in Progresion.STATS:
 		var fila := Panel.new()
 		fila.add_theme_stylebox_override("panel", _estilo(1.0))
 		fila.position = Vector2(0, y)
-		fila.size = Vector2(ancho, 92)
+		fila.size = Vector2(ancho, paso - 10.0)
 		fila.mouse_filter = MOUSE_FILTER_IGNORE
 		_contenido.add_child(fila)
 		var n := _etiqueta(Progresion.NOMBRE_STAT[s], 34)
@@ -200,11 +202,18 @@ func _armar_stats() -> void:
 			lb.position = Vector2(290, 24)
 			lb.name = "Bono_" + s
 			fila.add_child(lb)
-		var val := _etiqueta(_valor_stat(s, v), 28, CREMA)
-		val.position = Vector2(375, 22)
+		# textos largos (Agilidad) van en dos líneas y un poco más chicos, sin pasarse a la columna siguiente
+		var texto_val := _valor_stat(s, v)
+		var val := _etiqueta(_partir(texto_val, 26), 28 if texto_val.length() <= 26 else 22, CREMA)
+		val.position = Vector2(375, 0)
+		val.size = Vector2(370, fila.size.y)
+		val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(val)
-		var txt := _etiqueta("Cada punto: " + Progresion.TEXTO_STAT[s], 24, GRIS)
-		txt.position = Vector2(760, 26)
+		var texto_txt: String = "Cada punto: " + Progresion.TEXTO_STAT[s]
+		var txt := _etiqueta(_partir(texto_txt, 62), 24 if texto_txt.length() <= 62 else 20, GRIS)
+		txt.position = Vector2(760, 0)
+		txt.size = Vector2(ancho - 760 - 120, fila.size.y)
+		txt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fila.add_child(txt)
 		var mas := _boton_textura(TEX_MAS, Vector2(84, 88))
 		mas.position = Vector2(ancho - 110, 2)
@@ -213,7 +222,19 @@ func _armar_stats() -> void:
 		mas.pressed.connect(func() -> void: progreso.subir_stat(s))
 		mas.name = "Mas_" + s
 		fila.add_child(mas)
-		y += 102.0
+		y += paso
+
+
+## Parte en dos líneas un texto más largo que `largo` letras (en el espacio más cerca de la mitad).
+static func _partir(t: String, largo: int) -> String:
+	if t.length() <= largo:
+		return t
+	var mitad := t.length() / 2
+	var mejor := -1
+	for i in t.length():
+		if t[i] == " " and (mejor < 0 or absi(i - mitad) < absi(mejor - mitad)):
+			mejor = i
+	return t if mejor < 0 else t.substr(0, mejor) + "\n" + t.substr(mejor + 1)
 
 
 func _valor_stat(s: String, v: Dictionary) -> String:
@@ -230,6 +251,9 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 			return "-%d%% daño de habilidades" % roundi(float(v["reduccion_habilidades"]) * 100.0)
 		"velocidad":
 			return "%d%% de velocidad" % roundi(float(v["velocidad"]) * 100.0)
+		"agilidad":
+			return "velocidad de ataque %d%% · salto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
+					String.num(float(v["salto"]), 2).replace(".", ",")]
 		"critico":
 			return "%d%% de crítico" % roundi(float(v["prob_critico"]) * 100.0)
 	return ""
