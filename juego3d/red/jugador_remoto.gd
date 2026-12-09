@@ -18,6 +18,7 @@ var vida := 2000
 var ko := false
 var _golpes := -1                 # contador de ataques del otro: si sube, anima el golpe
 var _t_ataque := 0.0
+var _disparo_pendiente = null      # Vector3 adonde va su proyectil (sale al soltar, como el suyo)
 var _dur_ataque := 0.8
 var _equipo_txt := ""              # el equipo puesto que se ve (para rearmar el modelo solo si cambia)
 
@@ -71,6 +72,8 @@ func actualizar(d: Dictionary) -> void:
 	if _golpes >= 0 and g > _golpes and not ko:
 		_dur_ataque = clampf(float(d.get("gd", 0.8)), 0.2, 1.2)
 		_t_ataque = _dur_ataque
+		if AtaqueBasico.a_distancia(raza) and d.has("gx"):
+			_disparo_pendiente = Vector3(float(d["gx"]), _destino.y, float(d["gz"]))
 	_golpes = g
 	vida = int(d.get("vida", vida))
 	poner_ko(bool(d.get("ko", false)))
@@ -133,6 +136,13 @@ func _process(delta: float) -> void:
 	var activo := 0 if not anda else (1 if _paso == 0 else 2)
 	if _t_ataque > 0.0:
 		_t_ataque -= delta
+		if _disparo_pendiente != null and _dur_ataque - _t_ataque >= _dur_ataque * 0.4:
+			var hasta: Vector3 = _disparo_pendiente
+			_disparo_pendiente = null
+			var frente := Vector3(sin(_angulo), 0, cos(_angulo))
+			var eq: Dictionary = JSON.parse_string(_equipo_txt) if _equipo_txt.begins_with("{") else {}
+			AtaqueBasico.disparar(get_parent(), raza, str(eq.get("arma", "normal")),
+					global_position + Vector3(0, 1.0, 0) + frente * 0.45, hasta + Vector3(0, 0.9, 0))
 		if _modelos.size() > Razas.CUADRO_ATAQUE2:
 			activo = Razas.CUADRO_ATAQUE1 if _dur_ataque - _t_ataque < _dur_ataque * 0.4 else Razas.CUADRO_ATAQUE2
 	for i in _modelos.size():

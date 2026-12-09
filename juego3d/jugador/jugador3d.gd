@@ -1,8 +1,8 @@
 extends CharacterBody3D
 ## Jugador 3D: modelos de vóxeles de arte3d/personajes/<raza>/{quieto,camina1,camina2}.glb.
 ## Se mueve con el joystick del HUD o, en PC, con WASD / flechas (relativo a la cámara), gira suave hacia donde camina
-## (8 direcciones) y SALTA para subir: al caminar contra un desnivel que cabe en su salto, salta solo.
-## Salto base = 1 bloque del mapa (3 bloques del juego); algunas profesiones saltarán 2 (bloques_salto).
+## (8 direcciones). Caminando sube solo desniveles de 1 bloque (sube_caminando); para 2 o más hay que SALTAR
+## (Espacio en PC, botón de salto en el celular): sube hasta valores()["salto"] bloques (según la raza y la agilidad).
 
 signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
@@ -13,7 +13,6 @@ const Estrellas := preload("res://juego3d/combate/estrellas.gd")
 
 const VELOCIDAD := 3.0            # bloques por segundo
 const GRAVEDAD := 30.0
-const ALTO_BLOQUE_MAPA := 3.0     # un bloque del mapa (vóxel del concepto) = 3 bloques del juego
 const GIRO := 14.0                # rapidez del giro suave
 const SUAVIZADO_SUBIDA := 14.0    # el modelo sube el escalón suave aunque el cuerpo salte
 const TIEMPO_PASO := 0.16
@@ -27,7 +26,9 @@ const DANIO_MIN := 60             # sin progresión (jugador remoto de prueba)
 const DANIO_MAX := 80
 
 @export var raza := "gato_maine_coon"
-@export var bloques_salto := 1     # bloques del mapa que sube de un salto
+const SALTO_SIN_PROGRESO := 2.4  # bloques (jugador de prueba sin progresión)
+var _pedir_salto := false
+var _en_el_aire := false
 
 var entrada := Vector2.ZERO       # joystick (espacio de pantalla, largo 0..1)
 var camara: Camera3D = null
@@ -43,6 +44,8 @@ var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataq
 var _danio_pendiente := 0
 var cuadro_activo := 0           # cuadro que se ve (Razas.CUADROS): el arma en primera persona lo copia
 var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en primera persona)
+var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
+var _soltar_pendiente := false
 var golpes := 0                   # ataques hechos (la red lo manda para que los demás vean la animación)
 var ko := false                   # KO: tumbado con estrellitas, no se mueve ni ataca
 var _estrellas: Node3D = null
@@ -188,16 +191,24 @@ func _physics_process(delta: float) -> void:
 	var rapidez := VELOCIDAD * _mult_velocidad()
 	velocity.x = dir.x * rapidez
 	velocity.z = dir.z * rapidez
-	if is_on_floor():
+	var en_suelo := is_on_floor()
+	if en_suelo:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVEDAD * delta
+	if _pedir_salto:
+		_pedir_salto = false
+		if en_suelo and not ko and puede_mover_estados:
+			velocity.y = sqrt(2.0 * GRAVEDAD * (altura_salto() + 0.12))
+			modelo.scale = Vector3(1.15, 0.72, 1.15)          # se encoge al despegar
+			en_suelo = false
 	if _moviendo:
 		_mirar_hacia(dir)
-		if is_on_floor():
-			_intentar_saltar(Vector3(velocity.x, 0, velocity.z) * delta)
+		if en_suelo:
+			_subir_escalon(Vector3(velocity.x, 0, velocity.z) * delta)
 	var y_antes := global_position.y
 	move_and_slide()
+	_animar_salto(delta)
 	# el cuerpo puede saltar el escalón de golpe; el modelo lo sigue suave
 	var salto := global_position.y - y_antes
 	if salto > 0.3:
@@ -234,20 +245,45 @@ func _mirar_hacia(dir: Vector3) -> void:
 	_angulo = snappedf(a, PI / 4.0)
 
 
-## Salto: si al avanzar choca y el desnivel cabe en el salto, salta con la altura justa.
-func _intentar_saltar(mov: Vector3) -> void:
+## Salto (Espacio / botón): sube hasta altura_salto() bloques.
+func saltar() -> void:
+	if not control_externo:
+		_pedir_salto = true
+
+
+func altura_salto() -> float:
+	return SALTO_SIN_PROGRESO if progreso == null else float(progreso.valores()["salto"])
+
+
+## Caminando: si choca con un desnivel de hasta 1 bloque (sube_caminando), lo sube sin saltar.
+func _subir_escalon(mov: Vector3) -> void:
 	if mov.length() < 0.0001 or not test_move(global_transform, mov.normalized() * 0.1):
 		return
-	var alto := bloques_salto * ALTO_BLOQUE_MAPA + 0.15
-	if test_move(global_transform, Vector3(0, alto, 0)):
+	var tope := (1.0 if progreso == null else float(progreso.valores()["sube_caminando"])) + 0.1   # + margen de contacto
+	if test_move(global_transform, Vector3(0, tope, 0)):
 		return   # techo encima
-	if test_move(global_transform.translated(Vector3(0, alto, 0)), mov.normalized() * 0.4):
-		return   # pared más alta que el salto
-	# altura justa para pasar el borde: busca el primer nivel libre (de a medio bloque)
-	var h := 0.5
-	while h < alto and test_move(global_transform.translated(Vector3(0, h, 0)), mov.normalized() * 0.4):
-		h += 0.5
-	velocity.y = sqrt(2.0 * GRAVEDAD * (h + 0.35))
+	var subir := -1.0
+	for h in [0.35, 0.6, 0.85, tope]:
+		if not test_move(global_transform.translated(Vector3(0, h, 0)), mov.normalized() * 0.4):
+			subir = h
+			break
+	if subir < 0.0:
+		return   # más alto que 1 bloque: hay que saltar
+	var h := subir
+	global_position.y += h
+	modelo.position.y -= h               # el modelo lo sigue suave
+
+
+## Encoge al despegar, se estira en el aire y se aplasta un poco al caer.
+func _animar_salto(delta: float) -> void:
+	var en_suelo := is_on_floor()
+	var meta := Vector3.ONE
+	if not en_suelo and velocity.y > 1.0:
+		meta = Vector3(0.9, 1.14, 0.9)
+	if en_suelo and _en_el_aire:
+		modelo.scale = Vector3(1.14, 0.8, 1.14)          # aterriza
+	_en_el_aire = not en_suelo
+	modelo.scale = modelo.scale.lerp(meta, clampf(10.0 * delta, 0.0, 1.0))
 
 
 func _animar(delta: float) -> void:
@@ -286,7 +322,8 @@ func poner_primera_persona(si: bool) -> void:
 
 ## Enfriamiento del ataque básico ahora (1 s a velocidad normal, menos con velocidad de ataque).
 func enfriamiento_ataque() -> float:
-	return ENFRIAMIENTO_ATAQUE / (_mult_velocidad() * (lanzador.mult_ataque() if lanzador else 1.0))
+	var va := 1.0 if progreso == null else float(progreso.valores()["velocidad_ataque"])   # agilidad
+	return ENFRIAMIENTO_ATAQUE / (va * mult_estados * (lanzador.mult_ataque() if lanzador else 1.0))
 
 
 ## Ataque cuerpo a cuerpo: anima el golpe y le pega al objetivo más cercano dentro del alcance
@@ -298,25 +335,21 @@ func atacar() -> void:
 	_dur_ataque = _enfriamiento * ANIM_ATAQUE
 	_t_ataque = _dur_ataque
 	_impacto = null
+	_soltar_pendiente = true
 	golpes += 1
-	var mejor: Node3D = null
-	var mejor_d := ALCANCE_ATAQUE
-	var mira := vista()
-	for o in get_tree().get_nodes_in_group("objetivo_combate"):
-		var v: Vector3 = (o as Node3D).global_position - global_position
-		v.y = 0.0
-		if mira != Vector3.ZERO and v.length() > 0.3 and v.normalized().dot(mira) < 0.5:
-			continue                                   # primera persona: solo lo que está delante de la vista
-		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
-		if d <= mejor_d:
-			mejor = o
-			mejor_d = d
+	var mejor := elegir_objetivo()
+	var frente := vista() if en_primera_persona() else Vector3(sin(_angulo), 0, cos(_angulo))
+	if mejor != null:
+		var hacia := mejor.global_position - global_position
+		hacia.y = 0.0
+		if hacia.length() > 0.01 and not en_primera_persona():
+			_mirar_hacia(hacia.normalized())
+			_angulo = atan2(hacia.x, hacia.z)         # justo hacia él (a distancia se nota)
+		punto_ataque = mejor.global_position
+	else:
+		punto_ataque = global_position + frente * AtaqueBasico.alcance(raza)
 	if mejor == null:
 		return
-	var hacia := mejor.global_position - global_position
-	hacia.y = 0.0
-	if hacia.length() > 0.01:
-		_mirar_hacia(hacia.normalized())
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
 	if progreso != null:
 		var v := progreso.valores()
@@ -330,21 +363,68 @@ func atacar() -> void:
 	_danio_pendiente = danio
 
 
-## Lleva la animación del ataque y, al pasar a ataque2, aplica el golpe preparado.
+## El enemigo más cercano dentro del alcance del arma y del cono hacia donde mira; si no hay, el más cercano dentro
+## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
+func elegir_objetivo() -> Node3D:
+	var alcance := AtaqueBasico.alcance(raza)
+	var pp := en_primera_persona()
+	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
+	var en_cono: Node3D = null
+	var d_cono := alcance
+	var cualquiera: Node3D = null
+	var d_cual := alcance
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if o.get("ko") == true:
+			continue
+		var v: Vector3 = (o as Node3D).global_position - global_position
+		v.y = 0.0
+		var d := v.length() - float(o.get("radio") if o.get("radio") != null else 0.0)
+		if d > alcance:
+			continue
+		var delante := v.length() < 0.3 or v.normalized().dot(frente) >= 0.5
+		if delante and d <= d_cono:
+			en_cono = o
+			d_cono = d
+		if d <= d_cual:
+			cualquiera = o
+			d_cual = d
+	if en_cono != null or pp:
+		return en_cono
+	return cualquiera
+
+
+## Lleva la animación del ataque. Al pasar a ataque2 suelta el golpe: cuerpo a cuerpo el daño entra ahí;
+## a distancia sale el proyectil y el daño entra cuando llega.
 func _avanzar_ataque(delta: float) -> void:
 	if _t_ataque <= 0.0:
 		return
 	_t_ataque = maxf(0.0, _t_ataque - delta)
-	if _impacto != null and _dur_ataque - _t_ataque >= _dur_ataque * PREPARACION:
-		var mejor := _impacto
-		_impacto = null
-		if ko or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
-			return
+	if not _soltar_pendiente or _dur_ataque - _t_ataque < _dur_ataque * PREPARACION:
+		return
+	_soltar_pendiente = false
+	var mejor := _impacto
+	_impacto = null
+	if ko:
+		return
+	if AtaqueBasico.a_distancia(raza):
+		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
+		var hasta := punto_ataque + Vector3(0, 0.9, 0)
+		if mejor != null and is_instance_valid(mejor):
+			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
-		if lanzador:
-			danio = lanzador.al_atacar(mejor, danio)
-		mejor.recibir_golpe(danio)
-		golpe_dado.emit(mejor, danio)
+		AtaqueBasico.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
+				func() -> void: _golpear(mejor, danio))
+	else:
+		_golpear(mejor, _danio_pendiente)
+
+
+func _golpear(mejor: Node3D, danio: int) -> void:
+	if mejor == null or not is_instance_valid(mejor) or not mejor.is_in_group("objetivo_combate"):
+		return
+	if lanzador:
+		danio = lanzador.al_atacar(mejor, danio)
+	mejor.recibir_golpe(danio)
+	golpe_dado.emit(mejor, danio)
 
 
 func _mult_velocidad() -> float:
