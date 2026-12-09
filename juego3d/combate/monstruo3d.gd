@@ -95,9 +95,14 @@ func _exit_tree() -> void:
 
 # ------------------------------------------------------------------ combate
 
-func recibir_golpe(danio: int) -> void:
+## de_bot: el golpe es de un bot (juego3d/bots): si es el que lo derrota, el jugador no gana experiencia ni botín.
+var ultimo_de_bot := false
+
+
+func recibir_golpe(danio: int, de_bot := false) -> void:
 	if _estado == "ko":
 		return
+	ultimo_de_bot = de_bot
 	vida = maxf(0.0, vida - danio)
 	if _barra:
 		_barra.value = vida

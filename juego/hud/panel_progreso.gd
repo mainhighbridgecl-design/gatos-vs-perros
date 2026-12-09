@@ -3,6 +3,7 @@ extends Control
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
+const BotsH := preload("res://juego3d/bots/bots.gd")
 
 ## Panel de progreso (se abre desde el botón del retrato en el HUD). Dos pestañas:
 ##   STATS:       nivel, barra de experiencia, puntos libres y las 7 stats con su botón +.
@@ -584,6 +585,34 @@ func _armar_opciones() -> void:
 		_contenido.add_child(sl)
 		_contenido.add_child(pct)
 	_armar_graficos(420.0)
+	_armar_bots(640.0)
+
+
+## Bots (sin conexión): activados / desactivados, al momento.
+func _armar_bots(y: float) -> void:
+	var l := _etiqueta("Bots", 36)
+	l.position = Vector2(30, y)
+	_contenido.add_child(l)
+	var activos := BotsH.activados()
+	for i in 2:
+		var si := i == 0
+		var b := _boton("Activados" if si else "Desactivados", 28)
+		b.name = "Bots_%s" % ("si" if si else "no")
+		b.position = Vector2(260 + i * 300, y - 8)
+		b.size = Vector2(280, 80)
+		if si == activos:
+			b.add_theme_color_override("font_color", DORADO)
+			b.add_theme_stylebox_override("normal", _estilo(1.6))
+		b.pressed.connect(func() -> void:
+			BotsH.guardar_activados(si)
+			var esc := get_tree().current_scene
+			if esc != null and esc.has_method("poner_bots"):
+				esc.poner_bots(si)
+			_redibujar())
+		_contenido.add_child(b)
+	var ayuda := _etiqueta("19 gatos y 20 perros manejados por el juego (solo sin conexión): farmean y pelean con el bando contrario.", 22, GRIS)
+	ayuda.position = Vector2(30, y + 96)
+	_contenido.add_child(ayuda)
 
 
 # Calidad de los gráficos: Automático (calidad_auto.gd baja / sube según los FPS) o fija.
