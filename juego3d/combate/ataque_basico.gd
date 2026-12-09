@@ -19,7 +19,7 @@ const ARMA := {
 const ALCANCE_CUERPO := 1.6
 const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "hueso": 7.0, "lanza_escudo": 2.6}
 const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "hueso"]
-const RAPIDEZ := {"arco": 22.0, "ballesta": 26.0, "baston": 15.0, "totem": 11.0, "hueso": 13.0}
+const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "hueso": 10.0}   # bloques/s: que se alcancen a ver
 
 # color del filo / gema por rareza (herramientas/equipo.py: PALETA_ARMA y G_EPI, G_EPI2, G_LEG, ORO)
 const RAREZA := {
@@ -79,12 +79,13 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 				cajas.append([1, 0, 0, 1, 1, 2, Color8(240, 240, 230)])
 			else:
 				cajas.append([-1, 0, 0, 3, 1, 1, Color8(90, 90, 96)])
-			var m := Kit.vox(cajas, 0.07, false)
-			m.position = Vector3(0, 0, -largo * 0.035)
+			var m := Kit.vox(cajas, 0.13, false)              # flecha de ~1,4 bloques: se ve bien desde la cámara
+			m.position = Vector3(0, 0, -largo * 0.065)
 			var n := Node3D.new()
 			n.add_child(m)
-			return Kit.proyectil(padre, n, desde, hasta, rapidez, brillo if rareza in ["epico", "legendario"] else [],
-					impacto, 0.25 if a == "arco" else 0.08, Vector3.ZERO, 0.07)
+			var estela: Array = brillo if rareza in ["epico", "legendario"] else [Color8(250, 250, 245), Color8(200, 200, 205)]
+			return Kit.proyectil(padre, n, desde, hasta, rapidez, estela,
+					impacto, 0.6 if a == "arco" else 0.15, Vector3.ZERO, 0.1)
 		"baston":
 			if raza == "gato_angora":
 				# rayito de luz casi instantáneo
