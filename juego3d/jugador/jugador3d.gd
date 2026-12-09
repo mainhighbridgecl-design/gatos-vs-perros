@@ -4,6 +4,8 @@ extends CharacterBody3D
 ## (8 direcciones). Caminando sube solo desniveles de 1 bloque (sube_caminando); para 2 o más hay que SALTAR
 ## (Espacio en PC, botón de salto en el celular): sube hasta valores()["salto"] bloques (según la raza y la agilidad).
 
+const ArmaBasica := preload("res://juego3d/combate/ataque_basico.gd")   # con preload: no depende de la lista de clases globales
+
 signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
@@ -347,7 +349,7 @@ func atacar() -> void:
 			_angulo = atan2(hacia.x, hacia.z)         # justo hacia él (a distancia se nota)
 		punto_ataque = mejor.global_position
 	else:
-		punto_ataque = global_position + frente * AtaqueBasico.alcance(raza)
+		punto_ataque = global_position + frente * ArmaBasica.alcance(raza)
 	if mejor == null:
 		return
 	var danio := randi_range(DANIO_MIN, DANIO_MAX)
@@ -366,7 +368,7 @@ func atacar() -> void:
 ## El enemigo más cercano dentro del alcance del arma y del cono hacia donde mira; si no hay, el más cercano dentro
 ## del alcance (y el personaje se gira). En primera persona, solo los que están hacia la mira.
 func elegir_objetivo() -> Node3D:
-	var alcance := AtaqueBasico.alcance(raza)
+	var alcance := ArmaBasica.alcance(raza)
 	var pp := en_primera_persona()
 	var frente := vista() if pp else Vector3(sin(_angulo), 0, cos(_angulo))
 	var en_cono: Node3D = null
@@ -406,13 +408,13 @@ func _avanzar_ataque(delta: float) -> void:
 	_impacto = null
 	if ko:
 		return
-	if AtaqueBasico.a_distancia(raza):
+	if ArmaBasica.a_distancia(raza):
 		var desde := global_position + Vector3(0, 1.0, 0) + Vector3(sin(_angulo), 0, cos(_angulo)) * 0.45
 		var hasta := punto_ataque + Vector3(0, 0.9, 0)
 		if mejor != null and is_instance_valid(mejor):
 			hasta = mejor.global_position + Vector3(0, 0.9, 0)
 		var danio := _danio_pendiente
-		AtaqueBasico.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
+		ArmaBasica.disparar(get_tree().current_scene, raza, str(rarezas_equipo.get("arma", "normal")), desde, hasta,
 				func() -> void: _golpear(mejor, danio))
 	else:
 		_golpear(mejor, _danio_pendiente)
