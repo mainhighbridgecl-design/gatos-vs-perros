@@ -73,7 +73,7 @@ local ALCANCE_RAZA = {
   golden_retriever = 8.5, labrador = 8.5,       -- tótem, hueso: 7
   pastor_aleman = 3.2,                          -- lanza: 2.6
 }
-local ENFRIAMIENTO = 5                       -- ticks (0.5 s): el cliente pega cada 1 s, más rápido con velocidad de ataque (tope ×2)
+-- ritmo del ataque básico: enfriamiento_golpe() según la agilidad
 local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
 
@@ -83,7 +83,7 @@ local RANGO_MAX = 5
 local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
-local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "critico" }
+local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "agilidad", "critico" }
 
 -- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
 local HABILIDADES = {}
@@ -415,6 +415,13 @@ local function ataque_medio(pr)
   return 47.5 + 5 * stat(pr, "fuerza") + 2 * (pr.nivel - 1)
 end
 
+-- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
+-- se acepta hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
+local function enfriamiento_golpe(pr)
+  local va = math.min(1.8, 1 + 0.02 * stat(pr, "agilidad"))
+  return math.max(3, math.floor(TICKS / va * 0.6))
+end
+
 local function prob_critico(pr)
   return math.min(0.6, 0.05 + 0.02 * stat(pr, "critico"))
 end
@@ -727,7 +734,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           local dx, dz = otro.x - yo.x, otro.z - yo.z
           local alcance = ALCANCE_RAZA[raza_corta(yo.raza)] or ALCANCE
           if dx * dx + dz * dz <= alcance * alcance then
-            yo.enfriamiento = ENFRIAMIENTO
+            yo.enfriamiento = enfriamiento_golpe(yo.progreso)
             local danio = math.random(DANIO_MIN, DANIO_MAX)
             danar(dispatcher, state, msg.sender.user_id, yo, datos.objetivo, otro, danio, nil)
           end
