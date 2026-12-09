@@ -19,8 +19,8 @@ uniform vec3 luz_relleno : source_color = vec3(0.82, 0.95, 0.86);
 uniform float saturacion : hint_range(0.0, 2.0) = 1.16;
 uniform float contraste : hint_range(0.5, 1.8) = 1.08;
 uniform float fuerza_borde : hint_range(0.0, 1.0) = 0.22;
-uniform float fuerza_rim : hint_range(0.0, 1.5) = 0.32;
-uniform float rim_power : hint_range(0.5, 8.0) = 2.4;
+uniform float fuerza_rim : hint_range(0.0, 1.5) = 0.55;
+uniform float rim_power : hint_range(0.5, 8.0) = 2.0;
 uniform vec3 rim_color : source_color = vec3(0.90, 1.00, 0.78);
 
 uniform float emision_equipo : hint_range(0.0, 2.0) = 0.55;
@@ -86,7 +86,6 @@ void fragment() {
 		rim_mul = 0.0;
 	}
 	EMISSION = rim_color * rim * rim_mul;
-	EMISSION += c * brillo_extra;
 
 	// Vóxeles con alfa < 1: gemas, runas, filos y plumas del equipo épico y legendario.
 	if (COLOR.a < 0.99) {
