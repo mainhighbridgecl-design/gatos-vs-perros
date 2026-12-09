@@ -94,17 +94,19 @@ def _caja(v, base, x, y, z, w, h, d, col):
 
 
 def piezas(lado, p, paso=0):
-    """Devuelve (cuerpo_sin_arma, {slot: {rareza: {pos: color}}})."""
-    cuerpo = pv2.personaje(lado, p, paso, con_arma=False).v
+    """Devuelve (cuerpo_desnudo, {slot: {rareza: {pos: color}}}).
+    El cuerpo es el animal sin ropa ni arma (así parte el jugador); las piezas se ajustan a ese cuerpo."""
+    vestido = pv2.personaje(lado, p, paso, con_arma=False).v
     lleno = pv2.personaje(lado, p, paso, con_arma=True).v
+    cuerpo = pv2.personaje(lado, p, paso, desnudo=True).v
     W = 15 + p.get("ancho", 0)
     x0 = (W - 15) // 2
     estilo = ESTILO[p["equipo"]]
-    atras = bool(p.get("capa") or p.get("mochila"))     # con capa o mochila la armadura no va en la espalda
+    atras = False                                       # el cuerpo va desnudo: la armadura cubre también la espalda
     out = {s: {} for s in SLOTS}
 
     # ---- arma: lo que agrega el arma de la clase, con los colores de la rareza
-    arma_v = {k: c for k, c in lleno.items() if k not in cuerpo}
+    arma_v = {k: c for k, c in lleno.items() if k not in vestido}
     for r in RAREZAS:
         out["arma"][r] = _arma(arma_v, r, p)
 
@@ -304,12 +306,11 @@ def _arma(arma_v, rareza, p):
 
 
 def armado(lado, p, paso=0, equipo=None):
-    """Modelo completo con lo equipado: {slot: rareza}. Sin arma equipada lleva la de la clase (normal)."""
+    """Modelo completo con lo equipado: {slot: rareza}. Sin nada equipado es el animal desnudo y sin arma."""
     cuerpo, pzs = piezas(lado, p, paso)
     m = vx.Model()
     m.v = dict(cuerpo)
     equipo = dict(equipo or {})
-    equipo.setdefault("arma", "normal")
     for s in SLOTS:
         r = equipo.get(s)
         if r:

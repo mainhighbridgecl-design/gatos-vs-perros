@@ -69,8 +69,8 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 	return lista
 
 
-## Igual que cargar_modelos, pero con el cuerpo sin arma y las piezas de equipo encima ({slot: rareza}).
-## Sin arma equipada lleva la de su clase en rareza normal. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
+## Igual que cargar_modelos, pero con el cuerpo desnudo (sin ropa ni arma) y las piezas de equipo encima ({slot: rareza}).
+## Sin arma equipada no lleva arma: se ve solo lo que el jugador tiene puesto. Piezas: arte3d/equipo/<raza>/ (herramientas/exportar_equipo.py).
 ## `material`: si se da, todas las mallas usan ese (los otros jugadores y bots comparten material_compartido()).
 static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary, material: ShaderMaterial = null) -> Array[Node3D]:
 	if material == null:
@@ -79,9 +79,7 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	var material_arma := ShaderMaterial.new()       # el filo brilla, como en el arte conceptual
 	material_arma.shader = load("res://juego3d/materiales/voxel.gdshader")
 	material_arma.set_shader_parameter("brillo_extra", 0.6)
-	var eq := equipo.duplicate()
-	if not eq.has("arma"):
-		eq["arma"] = "normal"
+	var eq := equipo.duplicate()          # sin nada equipado: el animal desnudo y sin arma (así parte el jugador)
 	var lista: Array[Node3D] = []
 	for cuadro in CUADROS:
 		var raiz := Node3D.new()

@@ -65,24 +65,63 @@ RAZAS = [
 
 
 # ----------------------------------------------------------------------------- cuerpo
-def personaje(lado, p, paso=0, con_arma=True):
+def personaje(lado, p, paso=0, con_arma=True, desnudo=False):
     """paso: 0 quieto, +1 / -1 cuadros de caminata (pierna izq. adelante / atrás),
     "ataque1" / "ataque2": preparación y golpe del ataque básico (POSES_ATAQUE).
-    con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py)."""
+    con_arma=False: sin el arma (el equipo la pone aparte, herramientas/equipo.py).
+    desnudo=True: el animal tal cual, sin ropa ni arma (así parte el jugador; el equipo se pone encima)."""
+    if desnudo:
+        con_arma = False
     ataque = paso if isinstance(paso, str) else None
     if ataque:
         # golpe: la pierna izquierda da un paso adelante; los brazos los mueve _pose_ataque
-        m = _personaje(lado, p, 1 if ataque == "ataque2" else 0, con_arma, brazos=0)
+        m = _personaje(lado, p, 1 if ataque == "ataque2" else 0, con_arma, brazos=0, desnudo=desnudo)
         _pose_ataque(m, p, ataque, 15 + p.get("ancho", 0))
         return m
-    return _personaje(lado, p, paso, con_arma, brazos=paso)
+    return _personaje(lado, p, paso, con_arma, brazos=paso, desnudo=desnudo)
 
 
-def _personaje(lado, p, paso, con_arma, brazos):
+def _desnudo(m, lado, p, paso, brazos, W):
+    """Cuerpo del animal sin ropa: mismas medidas que el vestido (así calzan las poses y el equipo)."""
+    b = m.box
+    PEL, PEL2, CLA = p["pelo"], p["pelo2"], p["claro"]
+    pata = PEL2 if p["patron"] in ("puntos",) else (CLA if lado == "gato" else PEL)
+    panza = (250, 248, 240) if (p.get("pecho_blanco") or p["patron"] == "tricolor") else CLA
+    # ---- piernas
+    for i, lx in enumerate((1, W - 6)):
+        dz = paso if i == 0 else -paso
+        dy = 1 if dz > 0 else 0
+        b(lx, dy, 3 + dz, 5, 2, 6, pata); b(lx, 2 + dy, 3 + dz, 5, 10, 5, PEL)
+    # ---- cadera y torso, con la panza clara
+    b(0, 11, 2, W, 3, 7, PEL)
+    b(0, 14, 2, W, 9, 7, PEL)
+    b(W // 2 - 3, 12, 9, 7, 10, 1, panza)
+    # ---- melena / cuello
+    if p.get("melena"):
+        b(-1, 22, 1, W + 2, 3, 10, CLA)
+        for x in range(-1, W + 1, 2): m.put(x, 21, 10, osc(CLA, 0.88)); m.put(x, 21, 2, osc(CLA, 0.88))
+    else:
+        b(1, 22, 2, W - 2, 2, 8, PEL)
+    # ---- hombros y brazos
+    for i, ax in enumerate((-5, W)):
+        dz = -brazos if i == 0 else brazos
+        b(ax, 19, 3, 5, 4, 5, PEL)
+        b(ax, 10, 3 + dz, 5, 9, 5, PEL)
+        b(ax, 8, 3 + dz, 5, 2, 5, pata)
+    cabeza(m, lado, dict(p, capucha=False), W)
+    cola(m, lado, p, W)
+    m.arma_k = set()
+    pelaje_cuerpo(m, p)
+    return m
+
+
+def _personaje(lado, p, paso, con_arma, brazos, desnudo=False):
     m = vx.Model(); b = m.box; put = m.put
     PEL, PEL2, CLA = p["pelo"], p["pelo2"], p["claro"]
     ROPA, RIB = p["ropa"], p["ribete"]
     W = 15 + p.get("ancho", 0)
+    if desnudo:
+        return _desnudo(m, lado, p, paso, brazos, W)
     eq = p["equipo"]
     # ---- piernas (se mueven al caminar)
     for i, lx in enumerate((1, W - 6)):
