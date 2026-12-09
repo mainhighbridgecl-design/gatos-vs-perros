@@ -58,7 +58,7 @@ def nombres(im, ind, cubos):
         x = zn["origen"]["x"] + zn["ancho"] / 2; z = zn["origen"]["z"] + zn["largo"] / 2
         texto(x, z, zn["nombre"], f1, (255, 255, 255), -9)
         texto(x, z, zn["nivel"], f2, col.get(zn["bando"], (255, 255, 255)), 8)
-    for bando, p in ind.get("inicios", {"gatos": ind.get("inicio")}).items():
+    for bando, p in ind.get("aparicion", {"gatos": ind.get("inicio")}).items():
         if p and (int(p["x"]) // 9, int(p["z"]) // 9) in dibujadas:
             texto(p["x"], p["z"], "INICIO " + bando.upper(), f1, col[bando], 44)
     for zn in [zn for zn in ind["zonas"] if visible(zn) or zn["id"].startswith("c_")]:

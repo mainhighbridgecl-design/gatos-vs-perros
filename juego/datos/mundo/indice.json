@@ -9,9 +9,9 @@
   {
    "id": "montana",
    "archivo": "montana.json",
-   "nombre": "Montañas del Hueso",
+   "nombre": "Montañas Ronroneo",
    "nivel": "Nv 30–40",
-   "bando": "perros",
+   "bando": "gatos",
    "origen": {
     "x": 0,
     "z": 0
@@ -48,9 +48,9 @@
   {
    "id": "fort",
    "archivo": "fort.json",
-   "nombre": "Fortaleza del Huargo",
+   "nombre": "Ciudadela del León",
    "nivel": "Nv 40–50",
-   "bando": "perros",
+   "bando": "gatos",
    "origen": {
     "x": 324,
     "z": 0
@@ -63,7 +63,7 @@
    "archivo": "puerto.json",
    "nombre": "Puerto Sardina",
    "nivel": "Nv 15–25",
-   "bando": "disputa",
+   "bando": "gatos",
    "origen": {
     "x": 324,
     "z": 252
@@ -76,13 +76,208 @@
    "archivo": "pantano.json",
    "nombre": "Pantano Pulga",
    "nivel": "Nv 20–30",
-   "bando": "disputa",
+   "bando": "gatos",
    "origen": {
     "x": 324,
     "z": 387
    },
    "ancho": 324,
    "largo": 261
+  },
+  {
+   "id": "p_fort",
+   "archivo": "p_fort.json",
+   "nombre": "Fortaleza del Huargo",
+   "nivel": "Nv 40–50",
+   "bando": "perros",
+   "origen": {
+    "x": 1728,
+    "z": 0
+   },
+   "ancho": 198,
+   "largo": 648
+  },
+  {
+   "id": "p_picos",
+   "archivo": "p_picos.json",
+   "nombre": "Picos del Aullido",
+   "nivel": "Nv 30–40",
+   "bando": "perros",
+   "origen": {
+    "x": 1926,
+    "z": 0
+   },
+   "ancho": 216,
+   "largo": 234
+  },
+  {
+   "id": "p_cienaga",
+   "archivo": "p_cienaga.json",
+   "nombre": "Ciénaga Garrapata",
+   "nivel": "Nv 20–30",
+   "bando": "perros",
+   "origen": {
+    "x": 1926,
+    "z": 234
+   },
+   "ancho": 216,
+   "largo": 216
+  },
+  {
+   "id": "p_puerto",
+   "archivo": "p_puerto.json",
+   "nombre": "Puerto Hocico",
+   "nivel": "Nv 15–25",
+   "bando": "perros",
+   "origen": {
+    "x": 1926,
+    "z": 450
+   },
+   "ancho": 216,
+   "largo": 198
+  },
+  {
+   "id": "p_villa",
+   "archivo": "p_villa.json",
+   "nombre": "Villa Cola Feliz",
+   "nivel": "Nv 5–15",
+   "bando": "perros",
+   "origen": {
+    "x": 2142,
+    "z": 0
+   },
+   "ancho": 234,
+   "largo": 342
+  },
+  {
+   "id": "p_prado",
+   "archivo": "p_prado.json",
+   "nombre": "Prados del Hueso",
+   "nivel": "Nv 1–10",
+   "bando": "perros",
+   "origen": {
+    "x": 2142,
+    "z": 342
+   },
+   "ancho": 234,
+   "largo": 306
+  },
+  {
+   "id": "c_glaciar",
+   "archivo": "c_glaciar.json",
+   "nombre": "Glaciar Bigote Blanco",
+   "nivel": "Nv 60–70",
+   "bando": "neutral",
+   "origen": {
+    "x": 738,
+    "z": -126
+   },
+   "ancho": 342,
+   "largo": 270
+  },
+  {
+   "id": "c_sombra",
+   "archivo": "c_sombra.json",
+   "nombre": "Valle de las Sombras",
+   "nivel": "Nv 70–80",
+   "bando": "neutral",
+   "origen": {
+    "x": 1080,
+    "z": -126
+   },
+   "ancho": 216,
+   "largo": 270
+  },
+  {
+   "id": "c_tormenta",
+   "archivo": "c_tormenta.json",
+   "nombre": "Cumbres de la Tormenta",
+   "nivel": "Nv 60–70",
+   "bando": "neutral",
+   "origen": {
+    "x": 1296,
+    "z": -126
+   },
+   "ancho": 342,
+   "largo": 522
+  },
+  {
+   "id": "c_selva",
+   "archivo": "c_selva.json",
+   "nombre": "Selva Esmeralda",
+   "nivel": "Nv 55–65",
+   "bando": "neutral",
+   "origen": {
+    "x": 738,
+    "z": 144
+   },
+   "ancho": 288,
+   "largo": 630
+  },
+  {
+   "id": "c_ruinas",
+   "archivo": "c_ruinas.json",
+   "nombre": "Ruinas del Primer Rey",
+   "nivel": "Nv 50–60",
+   "bando": "neutral",
+   "origen": {
+    "x": 1026,
+    "z": 144
+   },
+   "ancho": 270,
+   "largo": 252
+  },
+  {
+   "id": "c_volcan",
+   "archivo": "c_volcan.json",
+   "nombre": "Volcán Carbón",
+   "nivel": "Nv 70–80",
+   "bando": "neutral",
+   "origen": {
+    "x": 1026,
+    "z": 396
+   },
+   "ancho": 270,
+   "largo": 378
+  },
+  {
+   "id": "c_desierto",
+   "archivo": "c_desierto.json",
+   "nombre": "Desierto de los Arenales",
+   "nivel": "Nv 55–65",
+   "bando": "neutral",
+   "origen": {
+    "x": 1296,
+    "z": 396
+   },
+   "ancho": 342,
+   "largo": 378
+  },
+  {
+   "id": "c_paso_oeste",
+   "archivo": "c_paso_oeste.json",
+   "nombre": "Paso del Oeste",
+   "nivel": "Nv 50–55",
+   "bando": "neutral",
+   "origen": {
+    "x": 441,
+    "z": -126
+   },
+   "ancho": 297,
+   "largo": 900
+  },
+  {
+   "id": "c_paso_este",
+   "archivo": "c_paso_este.json",
+   "nombre": "Paso del Este",
+   "nivel": "Nv 50–55",
+   "bando": "neutral",
+   "origen": {
+    "x": 1638,
+    "z": -126
+   },
+   "ancho": 261,
+   "largo": 900
   }
  ],
  "monstruos": [
@@ -1831,5 +2026,17 @@
    "x": 394.5,
    "z": 148.5
   }
- ]
+ ],
+ "aparicion": {
+  "gatos": {
+   "x": 202,
+   "z": 496,
+   "y": 15
+  },
+  "perros": {
+   "x": 2278,
+   "z": 466,
+   "y": 15
+  }
+ }
 }

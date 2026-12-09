@@ -1663,9 +1663,12 @@ def main():
             (que != "centro" or (72 - CX0) * 9 <= m["x"] - x0 < (192 - CX0) * 9)
         indice["monstruos"] = [m for m in indice["monstruos"] if not dentro(m)] + mons
         indice["zonas"] = [z_ for z_ in indice["zonas"] if z_["id"] not in zonas]
-        indice.setdefault("inicios", {"gatos": indice["inicio"]})
+        # base de cada bando (la lee juego3d/red/bases.gd antes que las "aparicion" de las zonas: la Fortaleza de la
+        # isla de los gatos todavía trae la base perruna vieja en su archivo, que no se toca)
+        indice.pop("inicios", None)
+        indice.setdefault("aparicion", {"gatos": indice["inicio"]})
         if base:
-            indice["inicios"][S["bando"]] = base
+            indice["aparicion"][S["bando"]] = base
     indice["zonas"] += [{"id": k, "archivo": k + ".json", "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
                          "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for k, d in zonas.items()]
     with open(ruta, "w", encoding="utf-8") as f:

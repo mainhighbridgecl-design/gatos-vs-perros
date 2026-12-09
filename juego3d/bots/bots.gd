@@ -77,7 +77,7 @@ func _ready() -> void:
 		while i < cuantos:
 			var tam: int = TAMANOS_GRUPO[g % TAMANOS_GRUPO.size()]
 			tam = mini(tam, cuantos - i)
-			var lista: Array = disputa if g % 3 == 2 else propias
+			var lista: Array = disputa if g % 3 == 2 and not disputa.is_empty() else propias
 			var z: Dictionary = lista[g % lista.size()]
 			var lider_g: Node3D = null
 			var nivel_g := randi_range(int(z["nivel"][0]), int(z["nivel"][1]))
