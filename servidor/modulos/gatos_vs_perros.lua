@@ -86,7 +86,7 @@ local RANGO_MAX = 5
 local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
 local EXP_POR_NIVEL_KO = 40                  -- experiencia por KO en PvP = 40 x nivel del derrotado
-local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "velocidad", "agilidad", "critico" }
+local STATS = { "vida", "fuerza", "habilidad", "defensa", "resistencia", "agilidad", "critico" }   -- sin "velocidad": la da la agilidad
 
 -- habilidades por raza: HABILIDADES["maine_coon"] = { [id] = {tipo, nivel, previa} }
 local HABILIDADES = {}
@@ -210,6 +210,10 @@ local function validar_progreso(pr, raza, base)
     return nil, "stats inválidas"
   end
   local st, suma = {}, 0
+  if type(pr.stats.velocidad) == "number" then   -- progreso viejo: la stat velocidad se quitó, sus puntos van a agilidad
+    pr.stats.agilidad = (pr.stats.agilidad or 0) + pr.stats.velocidad
+    pr.stats.velocidad = nil
+  end
   for _, s in ipairs(STATS) do
     local v = pr.stats[s] or 0
     if not entero(v, 0, NIVEL_MAX) then

@@ -243,8 +243,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "velocidad": 1,
-    "agilidad": 1
+    "agilidad": 2
    }
   },
   {
@@ -261,8 +260,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "velocidad": 2,
-    "agilidad": 2
+    "agilidad": 4
    }
   },
   {
@@ -279,8 +277,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "velocidad": 3,
-    "agilidad": 3
+    "agilidad": 6
    }
   },
   {
@@ -297,8 +294,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "velocidad": 5,
-    "agilidad": 5
+    "agilidad": 10
    }
   },
   {
@@ -518,8 +514,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "velocidad": 1,
-    "agilidad": 1
+    "agilidad": 2
    }
   },
   {
@@ -535,8 +530,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "velocidad": 2,
-    "agilidad": 2
+    "agilidad": 4
    }
   },
   {
@@ -552,8 +546,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "velocidad": 3,
-    "agilidad": 3
+    "agilidad": 6
    }
   },
   {
@@ -569,8 +562,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "velocidad": 5,
-    "agilidad": 5
+    "agilidad": 10
    }
   },
   {
@@ -829,8 +821,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "velocidad": 1,
-    "agilidad": 1
+    "agilidad": 2
    }
   },
   {
@@ -849,8 +840,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "velocidad": 2,
-    "agilidad": 2
+    "agilidad": 4
    }
   },
   {
@@ -869,8 +859,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "velocidad": 3,
-    "agilidad": 3
+    "agilidad": 6
    }
   },
   {
@@ -889,8 +878,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "velocidad": 5,
-    "agilidad": 5
+    "agilidad": 10
    }
   },
   {
@@ -1084,8 +1072,7 @@
    ],
    "nivel": 1,
    "bonos": {
-    "velocidad": 1,
-    "agilidad": 1
+    "agilidad": 2
    }
   },
   {
@@ -1099,8 +1086,7 @@
    ],
    "nivel": 10,
    "bonos": {
-    "velocidad": 2,
-    "agilidad": 2
+    "agilidad": 4
    }
   },
   {
@@ -1114,8 +1100,7 @@
    ],
    "nivel": 25,
    "bonos": {
-    "velocidad": 3,
-    "agilidad": 3
+    "agilidad": 6
    }
   },
   {
@@ -1129,8 +1114,7 @@
    ],
    "nivel": 40,
    "bonos": {
-    "velocidad": 5,
-    "agilidad": 5
+    "agilidad": 10
    }
   },
   {

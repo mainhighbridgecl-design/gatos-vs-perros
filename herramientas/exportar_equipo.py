@@ -33,7 +33,7 @@ BONO_SLOT = {
     "casco": {"vida": 1, "defensa": 1},
     "armadura": {"vida": 2, "defensa": 2},
     "pantalones": {"vida": 1, "resistencia": 1},
-    "zapatos": {"velocidad": 1, "agilidad": 1},
+    "zapatos": {"agilidad": 2},
 }
 BONO_ARMA = {   # según el arma de la clase
     "mandoble": {"fuerza": 2, "critico": 1}, "maza_escudo": {"fuerza": 2, "defensa": 1}, "hachas": {"fuerza": 2, "critico": 1},

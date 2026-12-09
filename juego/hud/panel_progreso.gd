@@ -249,11 +249,9 @@ func _valor_stat(s: String, v: Dictionary) -> String:
 			return "-%d%% daño de golpes" % roundi(float(v["reduccion_golpes"]) * 100.0)
 		"resistencia":
 			return "-%d%% daño de habilidades" % roundi(float(v["reduccion_habilidades"]) * 100.0)
-		"velocidad":
-			return "%d%% de velocidad" % roundi(float(v["velocidad"]) * 100.0)
 		"agilidad":
-			return "velocidad de ataque %d%% · salto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
-					String.num(float(v["salto"]), 2).replace(".", ",")]
+			return "ataque %d%% · movimiento %d%% · salto %s bloques" % [roundi(float(v["velocidad_ataque"]) * 100.0),
+					roundi(float(v["velocidad"]) * 100.0), String.num(float(v["salto"]), 2).replace(".", ",")]
 		"critico":
 			return "%d%% de crítico" % roundi(float(v["prob_critico"]) * 100.0)
 	return ""
