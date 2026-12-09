@@ -63,6 +63,9 @@ static func cargar_modelos(raza: String, padre: Node3D) -> Array[Node3D]:
 static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionary) -> Array[Node3D]:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
+	var material_arma := ShaderMaterial.new()       # el filo brilla, como en el arte conceptual
+	material_arma.shader = load("res://juego3d/materiales/voxel.gdshader")
+	material_arma.set_shader_parameter("brillo_extra", 0.6)
 	var eq := equipo.duplicate()
 	if not eq.has("arma"):
 		eq["arma"] = "normal"
@@ -79,11 +82,12 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 			if not ResourceLoader.exists(ruta):
 				continue
 			var n: Node3D = (load(ruta) as PackedScene).instantiate()
-			if "/arma_" in ruta:
+			var es_arma := "/arma_" in ruta
+			if es_arma:
 				n.name = "Arma"                  # las habilidades de arma le ponen el efecto (golpe_arma.gd)
 			for mi in n.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = material
-				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				(mi as MeshInstance3D).material_override = material_arma if es_arma else material
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON   # sombra del personaje (solo si el sol tiene sombras)
 			raiz.add_child(n)
 		raiz.visible = cuadro == "quieto"
 		padre.add_child(raiz)
