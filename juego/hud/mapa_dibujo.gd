@@ -1,9 +1,75 @@
 extends RefCounted
 ## Dibujos comunes del mapa del HUD (mapa.gd): pin, flecha y el frente de la cámara.
 
-## Foto del mundo real desde arriba (herramientas/foto_mapa.gd): PIXELES_CELDA píxeles por celda.
+## Foto isométrica del mundo real (herramientas/foto_mapa.gd) y su proyección (plano_mundo.json).
 const PLANO := preload("res://arte/hud/plano_mundo.webp")
-const PIXELES_CELDA := 6.0
+const PROYECCION := "res://arte/hud/plano_mundo.json"
+const ALTO_SUELO := 14.0             # altura del suelo que se supone donde no se sabe
+
+static var _p := {}
+
+
+static func _proy() -> Dictionary:
+	if _p.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(PROYECCION))
+		var der := Vector3(d["derecha"][0], d["derecha"][1], d["derecha"][2])
+		var arr := Vector3(d["arriba"][0], d["arriba"][1], d["arriba"][2])
+		_p = {"k": float(d["pixeles"]), "r0": float(d["min_derecha"]), "u0": float(d["max_arriba"]),
+				"der": der, "arr": arr, "atras": der.cross(arr), "celdas": Vector2(d["celdas"][0], d["celdas"][1])}
+	return _p
+
+
+## Píxel de la foto donde se ve el punto del mundo `p`.
+static func a_pixel(p: Vector3) -> Vector2:
+	var q := _proy()
+	return Vector2(p.dot(q["der"]) - q["r0"], q["u0"] - p.dot(q["arr"])) * float(q["k"])
+
+
+## Dirección en el suelo (x, z) -> dirección en la foto.
+static func dir_pixel(d: Vector2) -> Vector2:
+	var q := _proy()
+	var v := Vector3(d.x, 0, d.y)
+	return Vector2(v.dot(q["der"]), -v.dot(q["arr"]))
+
+
+## Celda que se ve en el píxel `px` de la foto (con la altura del suelo de `mundo` si se puede).
+static func celda_de_pixel(px: Vector2, mundo: Node = null) -> Vector2:
+	var q := _proy()
+	var r: float = px.x / float(q["k"]) + float(q["r0"])
+	var u: float = float(q["u0"]) - px.y / float(q["k"])
+	var der: Vector3 = q["der"]
+	var arr: Vector3 = q["arr"]
+	var atras: Vector3 = q["atras"]
+	var y := ALTO_SUELO
+	var c := Vector2.ZERO
+	for i in 4:
+		var b := (y - der.y * r - arr.y * u) / atras.y
+		var p := der * r + arr * u + atras * b
+		c = Vector2(p.x, p.z).floor()
+		if mundo == null or not mundo.has_method("superficie"):
+			break
+		var y2 := float(mundo.superficie(Vector2i(c)))
+		if absf(y2 - y) < 0.5:
+			break
+		y = y2
+	if mundo == null or not mundo.has_method("superficie"):
+		return c
+	# de las celdas vecinas, la que de verdad se ve en ese píxel (el centro de su cara de arriba más cerca)
+	var mejor := c
+	var mejor_d := INF
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			var cc := c + Vector2(dx, dz)
+			var p := Vector3(cc.x + 0.5, float(mundo.superficie(Vector2i(cc))), cc.y + 0.5)
+			var d := a_pixel(p).distance_squared_to(px)
+			if d < mejor_d:
+				mejor = cc
+				mejor_d = d
+	return mejor
+
+
+static func celdas() -> Vector2:
+	return _proy()["celdas"]
 const DORADO := Color8(236, 190, 72)
 const CREMA := Color8(244, 232, 205)
 const ROJO_PIN := Color8(235, 70, 60)
