@@ -75,14 +75,14 @@ func _aparecer(idx: int) -> void:
 	m.capa = capa
 	add_child(m)
 	m.preparar(_datos[str(p["tipo"])], Vector3(float(p["x"]), mundo.superficie(c), float(p["z"])))
-	m.derrotado.connect(func(_m: Node3D) -> void: _al_derrotar(idx))
+	m.derrotado.connect(func(mm: Node3D) -> void: _al_derrotar(idx, mm.get("ultimo_de_bot") == true))
 	_vivos[idx] = m
 
 
-func _al_derrotar(idx: int) -> void:
+func _al_derrotar(idx: int, de_bot := false) -> void:
 	var d: Dictionary = _datos[str(_puntos[idx]["tipo"])]
 	_vuelve_en[idx] = float(d["reaparece"])
-	if Red.progreso != null:
+	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
 		Red.progreso.sumar_exp(int(d["exp"]))
 		_soltar_botin(d)

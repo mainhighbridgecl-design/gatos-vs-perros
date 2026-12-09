@@ -9,6 +9,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
+const Bots := preload("res://juego3d/bots/bots.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const ParticulasAmbiente := preload("res://juego3d/ambiente/particulas_ambiente.gd")
 const VegetacionPantano := preload("res://juego3d/ambiente/vegetacion_pantano.gd")
@@ -152,6 +153,15 @@ func _ready() -> void:
 	monstruos.capa = capa
 	add_child(monstruos)
 	monstruos.botin.connect(_al_recibir_botin)
+	# sin conexión: 19 gatos y 20 perros manejados por el juego que farmean y pelean con el bando contrario
+	if Red.sin_conexion:
+		var bots := Bots.new()
+		bots.name = "Bots"
+		bots.mundo = mundo
+		bots.jugador = jugador
+		bots.capa = capa
+		bots.bando_jugador = str(Red.personaje.get("bando", "gatos"))
+		add_child(bots)
 
 	if _local:
 		var t := Timer.new()

@@ -1,0 +1,303 @@
+extends "res://juego3d/red/jugador_remoto.gd"
+## Bot: un gato o perro manejado por el juego (sin conexión). Se ve como cualquier otro jugador (su raza, equipo,
+## animación de golpe, proyectiles) porque reusa jugador_remoto.gd: la IA arma cada momento el mismo diccionario
+## que mandaría el servidor y llama a actualizar().
+##   FARMEA: pasea por su zona y ataca a los monstruos que tiene cerca (lo que mata un bot no te da experiencia).
+##   PELEA: si ve a alguien del bando contrario (otro bot o el jugador) a VISTA_ENEMIGO bloques, va y lo ataca.
+##   KO: queda tumbado y reaparece en un punto de sus zonas después de REAPARECE s.
+## Lo arma y lo mueve juego3d/bots/bots.gd.
+
+const NumeroFlotante := preload("res://juego/combate/numero_flotante.gd")
+
+const VISTA_ENEMIGO := 11.0
+const VISTA_MONSTRUO := 9.0
+const PERSIGUE_HASTA := 16.0
+const RAPIDEZ := 3.4
+const REAPARECE := 12.0
+const PIENSA_CADA := 0.2
+
+var nivel := 1
+var vida_max := 500
+var danio := 30
+var zonas: Array = []              # [Rect2i] donde pasea
+var mundo: Node = null
+var jugador: Node3D = null
+var capa: Control = null
+var bots: Node = null              # bots.gd: los demás bots
+var eq := {}                       # {slot: rareza}
+var bando_jugador := ""
+
+var _p := Vector3.ZERO           # dónde está (la vista la sigue suave)
+var _ang := 0.0
+var _anda := false
+var _objetivo: Node3D = null
+var _rumbo := Vector3.ZERO
+var _t_rumbo := 0.0
+var _piensa := 0.0
+var _enfriamiento := 0.0
+var _g := 0                        # ataques hechos (para la animación)
+var _punto := Vector3.ZERO
+var _t_ko := 0.0
+var _barra: ProgressBar
+
+
+func preparar(d: Dictionary, mi_bando: String) -> void:
+	vida = vida_max
+	_p = Vector3(float(d["x"]), float(d["y"]), float(d["z"]))
+	iniciar(d, mi_bando, capa)
+	add_to_group("bot")
+	add_to_group("bot_" + bando)
+	_etiqueta.text = "Nv %d  %s" % [nivel, nombre]
+	var ls := _etiqueta.label_settings.duplicate() as LabelSettings
+	ls.font_color = Color(0.75, 0.88, 1.0) if bando == "gatos" else Color(1.0, 0.8, 0.6)
+	ls.font_size = 22
+	_etiqueta.label_settings = ls
+	_barra = ProgressBar.new()
+	_barra.show_percentage = false
+	_barra.size = Vector2(110, 9)
+	_barra.max_value = vida_max
+	_barra.value = vida
+	_barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fondo := StyleBoxFlat.new()
+	fondo.bg_color = Color(0.1, 0.08, 0.1, 0.85)
+	var lleno := StyleBoxFlat.new()
+	lleno.bg_color = Color(0.85, 0.25, 0.2) if mi_bando != bando else Color(0.35, 0.8, 0.35)
+	_barra.add_theme_stylebox_override("background", fondo)
+	_barra.add_theme_stylebox_override("fill", lleno)
+	capa.add_child(_barra)
+	_mandar()
+
+
+## Lo que vería la red: la vista (jugador_remoto) se mueve con esto.
+func _mandar() -> void:
+	actualizar({"x": _p.x, "y": _p.y, "z": _p.z, "a": _ang, "m": _anda, "g": _g, "gd": 0.8,
+		"gx": _punto.x, "gz": _punto.z, "vida": vida, "ko": ko, "eq": eq})
+
+
+func _process(delta: float) -> void:
+	super._process(delta)
+	_enfriamiento = maxf(0.0, _enfriamiento - delta)
+	if ko:
+		_t_ko -= delta
+		if _t_ko <= 0.0:
+			_reaparecer()
+	else:
+		_piensa -= delta
+		if _piensa <= 0.0:
+			_piensa = PIENSA_CADA * (1.0 if _cerca_del_jugador(60.0) else 4.0)
+			_pensar()
+		_mover(delta)
+	_mandar()
+	# lejos del jugador no se ve (ni su nombre ni su barra)
+	var cerca := _cerca_del_jugador(70.0)
+	visible = cerca
+	if _etiqueta:
+		_etiqueta.visible = _etiqueta.visible and cerca
+	if _barra and _etiqueta:
+		_barra.visible = _etiqueta.visible and not ko
+		_barra.position = _etiqueta.position + Vector2((_etiqueta.size.x - _barra.size.x) / 2.0, _etiqueta.size.y)
+
+
+func _cerca_del_jugador(d: float) -> bool:
+	return jugador != null and is_instance_valid(jugador) and _plano(jugador.global_position - _p).length() < d
+
+
+func _plano(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+
+# ------------------------------------------------------------------ IA
+
+func _pensar() -> void:
+	if _objetivo != null and (not _vivo(_objetivo) or _plano(_objetivo.global_position - _p).length() > PERSIGUE_HASTA):
+		_objetivo = null
+	if _objetivo == null or _objetivo.get("datos") != null:      # un enemigo a la vista va antes que un monstruo
+		var enemigo := _enemigo_cerca()
+		if enemigo != null:
+			_objetivo = enemigo
+	if _objetivo == null:
+		_objetivo = _monstruo_cerca()
+	if _objetivo == null:
+		_t_rumbo -= PIENSA_CADA
+		if _t_rumbo <= 0.0 or _plano(_rumbo - _p).length() < 1.0:
+			_nuevo_rumbo()
+
+
+func _vivo(o: Node3D) -> bool:
+	if not is_instance_valid(o) or o.get("ko") == true:
+		return false
+	if o.get("_estado") == "ko":
+		return false
+	if o.get("invisible") == true:
+		return false
+	return true
+
+
+## El enemigo (bot del otro bando o el jugador si es del otro bando) más cercano que ve.
+func _enemigo_cerca() -> Node3D:
+	var mejor: Node3D = null
+	var md := VISTA_ENEMIGO
+	var lista: Array = get_tree().get_nodes_in_group("bot_" + ("perros" if bando == "gatos" else "gatos"))
+	if jugador != null and is_instance_valid(jugador) and bando_jugador != bando:
+		lista.append(jugador)
+	for o in lista:
+		if not _vivo(o):
+			continue
+		var d := _plano(o.global_position - _p).length()
+		if d < md:
+			md = d
+			mejor = o
+	return mejor
+
+
+func _monstruo_cerca() -> Node3D:
+	var mejor: Node3D = null
+	var md := VISTA_MONSTRUO
+	for o in get_tree().get_nodes_in_group("objetivo_combate"):
+		if o.get("datos") == null or not _vivo(o):       # solo monstruos (no el muñeco ni jugadores)
+			continue
+		var d := _plano(o.global_position - _p).length()
+		if d < md:
+			md = d
+			mejor = o
+	return mejor
+
+
+func _nuevo_rumbo() -> void:
+	_t_rumbo = randf_range(5.0, 10.0)
+	for intento in 8:
+		var r: Rect2i = zonas[randi() % zonas.size()] if randf() < 0.15 else _zona_actual()
+		var c := Vector2i(_p.x + randf_range(-14, 14), _p.z + randf_range(-14, 14))
+		if randf() < 0.15 or not r.has_point(c):
+			c = Vector2i(randi_range(r.position.x + 4, r.end.x - 5), randi_range(r.position.y + 4, r.end.y - 5))
+		if not mundo.es_agua_o_lava(c):
+			_rumbo = Vector3(c.x + 0.5, 0, c.y + 0.5)
+			return
+
+
+func _zona_actual() -> Rect2i:
+	for r in zonas:
+		if (r as Rect2i).has_point(Vector2i(_p.x, _p.z)):
+			return r
+	return zonas[0]
+
+
+func _mover(delta: float) -> void:
+	var meta := _rumbo
+	var alcance := 0.6
+	if _objetivo != null:
+		meta = _objetivo.global_position
+		alcance = Ataque.alcance(raza) + float(_objetivo.get("radio") if _objetivo.get("radio") != null else 0.0) - 0.3
+	var v := _plano(meta - _p)
+	if _objetivo != null and v.length() <= alcance:
+		_anda = false
+		if v.length() > 0.05:
+			_ang = atan2(v.x, v.z)
+		if _enfriamiento <= 0.0:
+			_atacar(_objetivo)
+		return
+	if v.length() < 0.3:
+		_anda = false
+		return
+	var paso := v.normalized() * minf(RAPIDEZ * delta, v.length())
+	var sig := _p + paso
+	var c := Vector2i(floori(sig.x), floori(sig.z))
+	if mundo.es_agua_o_lava(c):
+		_anda = false
+		_t_rumbo = 0.0
+		if _objetivo != null and _objetivo.get("datos") != null:
+			_objetivo = null                         # el monstruo está al otro lado del agua
+		return
+	_p = sig
+	_p.y = float(mundo.superficie(c))
+	_ang = atan2(v.x, v.z)
+	_anda = true
+
+
+func _atacar(o: Node3D) -> void:
+	_enfriamiento = 1.0 + randf_range(0.0, 0.25)
+	_g += 1
+	_punto = o.global_position
+	var golpe := randi_range(int(danio * 0.85), int(danio * 1.15))
+	var critico := randf() < 0.08
+	if critico:
+		golpe = int(golpe * 1.6)
+	# el daño entra con el golpe (a distancia, cuando llega el proyectil)
+	var espera := 0.32 + (_plano(o.global_position - _p).length() / 20.0 if Ataque.a_distancia(raza) else 0.0)
+	get_tree().create_timer(espera).timeout.connect(func() -> void:
+		if ko or not _vivo(o):
+			return
+		if o == jugador:
+			if o.has_method("recibir_danio"):
+				o.recibir_danio(golpe)
+		elif o.has_method("recibir_golpe_bot"):
+			o.recibir_golpe_bot(golpe, self)
+		elif o.get("datos") != null:
+			o.recibir_golpe(golpe, true)              # monstruo: lo que mata un bot no da experiencia
+		if _cerca_del_jugador(40.0):
+			Son.ef(Ataque.sonido_impacto(raza), o.global_position + Vector3(0, 1, 0), -6.0))
+
+
+# ------------------------------------------------------------------ recibir daño
+
+## Golpe de otro bot.
+func recibir_golpe_bot(d: int, de: Node3D) -> void:
+	_recibir(d)
+	if not ko and (_objetivo == null or _objetivo.get("datos") != null):
+		_objetivo = de
+
+
+## Golpe del jugador (ataque básico o habilidad).
+func recibir_golpe(d: int) -> void:
+	_recibir(d)
+	if not ko and jugador != null:
+		_objetivo = jugador
+	if ko and Red.progreso != null:
+		Red.progreso.sumar_exp(8 + nivel * 6)          # botín de pelea: un poco de experiencia
+
+
+func _recibir(d: int) -> void:
+	if ko:
+		return
+	vida = maxi(0, vida - d)
+	if _barra:
+		_barra.value = vida
+	if capa and _cerca_del_jugador(70.0):
+		var cam := get_viewport().get_camera_3d()
+		if cam != null and not cam.is_position_behind(cabeza()):
+			NumeroFlotante.crear(capa, cam.unproject_position(cabeza()), d)
+	if vida <= 0:
+		_caer()
+
+
+func _caer() -> void:
+	ko = false                                       # poner_ko (vía actualizar) lo tumba y suena
+	_anda = false
+	_objetivo = null
+	_t_ko = REAPARECE
+	vida = 0
+	_mandar_ko()
+
+
+func _mandar_ko() -> void:
+	actualizar({"x": _p.x, "y": _p.y, "z": _p.z, "a": _ang, "m": false, "g": _g, "gd": 0.8,
+		"gx": _punto.x, "gz": _punto.z, "vida": 0, "ko": true, "eq": eq})
+
+
+func _reaparecer() -> void:
+	vida = vida_max
+	if _barra:
+		_barra.value = vida
+	var p: Vector3 = bots.punto_de_aparicion(zonas)
+	_p = p
+	global_position = p
+	_destino = p
+	_rumbo = p
+	actualizar({"x": _p.x, "y": _p.y, "z": _p.z, "a": _ang, "m": false, "g": _g, "gd": 0.8,
+		"gx": _punto.x, "gz": _punto.z, "vida": vida, "ko": false, "eq": eq})
+
+
+func _exit_tree() -> void:
+	super._exit_tree()
+	if _barra != null:
+		_barra.queue_free()
