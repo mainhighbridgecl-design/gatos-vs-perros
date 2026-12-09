@@ -11,6 +11,9 @@ const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const ParticulasAmbiente := preload("res://juego3d/ambiente/particulas_ambiente.gd")
+const VegetacionPantano := preload("res://juego3d/ambiente/vegetacion_pantano.gd")
+const PostalPantano := preload("res://juego3d/ambiente/postal_pantano.gd")
+const CalidadAuto := preload("res://juego3d/ambiente/calidad_auto.gd")
 const REAPARECER_EN := 4.0        # segundos tumbado tras perder contra un monstruo
 const GUARDAR_LOCAL_CADA := 10.0
 const EXP_MUNECO := 50            # experiencia por derribar la barra del muñeco...
@@ -88,6 +91,14 @@ func _ready() -> void:
 	particulas.objetivo = jugador
 	particulas.mundo = mundo
 	add_child(particulas)
+	var vegetacion := VegetacionPantano.new()          # árboles, juncos, rocas y troncos del Pantano
+	vegetacion.objetivo = jugador
+	vegetacion.mundo = mundo
+	add_child(vegetacion)
+	var postal := PostalPantano.new()                  # puente, torre, camino y arboledas del Pantano
+	postal.objetivo = jugador
+	postal.mundo = mundo
+	add_child(postal)
 
 	hud.movimiento.connect(func(v: Vector2) -> void: jugador.entrada = Vector2.ZERO if jugador.ko else v)
 	hud.ataque.connect(jugador.atacar)
@@ -155,6 +166,12 @@ func _ready() -> void:
 		s.mundo = mundo
 		s.hud = hud
 		add_child(s)
+	var calidad := CalidadAuto.new()                   # mide FPS y baja/sube efectos para sostener 30 FPS en Android
+	calidad.sol = get_node_or_null("Sol")
+	calidad.ambiente = get_node_or_null("Ambiente")
+	calidad.particulas = particulas
+	calidad.vegetacion = vegetacion
+	add_child(calidad)
 
 
 var _nombre := ""

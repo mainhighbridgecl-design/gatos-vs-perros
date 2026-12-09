@@ -120,6 +120,23 @@ func superficie(c: Vector2i) -> float:
 	return 0.0
 
 
+## Clase del bloque de arriba de una columna: 0 sólido, 1 agua, 2 lava, 3 decoración, -1 si no hay.
+func clase_en(c: Vector2i) -> int:
+	_asegurar_zonas(Rect2i(c, Vector2i.ONE))
+	for lado in _lados:
+		var o := Vector2i(floori(float(c.x) / lado) * lado, floori(float(c.y) / lado) * lado)
+		var l = _losa_en.get(o)
+		if l != null:
+			return int(l[2])
+		var ys: Array = _columnas.get(Vector3i(o.x, o.y, lado), [])
+		if ys.is_empty():
+			continue
+		var k := Vector4i(o.x, int(ys[ys.size() - 1]), o.y, lado)
+		if _ocupado.has(k):
+			return int(_ocupado[k])
+	return -1
+
+
 ## Punto 3D en el centro de la cara de arriba de una columna de bloques.
 func centro_celda(c: Vector2i) -> Vector3:
 	return Vector3(c.x + 0.5, superficie(c), c.y + 0.5)

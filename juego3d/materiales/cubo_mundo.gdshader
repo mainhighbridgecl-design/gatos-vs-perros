@@ -22,6 +22,9 @@ uniform float brillo_arriba = 1.11;
 uniform float brillo_borde = 0.16;
 
 uniform vec3 tinte_pantano = vec3(0.78, 0.92, 0.78);
+uniform vec3 luz_calida = vec3(1.08, 0.97, 0.82);   // caras de arriba: sol de atardecer
+uniform vec3 sombra_fria = vec3(0.80, 0.93, 0.98);  // lados: sombra verde azulada del pantano
+uniform float saturacion = 1.10;
 uniform vec3 color_agua = vec3(0.22, 0.54, 0.58);
 uniform vec3 color_agua_sombria = vec3(0.10, 0.27, 0.29);
 uniform float brillo_agua = 0.10;
@@ -81,6 +84,9 @@ void fragment() {
 
 	// Tinte general del pantano: baja el verde chillón y acerca el mundo al concepto cinematográfico.
 	c *= tinte_pantano;
+	c *= mix(sombra_fria, luz_calida, es_arriba);
+	float lum = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(lum), c, saturacion);
 
 	// Agua: se mantiene opaca por ahora para evitar problemas de orden/transparencia en móviles.
 	if (clase > 0.5 && clase < 1.5) {
