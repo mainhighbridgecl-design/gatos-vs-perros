@@ -67,7 +67,6 @@ func poner_bots(si: bool) -> void:
 
 
 func _ready() -> void:
-	add_child(preload("res://juego3d/escenas/aplicar_materiales.gd").new())   # fuerza los shaders nuevos (Infinall)
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
 	var inicio: Vector2i = mundo.inicio
