@@ -1355,7 +1355,7 @@ def generar(S):
             return {"tipo": tipo, "x": round(c[0] * E + r.uniform(0.6, 2.4) + OX, 2), "z": round(c[1] * E + r.uniform(0.6, 2.4) + OZ, 2)}
 
         for k in ZONAS:
-            comunes = [m for m in lista if m["zona"] == k and m["rango"] == "normal"]
+            comunes = [m for m in lista if k in m.get("zonas", [m["zona"]]) and m["rango"] == "normal"]
             if not comunes:
                 continue
             cand = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not puente[c[1], c[0]]
@@ -1374,7 +1374,27 @@ def generar(S):
                 vecinas = [v for v in ((c[0] + dx, c[1] + dz) for dx in range(-2, 3) for dz in range(-2, 3)) if v in VISIBLES]
                 for v in r.sample(vecinas, min(3, len(vecinas))):
                     salida.append(punto(v, m["id"]))
-        if not W:                   # lo que sigue es propio de la isla de los gatos (inicio perruno viejo y jefes)
+        if not W:
+            # isla de los perros y continente central: mini-jefes y jefes junto a la entrada de la mazmorra de su zona
+            # o, si no tiene, en lo más lejos de la base (o del centro de la zona); el resto es propio de la isla de los gatos
+            for m in lista:
+                if m["rango"] == "normal":
+                    continue
+                for k in [z_ for z_ in m.get("zonas", [m["zona"]]) if z_ in ZONAS]:
+                    celdas = [c for c in VISIBLES if zona_de_celda(*c) == k and not camino[c[1], c[0]] and not lava[c[1], c[0]]]
+                    if not celdas:
+                        continue
+                    mz = [c_ for (c_, _t, _n, _v) in MAZMORRAS if zona_de_celda(*c_) == k]
+                    if mz:
+                        obj = (mz[0][0], mz[0][1] + 8)
+                        celdas = [c for c in celdas if abs(c[0] - mz[0][0]) + abs(c[1] - mz[0][1]) >= 6]
+                    else:
+                        ref = APAR_G if S.get("base") else CENT.get(k, APAR_G)
+                        obj = max(celdas, key=lambda c: abs(c[0] - ref[0]) + abs(c[1] - ref[1]))
+                    cerca = min(celdas, key=lambda c: abs(c[0] - obj[0]) + abs(c[1] - obj[1]))
+                    d = punto(cerca, m["id"])
+                    d["x"], d["z"] = cerca[0] * E + 1.5 + OX, cerca[1] * E + 1.5 + OZ
+                    salida.append(d)
             return salida
         # zona de inicio de los perros (su base está en la Fortaleza, nivel 40-50): monstruos de nivel 1 a 10 alrededor
         inicio = [c for c in VISIBLES if 7 < np.hypot(c[0] - APAR_P[0], c[1] - APAR_P[1]) < INICIO_PERROS - 4

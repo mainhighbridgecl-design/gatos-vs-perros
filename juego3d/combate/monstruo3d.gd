@@ -1,5 +1,6 @@
 extends Node3D
 ## Un monstruo para farmear (datos en juego/datos/monstruos.json, modelo en arte3d/monstruos/<id>/modelo.glb).
+## Las variantes del continente central usan el modelo de otro ("modelo"), más grande ("escala") y con otro tono ("tinte").
 ## Pasea cerca de su punto de aparición; si es agresivo y ve al jugador (o si le pegan) lo persigue y lo ataca.
 ## Camina sobre el mundo por columnas (sube o baja hasta 1 bloque del mapa, no pisa agua ni lava) y no se
 ## aleja más de LARGO_CORREA de su punto: si se aleja, vuelve a casa y se cura.
@@ -48,6 +49,7 @@ var _angulo := 0.0
 var _barra: TextureProgressBar = null
 var _nombre: Label = null
 var _estrellas: Node3D = null
+var _escala := 1.0                # variantes del continente central: más grandes
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -61,7 +63,12 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 	add_to_group("objetivo_combate")
 	var material := ShaderMaterial.new()
 	material.shader = load("res://juego3d/materiales/voxel.gdshader")
-	_modelo = (load("res://arte3d/monstruos/%s/modelo.glb" % d["id"]) as PackedScene).instantiate()
+	if d.has("tinte"):
+		var t: Array = d["tinte"]
+		material.set_shader_parameter("luz_calida", Color(float(t[0]), float(t[1]), float(t[2])))
+	_modelo = (load("res://arte3d/monstruos/%s/modelo.glb" % str(d.get("modelo", d["id"]))) as PackedScene).instantiate()
+	_escala = float(d.get("escala", 1.0))
+	_modelo.scale = Vector3.ONE * _escala
 	for mi in _modelo.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = material
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -109,7 +116,7 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 		_barra.value = vida
 	if capa:
 		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio)
-	_modelo.scale = Vector3(1.15, 0.85, 1.15)          # se aplasta un instante al recibir el golpe
+	_modelo.scale = Vector3(1.15, 0.85, 1.15) * _escala   # se aplasta un instante al recibir el golpe
 	if vida <= 0.0:
 		_caer()
 	else:
@@ -172,7 +179,7 @@ func _tono_voz() -> float:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_modelo.scale = _modelo.scale.lerp(Vector3.ONE, clampf(10.0 * delta, 0.0, 1.0))
+	_modelo.scale = _modelo.scale.lerp(Vector3.ONE * _escala, clampf(10.0 * delta, 0.0, 1.0))
 	_modelo.position = _modelo.position.lerp(Vector3.ZERO, clampf(8.0 * delta, 0.0, 1.0))
 	_actualizar_barra()
 	if _estado == "ko":

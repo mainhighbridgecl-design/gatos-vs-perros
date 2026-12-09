@@ -4,6 +4,10 @@
    "id": "raton_ladron",
    "nombre": "Ratón ladrón",
    "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
    "nivel": 1,
    "rango": "normal",
    "agresivo": false,
@@ -21,6 +25,10 @@
    "id": "ardilla_bellotera",
    "nombre": "Ardilla bellotera",
    "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
    "nivel": 3,
    "rango": "normal",
    "agresivo": false,
@@ -38,6 +46,10 @@
    "id": "erizo",
    "nombre": "Erizo",
    "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
    "nivel": 6,
    "rango": "normal",
    "agresivo": true,
@@ -55,6 +67,10 @@
    "id": "buho",
    "nombre": "Búho",
    "zona": "bosque",
+   "zonas": [
+    "bosque",
+    "p_prado"
+   ],
    "nivel": 10,
    "rango": "minijefe",
    "agresivo": true,
@@ -72,6 +88,10 @@
    "id": "cuervo",
    "nombre": "Cuervo",
    "zona": "pueblo",
+   "zonas": [
+    "pueblo",
+    "p_villa"
+   ],
    "nivel": 5,
    "rango": "normal",
    "agresivo": true,
@@ -89,6 +109,10 @@
    "id": "rata_granero",
    "nombre": "Rata de granero",
    "zona": "pueblo",
+   "zonas": [
+    "pueblo",
+    "p_villa"
+   ],
    "nivel": 8,
    "rango": "normal",
    "agresivo": true,
@@ -106,6 +130,10 @@
    "id": "mapache",
    "nombre": "Mapache",
    "zona": "pueblo",
+   "zonas": [
+    "pueblo",
+    "p_villa"
+   ],
    "nivel": 12,
    "rango": "normal",
    "agresivo": true,
@@ -123,6 +151,10 @@
    "id": "gallo_bravo",
    "nombre": "Gallo bravo",
    "zona": "pueblo",
+   "zonas": [
+    "pueblo",
+    "p_villa"
+   ],
    "nivel": 15,
    "rango": "minijefe",
    "agresivo": true,
@@ -140,6 +172,10 @@
    "id": "sapo",
    "nombre": "Sapo",
    "zona": "pantano",
+   "zonas": [
+    "pantano",
+    "p_cienaga"
+   ],
    "nivel": 20,
    "rango": "normal",
    "agresivo": true,
@@ -157,6 +193,10 @@
    "id": "pulga_gigante",
    "nombre": "Pulga gigante",
    "zona": "pantano",
+   "zonas": [
+    "pantano",
+    "p_cienaga"
+   ],
    "nivel": 24,
    "rango": "normal",
    "agresivo": true,
@@ -174,6 +214,10 @@
    "id": "caracol_barro",
    "nombre": "Caracol de barro",
    "zona": "pantano",
+   "zonas": [
+    "pantano",
+    "p_cienaga"
+   ],
    "nivel": 27,
    "rango": "normal",
    "agresivo": true,
@@ -191,6 +235,10 @@
    "id": "cocodrilo",
    "nombre": "Cocodrilo",
    "zona": "pantano",
+   "zonas": [
+    "pantano",
+    "p_cienaga"
+   ],
    "nivel": 30,
    "rango": "jefe",
    "agresivo": true,
@@ -208,6 +256,10 @@
    "id": "cangrejo",
    "nombre": "Cangrejo",
    "zona": "puerto",
+   "zonas": [
+    "puerto",
+    "p_puerto"
+   ],
    "nivel": 15,
    "rango": "normal",
    "agresivo": true,
@@ -225,6 +277,10 @@
    "id": "gaviota",
    "nombre": "Gaviota",
    "zona": "puerto",
+   "zonas": [
+    "puerto",
+    "p_puerto"
+   ],
    "nivel": 20,
    "rango": "normal",
    "agresivo": true,
@@ -242,6 +298,10 @@
    "id": "pulpo",
    "nombre": "Pulpo",
    "zona": "puerto",
+   "zonas": [
+    "puerto",
+    "p_puerto"
+   ],
    "nivel": 25,
    "rango": "jefe",
    "agresivo": true,
@@ -259,6 +319,10 @@
    "id": "cabra_montes",
    "nombre": "Cabra montés",
    "zona": "montana",
+   "zonas": [
+    "montana",
+    "p_picos"
+   ],
    "nivel": 30,
    "rango": "normal",
    "agresivo": true,
@@ -276,6 +340,10 @@
    "id": "oso_nieves",
    "nombre": "Oso de las nieves",
    "zona": "montana",
+   "zonas": [
+    "montana",
+    "p_picos"
+   ],
    "nivel": 35,
    "rango": "normal",
    "agresivo": true,
@@ -293,6 +361,10 @@
    "id": "dragon_esmeralda",
    "nombre": "Dragón Esmeralda",
    "zona": "montana",
+   "zonas": [
+    "montana",
+    "p_picos"
+   ],
    "nivel": 40,
    "rango": "jefe",
    "agresivo": true,
@@ -310,6 +382,10 @@
    "id": "escorpion",
    "nombre": "Escorpión",
    "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
    "nivel": 40,
    "rango": "normal",
    "agresivo": true,
@@ -327,6 +403,10 @@
    "id": "murcielago",
    "nombre": "Murciélago",
    "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
    "nivel": 44,
    "rango": "normal",
    "agresivo": true,
@@ -344,6 +424,10 @@
    "id": "salamandra_lava",
    "nombre": "Salamandra de lava",
    "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
    "nivel": 47,
    "rango": "normal",
    "agresivo": true,
@@ -361,6 +445,10 @@
    "id": "dragon_fuego",
    "nombre": "Dragón de Fuego",
    "zona": "fort",
+   "zonas": [
+    "fort",
+    "p_fort"
+   ],
    "nivel": 50,
    "rango": "jefe",
    "agresivo": true,
@@ -373,6 +461,681 @@
    "vida": 50680,
    "ataque": 527,
    "exp": 42400
+  },
+  {
+   "id": "cangrejo_gigante",
+   "nombre": "Cangrejo gigante",
+   "zona": "c_paso_oeste",
+   "zonas": [
+    "c_paso_oeste"
+   ],
+   "nivel": 50,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.2,
+   "alto": 0.933,
+   "radio": 0.817,
+   "alcance": 1.72,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "cangrejo",
+   "escala": 1.4,
+   "tinte": [
+    1.2,
+    0.85,
+    0.75
+   ],
+   "vida": 3620,
+   "ataque": 310,
+   "exp": 2120
+  },
+  {
+   "id": "gaviota_marina",
+   "nombre": "Gaviota marina",
+   "zona": "c_paso_este",
+   "zonas": [
+    "c_paso_este"
+   ],
+   "nivel": 52,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 1.029,
+   "radio": 0.623,
+   "alcance": 1.52,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "gaviota",
+   "escala": 1.3,
+   "tinte": [
+    0.9,
+    0.95,
+    1.15
+   ],
+   "vida": 3760,
+   "ataque": 322,
+   "exp": 2266
+  },
+  {
+   "id": "rata_ruinas",
+   "nombre": "Rata de las ruinas",
+   "zona": "c_ruinas",
+   "zonas": [
+    "c_ruinas"
+   ],
+   "nivel": 51,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.6,
+   "alto": 0.758,
+   "radio": 0.569,
+   "alcance": 1.47,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "rata_granero",
+   "escala": 1.3,
+   "tinte": [
+    0.95,
+    0.95,
+    0.8
+   ],
+   "vida": 3690,
+   "ataque": 316,
+   "exp": 2193
+  },
+  {
+   "id": "murcielago_cripta",
+   "nombre": "Murciélago de la cripta",
+   "zona": "c_ruinas",
+   "zonas": [
+    "c_ruinas"
+   ],
+   "nivel": 54,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.2,
+   "alto": 1.094,
+   "radio": 0.729,
+   "alcance": 1.63,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "murcielago",
+   "escala": 1.25,
+   "tinte": [
+    0.9,
+    0.85,
+    1.0
+   ],
+   "vida": 3900,
+   "ataque": 334,
+   "exp": 2418
+  },
+  {
+   "id": "escorpion_antiguo",
+   "nombre": "Escorpión antiguo",
+   "zona": "c_ruinas",
+   "zonas": [
+    "c_ruinas"
+   ],
+   "nivel": 57,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.4,
+   "alto": 1.3,
+   "radio": 0.704,
+   "alcance": 1.6,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "escorpion",
+   "escala": 1.3,
+   "tinte": [
+    1.1,
+    1.05,
+    0.8
+   ],
+   "vida": 4110,
+   "ataque": 352,
+   "exp": 2653
+  },
+  {
+   "id": "buho_del_rey",
+   "nombre": "Búho del Rey",
+   "zona": "c_ruinas",
+   "zonas": [
+    "c_ruinas"
+   ],
+   "nivel": 60,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.2,
+   "alto": 2.5,
+   "radio": 0.75,
+   "alcance": 1.65,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "modelo": "buho",
+   "escala": 1.5,
+   "tinte": [
+    1.2,
+    1.1,
+    0.7
+   ],
+   "vida": 17280,
+   "ataque": 481,
+   "exp": 14500
+  },
+  {
+   "id": "sapo_venenoso",
+   "nombre": "Sapo venenoso",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 55,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 0.704,
+   "radio": 0.406,
+   "alcance": 1.31,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "sapo",
+   "escala": 1.3,
+   "tinte": [
+    0.8,
+    1.2,
+    0.8
+   ],
+   "vida": 3970,
+   "ataque": 340,
+   "exp": 2495
+  },
+  {
+   "id": "pulga_selva",
+   "nombre": "Pulga de la selva",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 58,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.0,
+   "alto": 0.975,
+   "radio": 0.515,
+   "alcance": 1.41,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "pulga_gigante",
+   "escala": 1.3,
+   "tinte": [
+    0.85,
+    1.15,
+    0.85
+   ],
+   "vida": 4180,
+   "ataque": 358,
+   "exp": 2734
+  },
+  {
+   "id": "caiman",
+   "nombre": "Caimán de la selva",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 61,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 1.75,
+   "radio": 2.25,
+   "alcance": 3.15,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "cocodrilo",
+   "escala": 1.2,
+   "tinte": [
+    0.9,
+    1.1,
+    0.85
+   ],
+   "vida": 4390,
+   "ataque": 376,
+   "exp": 2985
+  },
+  {
+   "id": "dragon_esmeralda_anciano",
+   "nombre": "Dragón Esmeralda Anciano",
+   "zona": "c_selva",
+   "zonas": [
+    "c_selva"
+   ],
+   "nivel": 65,
+   "rango": "jefe",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 4.106,
+   "radio": 3.403,
+   "alcance": 4.3,
+   "enfriamiento": 2.0,
+   "reaparece": 600,
+   "modelo": "dragon_esmeralda",
+   "escala": 1.35,
+   "tinte": [
+    0.85,
+    1.2,
+    0.9
+   ],
+   "vida": 65380,
+   "ataque": 680,
+   "exp": 66700
+  },
+  {
+   "id": "rata_desierto",
+   "nombre": "Rata del desierto",
+   "zona": "c_desierto",
+   "zonas": [
+    "c_desierto"
+   ],
+   "nivel": 55,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.8,
+   "alto": 0.729,
+   "radio": 0.547,
+   "alcance": 1.45,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "rata_granero",
+   "escala": 1.25,
+   "tinte": [
+    1.2,
+    1.05,
+    0.75
+   ],
+   "vida": 3970,
+   "ataque": 340,
+   "exp": 2495
+  },
+  {
+   "id": "escorpion_desierto",
+   "nombre": "Escorpión del desierto",
+   "zona": "c_desierto",
+   "zonas": [
+    "c_desierto"
+   ],
+   "nivel": 59,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.4,
+   "alto": 1.3,
+   "radio": 0.704,
+   "alcance": 1.6,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "escorpion",
+   "escala": 1.3,
+   "tinte": [
+    1.25,
+    1.1,
+    0.7
+   ],
+   "vida": 4250,
+   "ataque": 364,
+   "exp": 2817
+  },
+  {
+   "id": "lagarto_arena",
+   "nombre": "Lagarto de arena",
+   "zona": "c_desierto",
+   "zonas": [
+    "c_desierto"
+   ],
+   "nivel": 63,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.6,
+   "alto": 0.467,
+   "radio": 0.992,
+   "alcance": 1.89,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "modelo": "salamandra_lava",
+   "escala": 1.4,
+   "tinte": [
+    1.2,
+    1.1,
+    0.75
+   ],
+   "vida": 18120,
+   "ataque": 504,
+   "exp": 15787
+  },
+  {
+   "id": "cabra_hielo",
+   "nombre": "Cabra de hielo",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 60,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.8,
+   "alto": 1.51,
+   "radio": 0.703,
+   "alcance": 1.6,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "cabra_montes",
+   "escala": 1.25,
+   "tinte": [
+    0.85,
+    1.0,
+    1.25
+   ],
+   "vida": 4320,
+   "ataque": 370,
+   "exp": 2900
+  },
+  {
+   "id": "oso_glacial",
+   "nombre": "Oso glacial",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 64,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.2,
+   "alto": 2.058,
+   "radio": 0.812,
+   "alcance": 1.71,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "oso_nieves",
+   "escala": 1.3,
+   "tinte": [
+    0.85,
+    1.0,
+    1.3
+   ],
+   "vida": 4600,
+   "ataque": 394,
+   "exp": 3246
+  },
+  {
+   "id": "buho_nival",
+   "nombre": "Búho nival",
+   "zona": "c_glaciar",
+   "zonas": [
+    "c_glaciar"
+   ],
+   "nivel": 70,
+   "rango": "jefe",
+   "agresivo": true,
+   "velocidad": 2.2,
+   "alto": 3.0,
+   "radio": 0.9,
+   "alcance": 1.8,
+   "enfriamiento": 2.0,
+   "reaparece": 600,
+   "modelo": "buho",
+   "escala": 1.8,
+   "tinte": [
+    0.9,
+    1.05,
+    1.3
+   ],
+   "vida": 70280,
+   "ataque": 731,
+   "exp": 76000
+  },
+  {
+   "id": "gaviota_tormenta",
+   "nombre": "Gaviota de la tormenta",
+   "zona": "c_tormenta",
+   "zonas": [
+    "c_tormenta"
+   ],
+   "nivel": 61,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.2,
+   "alto": 1.029,
+   "radio": 0.623,
+   "alcance": 1.52,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "gaviota",
+   "escala": 1.3,
+   "tinte": [
+    0.8,
+    0.85,
+    1.1
+   ],
+   "vida": 4390,
+   "ataque": 376,
+   "exp": 2985
+  },
+  {
+   "id": "carnero_rayo",
+   "nombre": "Carnero del rayo",
+   "zona": "c_tormenta",
+   "zonas": [
+    "c_tormenta"
+   ],
+   "nivel": 65,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.8,
+   "alto": 1.631,
+   "radio": 0.759,
+   "alcance": 1.66,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "cabra_montes",
+   "escala": 1.35,
+   "tinte": [
+    1.15,
+    1.1,
+    0.7
+   ],
+   "vida": 4670,
+   "ataque": 400,
+   "exp": 3335
+  },
+  {
+   "id": "murcielago_electrico",
+   "nombre": "Murciélago eléctrico",
+   "zona": "c_tormenta",
+   "zonas": [
+    "c_tormenta"
+   ],
+   "nivel": 69,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 3.2,
+   "alto": 1.4,
+   "radio": 0.933,
+   "alcance": 1.83,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "modelo": "murcielago",
+   "escala": 1.6,
+   "tinte": [
+    1.2,
+    1.15,
+    0.6
+   ],
+   "vida": 19800,
+   "ataque": 551,
+   "exp": 18523
+  },
+  {
+   "id": "salamandra_ignea",
+   "nombre": "Salamandra ígnea",
+   "zona": "c_volcan",
+   "zonas": [
+    "c_volcan"
+   ],
+   "nivel": 71,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.6,
+   "alto": 0.433,
+   "radio": 0.921,
+   "alcance": 1.82,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "salamandra_lava",
+   "escala": 1.3,
+   "tinte": [
+    1.3,
+    0.85,
+    0.6
+   ],
+   "vida": 5090,
+   "ataque": 436,
+   "exp": 3897
+  },
+  {
+   "id": "escorpion_magma",
+   "nombre": "Escorpión de magma",
+   "zona": "c_volcan",
+   "zonas": [
+    "c_volcan"
+   ],
+   "nivel": 75,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.4,
+   "alto": 1.35,
+   "radio": 0.731,
+   "alcance": 1.63,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "escorpion",
+   "escala": 1.35,
+   "tinte": [
+    1.3,
+    0.75,
+    0.55
+   ],
+   "vida": 5370,
+   "ataque": 460,
+   "exp": 4295
+  },
+  {
+   "id": "dragon_fuego_anciano",
+   "nombre": "Dragón de Fuego Anciano",
+   "zona": "c_volcan",
+   "zonas": [
+    "c_volcan"
+   ],
+   "nivel": 80,
+   "rango": "jefe",
+   "agresivo": true,
+   "velocidad": 2.0,
+   "alto": 3.375,
+   "radio": 2.925,
+   "alcance": 3.82,
+   "enfriamiento": 2.0,
+   "reaparece": 600,
+   "modelo": "dragon_fuego",
+   "escala": 1.35,
+   "tinte": [
+    1.3,
+    0.8,
+    0.6
+   ],
+   "vida": 80080,
+   "ataque": 833,
+   "exp": 96400
+  },
+  {
+   "id": "murcielago_sombrio",
+   "nombre": "Murciélago sombrío",
+   "zona": "c_sombra",
+   "zonas": [
+    "c_sombra"
+   ],
+   "nivel": 71,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 3.2,
+   "alto": 1.137,
+   "radio": 0.758,
+   "alcance": 1.66,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "murcielago",
+   "escala": 1.3,
+   "tinte": [
+    0.8,
+    0.6,
+    1.15
+   ],
+   "vida": 5090,
+   "ataque": 436,
+   "exp": 3897
+  },
+  {
+   "id": "cuervo_sombras",
+   "nombre": "Cuervo de las sombras",
+   "zona": "c_sombra",
+   "zonas": [
+    "c_sombra"
+   ],
+   "nivel": 74,
+   "rango": "normal",
+   "agresivo": true,
+   "velocidad": 2.8,
+   "alto": 1.25,
+   "radio": 0.531,
+   "alcance": 1.43,
+   "enfriamiento": 1.6,
+   "reaparece": 25,
+   "modelo": "cuervo",
+   "escala": 1.5,
+   "tinte": [
+    0.8,
+    0.6,
+    1.2
+   ],
+   "vida": 5300,
+   "ataque": 454,
+   "exp": 4194
+  },
+  {
+   "id": "mapache_espectral",
+   "nombre": "Mapache espectral",
+   "zona": "c_sombra",
+   "zonas": [
+    "c_sombra"
+   ],
+   "nivel": 78,
+   "rango": "minijefe",
+   "agresivo": true,
+   "velocidad": 2.4,
+   "alto": 1.533,
+   "radio": 0.633,
+   "alcance": 1.53,
+   "enfriamiento": 2.0,
+   "reaparece": 120,
+   "modelo": "mapache",
+   "escala": 1.6,
+   "tinte": [
+    0.75,
+    0.75,
+    1.25
+   ],
+   "vida": 22320,
+   "ataque": 621,
+   "exp": 23032
   }
  ]
 }
