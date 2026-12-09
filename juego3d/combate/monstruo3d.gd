@@ -52,6 +52,11 @@ var _pos_previa := Vector3.ZERO
 var _vel_suave := Vector3.ZERO
 var _anim_activa := true
 var _salto_previo := 0.0
+# --- avance 12 (Infinall): telégrafo de ataque. El golpe llega después del aviso, así se puede esquivar ---
+var _t_telegr := -1.0               # < 0 = apagado; 0..1 = progreso
+var _dur_telegr := 0.0
+var _golpe_pendiente := false       # el daño se aplica al empezar la fase de golpe (55 %)
+var _luz_telegr: OmniLight3D = null
 var _estado := "paseo"            # paseo | caza | vuelta | ko
 var _destino := Vector3.ZERO
 var _espera := 0.0
@@ -95,6 +100,13 @@ func preparar(d: Dictionary, punto: Vector3) -> void:
 		_luz_jefe.omni_range = float(d.get("radio", 1.5)) * 6.0 + 6.0
 		_luz_jefe.shadow_enabled = false
 		add_child(_luz_jefe)
+	_luz_telegr = OmniLight3D.new()                       # luz del aviso: apagada hasta que va a atacar
+	_luz_telegr.position = Vector3(0.0, float(d.get("alto", 1.5)) * 0.75, 0.0)
+	_luz_telegr.light_color = Color(1.0, 0.45, 0.12)
+	_luz_telegr.light_energy = 0.0
+	_luz_telegr.omni_range = float(d.get("radio", 1.0)) * 3.5 + 2.0
+	_luz_telegr.shadow_enabled = false
+	add_child(_luz_telegr)
 	_angulo = randf() * TAU
 	_modelo.rotation.y = _angulo
 	_pos_previa = punto
@@ -215,8 +227,22 @@ func _caer() -> void:
 	derrotado.emit(self)
 
 
+## Empieza el ataque: primero el aviso (brillo, carga hacia atrás, luz naranja) y el golpe llega después.
 func _atacar() -> void:
 	_enfriamiento = float(datos["enfriamiento"]) * mult_cadencia_estados
+	_t_telegr = 0.0
+	_dur_telegr = 0.75 if _es_jefe() else 0.45
+	_golpe_pendiente = true
+
+
+## El golpe de verdad (al pasar la carga del aviso). Si el jugador se alejó a tiempo, lo esquiva.
+func _golpear() -> void:
+	_golpe_pendiente = false
+	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
+		return
+	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25:
+		Son.ef("blandir_punos", global_position, -6.0, _tono_voz())
+		return
 	var base := float(datos["ataque"])
 	var danio := int(round(randf_range(base * 0.85, base * 1.15) * mult_danio_estados))
 	_modelo.position += _adelante() * 0.25              # embestida corta
@@ -353,6 +379,7 @@ func _animar(moviendo: bool) -> void:
 func _animar_vida(delta: float) -> void:
 	if _pivote == null:
 		return
+	_actualizar_telegr(delta)
 	if not _anim_activa or _estado == "ko":
 		_pivote.scale = _pivote.scale.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
 		_pivote.rotation = Vector3.ZERO
@@ -375,6 +402,46 @@ func _animar_vida(delta: float) -> void:
 	var k := clampf(delta * 6.0, 0.0, 1.0)
 	_pivote.rotation.x = lerp_angle(_pivote.rotation.x, clampf(_vel_suave.z * 0.05, -0.25, 0.25), k)
 	_pivote.rotation.z = lerp_angle(_pivote.rotation.z, clampf(-_vel_suave.x * 0.05, -0.25, 0.25), k)
+
+
+## Avance 12: tres fases. 0–55 % carga (brillo sube, se echa atrás, la luz parpadea),
+## 55–80 % golpe (aquí llega el daño; se lanza adelante, brillo al máximo), 80–100 % vuelve al reposo.
+func _actualizar_telegr(delta: float) -> void:
+	if _t_telegr < 0.0:
+		return
+	if _estado == "ko":
+		_terminar_telegr()
+		return
+	_t_telegr += delta / maxf(_dur_telegr, 0.001)
+	var tt := clampf(_t_telegr, 0.0, 1.0)
+	if _golpe_pendiente and tt >= 0.55:
+		_golpear()
+	var carga := smoothstep(0.0, 0.55, tt) * (1.0 - smoothstep(0.55, 0.80, tt))
+	var golpe := smoothstep(0.55, 0.80, tt) * (1.0 - smoothstep(0.80, 1.0, tt))
+	if _anim_activa:
+		if _mat != null:
+			var b := carga * 0.55 + golpe * 1.6
+			if _es_jefe():
+				b = maxf(b * 1.6, 0.35)
+			_mat.set_shader_parameter("brillo_extra", b)
+		var dz := -carga * 0.18 + golpe * 0.28           # atrás al cargar, adelante al golpear
+		_pivote.position = _pivote.position.lerp(_adelante() * dz, clampf(delta * 18.0, 0.0, 1.0))
+		if _luz_telegr != null and calidad_actual < 2:
+			var parpadeo := absf(sin(_t_telegr * TAU * 3.5)) if tt < 0.55 else 1.0
+			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (5.0 if _es_jefe() else 2.8)
+	if _t_telegr >= 1.0:
+		_terminar_telegr()
+
+
+func _terminar_telegr() -> void:
+	_t_telegr = -1.0
+	_golpe_pendiente = false
+	if _mat != null:
+		_mat.set_shader_parameter("brillo_extra", 0.35 if _es_jefe() else 0.0)
+	if _luz_telegr != null:
+		_luz_telegr.light_energy = 0.0
+	if _pivote != null:
+		_pivote.position = Vector3.ZERO
 
 
 func _adelante() -> Vector3:
