@@ -62,7 +62,7 @@ var rarezas_equipo := {}          # {slot: rareza} puesto (para el arma en prime
 
 ## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo" (todos rasguñan).
 func raza_ataque() -> String:
-	return raza if rarezas_equipo.has("arma") else Ataque.ZARPAZO
+	return raza if rarezas_equipo.has("arma") else Ataque.raza_sin_arma(raza)
 var punto_ataque := Vector3.ZERO  # adonde va el último ataque (la red lo manda: los demás ven el proyectil)
 var _soltar_pendiente := false
 var _golpes_pendientes: Array = []   # dos armas: fracciones de la animación en que entra cada golpe
@@ -496,6 +496,8 @@ func _golpe_mano() -> void:
 		return
 	Son.arma(Ataque.arma(raza_ataque()), global_position + Vector3(0, 1, 0))     # dos armas: un sonido por mano
 	var danio := maxi(1, int(round(_tirar_danio() * Ataque.DANIO_DOS_ARMAS)))
+	if Ataque.es_zarpazo(raza_ataque()):
+		Ataque.efecto_zarpazo(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0), frente_modelo())
 	Kit.estallido(get_tree().current_scene, obj.global_position + Vector3(0, 0.9, 0),
 			[Color(1, 1, 0.85), Color(1, 0.85, 0.4), Color.WHITE], 10, 3.0, 0.3)   # chispa de impacto
 	_golpear(obj, danio, false, _critico)
@@ -595,7 +597,7 @@ func _avanzar_ataque(delta: float) -> void:
 		Ataque.disparar(get_tree().current_scene, raza_ataque(), str(rarezas_equipo.get("arma", "normal")), desde, hasta,
 				func() -> void: _golpear(mejor, danio, true, crit))
 	else:
-		if raza_ataque() == Ataque.ZARPAZO:
+		if Ataque.es_zarpazo(raza_ataque()):
 			var p_garra := global_position + Vector3(0, 0.9, 0) + frente_modelo() * 0.8
 			if mejor != null and is_instance_valid(mejor):
 				p_garra = mejor.global_position + Vector3(0, 0.9, 0)

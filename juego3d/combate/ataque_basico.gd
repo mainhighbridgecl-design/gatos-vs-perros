@@ -7,6 +7,7 @@ extends RefCounted
 ##   bastón 8: Esfinge bolita de fuego del color de su orbe; Angora rayito de luz.
 ##   tótem 7 (Golden): espíritu verde.   hueso 7 (Labrador): hueso que gira, va y vuelve.
 ## Sin arma equipada todos atacan con ZARPAZO: cuerpo a cuerpo (1,6 bloques), tres rasguños blancos.
+## Los de dos armas (Gato negro, Siamés, Rottweiler) hacen ZARPAZO_DOBLE: una mano y luego la otra.
 ## Se pide con la "raza" especial "zarpazo" (jugador3d.raza_ataque(), jugador_remoto._raza_ataque()).
 ## El proyectil lleva el color de la rareza del arma (filo / gema): superior azul, épico violeta brillante,
 ## legendario dorado con chispitas. El servidor valida el mismo alcance (servidor/modulos/gatos_vs_perros.lua).
@@ -17,15 +18,16 @@ const ARMA := {
 	"perro_mastin_tibetano": "maza_escudo", "perro_golden_retriever": "totem", "perro_labrador": "hueso",
 	"perro_beagle": "ballesta", "perro_rottweiler": "hachas", "perro_pastor_aleman": "lanza_escudo",
 	"perro_husky_siberiano": "piolet",
-	"zarpazo": "zarpazo",
+	"zarpazo": "zarpazo", "zarpazo_doble": "zarpazo_doble",
 }
 const ZARPAZO := "zarpazo"
+const ZARPAZO_DOBLE := "zarpazo_doble"     # los de dos armas rasguñan con una mano y luego con la otra
 const ALCANCE_CUERPO := 1.6
 const ALCANCE := {"arco": 9.0, "ballesta": 9.0, "baston": 8.0, "totem": 7.0, "hueso": 7.0, "lanza_escudo": 2.6}
 const A_DISTANCIA := ["arco", "ballesta", "baston", "totem", "hueso"]
 ## Dos armas (Gato negro, Siamés, Rottweiler): dos golpes por ataque, derecho (ataque1) e izquierdo (ataque2),
 ## cada uno con DANIO_DOS_ARMAS del daño normal y su propio crítico.
-const DOS_ARMAS := ["dagas", "punos", "hachas"]
+const DOS_ARMAS := ["dagas", "punos", "hachas", "zarpazo_doble"]
 const DANIO_DOS_ARMAS := 0.6
 const RAPIDEZ := {"arco": 12.0, "ballesta": 14.0, "baston": 11.0, "totem": 9.0, "hueso": 10.0}   # bloques/s: que se alcancen a ver
 
@@ -50,7 +52,7 @@ const IMPACTO := {
 	"piolet": "impacto_corte", "garrote": "impacto_contundente", "maza_escudo": "impacto_contundente",
 	"punos": "impacto_contundente", "hueso": "impacto_contundente", "arco": "impacto_flecha",
 	"ballesta": "impacto_flecha", "baston": "impacto_magia", "totem": "impacto_magia",
-	"zarpazo": "impacto_corte",
+	"zarpazo": "impacto_corte", "zarpazo_doble": "impacto_corte",
 }
 
 
@@ -150,3 +152,12 @@ static func disparar(padre: Node, raza: String, rareza: String, desde: Vector3, 
 	if al_llegar.is_valid():
 		al_llegar.call()
 	return 0.0
+
+
+## La "raza" del ataque básico: la propia con arma; sin arma, zarpazo (doble si su clase usa dos armas).
+static func raza_sin_arma(raza: String) -> String:
+	return ZARPAZO_DOBLE if dos_armas(raza) else ZARPAZO
+
+
+static func es_zarpazo(r: String) -> bool:
+	return r == ZARPAZO or r == ZARPAZO_DOBLE

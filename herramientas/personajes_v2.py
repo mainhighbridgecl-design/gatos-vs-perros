@@ -73,6 +73,15 @@ def personaje(lado, p, paso=0, con_arma=True, desnudo=False):
     if desnudo:
         con_arma = False
     ataque = paso if isinstance(paso, str) else None
+    if ataque and ataque.startswith("zarpazo"):
+        # zarpazo (sin arma): garras afuera y la pata rasguña de arriba abajo; con dos armas, una mano y luego la otra
+        doble = p["arma"] in DOS_MANOS
+        cuadro = "ataque1" if ataque == "zarpazo1" else "ataque2"
+        m = _personaje(lado, p, 1 if cuadro == "ataque2" else 0, False, brazos=0, desnudo=desnudo)
+        W = 15 + p.get("ancho", 0)
+        _garras(m, W, ("d", "i") if doble else ("d",))
+        _pose_ataque(m, p, cuadro, W, POSES_ZARPAZO["doble" if doble else "simple"][cuadro])
+        return m
     if ataque:
         # golpe: la pierna izquierda da un paso adelante; los brazos los mueve _pose_ataque
         m = _personaje(lado, p, 1 if ataque == "ataque2" else 0, con_arma, brazos=0, desnudo=desnudo)
@@ -243,8 +252,27 @@ def _rot(y, z, g):
     return y * c + z * s_, -y * s_ + z * c
 
 
-def _pose_ataque(m, p, cuadro, W):
-    pose = POSES_ATAQUE.get(p["arma"], {}).get(cuadro, {})
+# Zarpazo (ataque sin arma). Simple: la derecha sube atrás y baja rasguñando al frente.
+# Doble (los de dos armas: Gato negro, Siamés, Rottweiler): rasguña la derecha y luego la izquierda.
+DOS_MANOS = ("dagas", "punos", "hachas")
+POSES_ZARPAZO = {
+    "simple": {"ataque1": {"d": (-150, -150), "i": (20, 20)}, "ataque2": {"d": (75, 75), "i": (-20, -20)}},
+    "doble": {"ataque1": {"d": (75, 75), "i": (-150, -150)}, "ataque2": {"d": (-150, -150), "i": (75, 75)}},
+}
+GARRA = (246, 244, 236)
+
+
+def _garras(m, W, manos):
+    """Tres garras blancas que salen de la punta de la pata (antes de girar el brazo, así giran con él)."""
+    for mano in manos:
+        ax = W if mano == "d" else -5
+        for dx in (0, 2, 4):
+            m.put(ax + dx, 7, 7, GARRA); m.put(ax + dx, 6, 7, GARRA); m.put(ax + dx, 6, 8, GARRA)
+
+
+def _pose_ataque(m, p, cuadro, W, pose=None):
+    if pose is None:
+        pose = POSES_ATAQUE.get(p["arma"], {}).get(cuadro, {})
     for lado_mano, (g_brazo, g_arma) in pose.items():
         derecha = lado_mano == "d"
         en_lado = (lambda x: x >= W) if derecha else (lambda x: x < 0)
@@ -532,6 +560,7 @@ CONGELADAS = {"gato_esfinge", "gato_gato_negro", "gato_siames", "perro_beagle", 
 CUADROS = [("quieto", 0), ("camina1", 1), ("camina2", -1)]
 # Solo en 3D (exportar_3d.py, exportar_equipo.py): preparación y golpe del ataque básico.
 CUADROS_ATAQUE = [("ataque1", "ataque1"), ("ataque2", "ataque2")]
+CUADROS_ZARPAZO = [("zarpazo1", "zarpazo1"), ("zarpazo2", "zarpazo2")]   # ataque sin arma (exportar_equipo.py)
 CUADROS_3D = CUADROS + CUADROS_ATAQUE
 
 

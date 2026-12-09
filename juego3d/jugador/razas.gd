@@ -81,14 +81,18 @@ static func cargar_modelos_equipo(raza: String, padre: Node3D, equipo: Dictionar
 	material_arma.set_shader_parameter("brillo_extra", 0.6)
 	var eq := equipo.duplicate()          # sin nada equipado: el animal desnudo y sin arma (así parte el jugador)
 	var lista: Array[Node3D] = []
+	var sin_arma := not eq.has("arma")
 	for cuadro in CUADROS:
 		var raiz := Node3D.new()
-		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [raza, cuadro]]
+		var tag: String = cuadro
+		if sin_arma and cuadro.begins_with("ataque"):
+			tag = "zarpazo" + cuadro.substr(6)       # sin arma: la pose del zarpazo con las garras afuera
+		var rutas := ["res://arte3d/personajes/%s/cuerpo_%s.glb" % [raza, tag]]
 		for slot in eq:
 			if slot == "casco":
 				rutas.append("res://arte3d/equipo/%s/casco_%s.glb" % [raza, eq[slot]])
 			else:
-				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], cuadro])
+				rutas.append("res://arte3d/equipo/%s/%s_%s_%s.glb" % [raza, slot, eq[slot], tag])
 		for ruta in rutas:
 			if not ResourceLoader.exists(ruta):
 				continue

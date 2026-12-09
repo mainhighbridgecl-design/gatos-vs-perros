@@ -98,7 +98,7 @@ var _tiene_arma := true
 
 ## Para el ataque básico: la raza si lleva arma; sin arma, "zarpazo".
 func _raza_ataque() -> String:
-	return raza if _tiene_arma else Ataque.ZARPAZO
+	return raza if _tiene_arma else Ataque.raza_sin_arma(raza)
 
 
 func _poner_equipo(eq) -> void:

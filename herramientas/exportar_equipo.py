@@ -168,6 +168,20 @@ def main():
                     archivo = f"{slot}_{r}.glb" if slot == "casco" else f"{slot}_{r}_{tag}.glb"
                     ex.escribir_glb(os.path.join(c_equipo, archivo), f"{nombre}_{archivo[:-4]}", P, N, T, C, I)
                     total += 1
+        for tag, paso in pv2.CUADROS_ZARPAZO:  # ataque sin arma: zarpazo con garras (el arma no va)
+            cuerpo, pzs = eq.piezas(lado, p, paso)
+            P, N, T, C, I = malla_junta(cuerpo, centro)
+            ex.escribir_glb(os.path.join(c_cuerpo, f"cuerpo_{tag}.glb"), f"{nombre}_cuerpo_{tag}", P, N, T, C, I)
+            for slot, por_r in pzs.items():
+                if slot in ("casco", "arma"):
+                    continue
+                for r, v in por_r.items():
+                    if not v:
+                        continue
+                    P, N, T, C, I = malla_junta(v, centro)
+                    archivo = f"{slot}_{r}_{tag}.glb"
+                    ex.escribir_glb(os.path.join(c_equipo, archivo), f"{nombre}_{archivo[:-4]}", P, N, T, C, I)
+                    total += 1
         print("ok", nombre)
     objetos = datos_objetos()
     ruta = os.path.join(RAIZ, "juego", "datos", "equipo.json")
