@@ -871,6 +871,58 @@
      "largo": 36
     }
    ]
+  },
+  {
+   "id": "a_bandera",
+   "archivo": "a_bandera.json",
+   "nombre": "Valle de las Banderas",
+   "nivel": "Battleground",
+   "bando": "arena",
+   "origen": {
+    "x": 48,
+    "z": 1038
+   },
+   "ancho": 174,
+   "largo": 102
+  },
+  {
+   "id": "a_puntos",
+   "archivo": "a_puntos.json",
+   "nombre": "Llanura de los Tres Altares",
+   "nivel": "Battleground",
+   "bando": "arena",
+   "origen": {
+    "x": 288,
+    "z": 1038
+   },
+   "ancho": 156,
+   "largo": 156
+  },
+  {
+   "id": "a_muerte",
+   "archivo": "a_muerte.json",
+   "nombre": "Foso de la Pelea",
+   "nivel": "Battleground",
+   "bando": "arena",
+   "origen": {
+    "x": 528,
+    "z": 1038
+   },
+   "ancho": 132,
+   "largo": 132
+  },
+  {
+   "id": "a_cristal",
+   "archivo": "a_cristal.json",
+   "nombre": "Paso de los Cristales",
+   "nivel": "Battleground",
+   "bando": "arena",
+   "origen": {
+    "x": 768,
+    "z": 1038
+   },
+   "ancho": 180,
+   "largo": 96
   }
  ],
  "monstruos": [
