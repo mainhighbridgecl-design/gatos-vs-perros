@@ -8,3 +8,4 @@ export/
 *.aab
 *.tmp
 __pycache__/
+servidor/.env
