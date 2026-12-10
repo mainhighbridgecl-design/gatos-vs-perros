@@ -57,6 +57,11 @@ var _t_telegr := -1.0               # < 0 = apagado; 0..1 = progreso
 var _dur_telegr := 0.0
 var _golpe_pendiente := false       # el daño se aplica al empezar la fase de golpe (55 %)
 var _luz_telegr: OmniLight3D = null
+# --- avance 14 (Infinall): destello de impacto al recibir un golpe ---
+var _t_flash := -1.0
+var _dur_flash := 0.14
+var _flash_inicial := 0.0
+var _escala_golpe := Vector3.ONE    # _animar_vida multiplica la escala del pivote por esto
 var _estado := "paseo"            # paseo | caza | vuelta | ko
 var _destino := Vector3.ZERO
 var _espera := 0.0
@@ -201,7 +206,15 @@ func recibir_golpe(danio: int, de_bot := false) -> void:
 		_barra.value = vida
 	if capa:
 		NumeroFlotante.crear(capa, _en_pantalla(float(datos["alto"]) * ALTO_BLOQUE_PX + 30.0), danio)
-	_modelo.scale = Vector3(1.15, 0.85, 1.15) * _escala   # se aplasta un instante al recibir el golpe
+	var fuerte := float(danio) >= vida_max * 0.12           # golpes grandes: destello más largo
+	if _anim_activa:
+		var desde := Vector3.ZERO
+		if not de_bot and jugador != null and is_instance_valid(jugador):
+			desde = jugador.global_position
+		flash_impacto(fuerte, desde)
+	else:
+		_modelo.scale = Vector3(1.15, 0.85, 1.15) * _escala   # celulares viejos: el aplastón simple de antes
+		flash_impacto(fuerte)
 	if vida <= 0.0:
 		_caer()
 	else:
@@ -380,6 +393,7 @@ func _animar_vida(delta: float) -> void:
 	if _pivote == null:
 		return
 	_actualizar_telegr(delta)
+	_actualizar_flash(delta)
 	if not _anim_activa or _estado == "ko":
 		_pivote.scale = _pivote.scale.lerp(Vector3.ONE, clampf(delta * 10.0, 0.0, 1.0))
 		_pivote.rotation = Vector3.ZERO
@@ -397,7 +411,7 @@ func _animar_vida(delta: float) -> void:
 	var vy := (_modelo.position.y - _salto_previo) / maxf(delta, 0.0001)
 	_salto_previo = _modelo.position.y
 	var est := resp + clampf(vy * 0.08, -0.14, 0.14)
-	_pivote.scale = Vector3(1.0 - est * 0.5, 1.0 + est, 1.0 - est * 0.5)
+	_pivote.scale = Vector3(1.0 - est * 0.5, 1.0 + est, 1.0 - est * 0.5) * _escala_golpe
 	# se echa hacia donde avanza
 	var k := clampf(delta * 6.0, 0.0, 1.0)
 	_pivote.rotation.x = lerp_angle(_pivote.rotation.x, clampf(_vel_suave.z * 0.05, -0.25, 0.25), k)
@@ -431,6 +445,41 @@ func _actualizar_telegr(delta: float) -> void:
 			_luz_telegr.light_energy = clampf(carga + golpe, 0.0, 1.0) * parpadeo * (5.0 if _es_jefe() else 2.8)
 	if _t_telegr >= 1.0:
 		_terminar_telegr()
+
+
+## Destello blanco y aplastón hacia los lados según de dónde vino el golpe (fuerte = más largo y grande).
+func flash_impacto(fuerte := false, pos_atacante := Vector3.ZERO) -> void:
+	_t_flash = 0.0
+	_dur_flash = 0.22 if fuerte else 0.14
+	_flash_inicial = 0.88 if fuerte else 0.68
+	if _mat != null and calidad_actual < 3:
+		_mat.set_shader_parameter("flash_blanco", _flash_inicial)
+	if _anim_activa:
+		var c := 0.30 if fuerte else 0.18
+		var sx := 1.0 + c * 0.40
+		var sz := 1.0 + c * 0.40
+		var dir := global_position - pos_atacante
+		dir.y = 0.0
+		if pos_atacante != Vector3.ZERO and dir.length_squared() > 0.001:
+			var ld := dir.normalized()                        # el pivote no gira: el eje del mundo sirve
+			sx = 1.0 + (absf(ld.z) * 0.6 - absf(ld.x) * 0.2) * c
+			sz = 1.0 + (absf(ld.x) * 0.6 - absf(ld.z) * 0.2) * c
+		_escala_golpe = Vector3(sx, 1.0 - c * 0.5, sz)
+
+
+func _actualizar_flash(delta: float) -> void:
+	if _t_flash < 0.0:
+		return
+	_t_flash += delta / maxf(_dur_flash, 0.001)
+	var tt := clampf(_t_flash, 0.0, 1.0)
+	if _mat != null and calidad_actual < 3:
+		_mat.set_shader_parameter("flash_blanco", _flash_inicial * (1.0 - tt) * (1.0 - tt))
+	_escala_golpe = _escala_golpe.lerp(Vector3.ONE, clampf(delta * 14.0, 0.0, 1.0))
+	if _t_flash >= 1.0:
+		_t_flash = -1.0
+		_escala_golpe = Vector3.ONE
+		if _mat != null:
+			_mat.set_shader_parameter("flash_blanco", 0.0)
 
 
 func _terminar_telegr() -> void:

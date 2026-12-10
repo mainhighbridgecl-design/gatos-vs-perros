@@ -26,6 +26,7 @@ uniform vec3 rim_color : source_color = vec3(0.90, 1.00, 0.78);
 uniform float emision_equipo : hint_range(0.0, 2.0) = 0.55;
 uniform float pulso_equipo : hint_range(0.0, 1.0) = 0.35;
 uniform float brillo_extra : hint_range(0.0, 3.0) = 0.0;   // el arma lo sube: filo luminoso
+uniform float flash_blanco : hint_range(0.0, 1.0) = 0.0;   // destello de impacto (monstruo3d.gd, avance 14)
 
 varying vec3 normal_mundo;
 varying vec3 pos_mundo;
@@ -105,5 +106,10 @@ void fragment() {
 	// Filo luminoso del arma (razas.gd sube brillo_extra solo en el material del arma).
 	if (brillo_extra > 0.001) {
 		EMISSION += mix(ALBEDO, vec3(1.0, 0.88, 0.55), 0.45) * brillo_extra;
+	}
+	// Destello blanco al recibir un golpe (decae en ~0,14 s).
+	if (flash_blanco > 0.001) {
+		ALBEDO = mix(ALBEDO, vec3(1.0), flash_blanco);
+		EMISSION += vec3(1.0) * flash_blanco * 1.8;
 	}
 }
