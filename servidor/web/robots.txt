@@ -4,5 +4,6 @@ Allow: /
 Disallow: /v2/
 Disallow: /ws
 Disallow: /Caddyfile
+Disallow: /generar_sitemap.sh
 
 Sitemap: https://feralwar.duckdns.org/sitemap.xml

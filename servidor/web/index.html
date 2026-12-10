@@ -2,29 +2,38 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Feral Wars · MMO de gatos contra perros</title>
-<meta name="description" content="Feral Wars: MMO de mundo abierto de gatos contra perros en un mundo de bloques. 14 razas, Battleground, forja, cartas y mercado. Gratis, para Android y PC. En desarrollo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feral Wars · MMO de bloques, gatos contra perros</title>
+<meta name="description" content="MMO de mundo abierto en un mundo de bloques. Elige gatos o perros, 14 razas que son tu clase, Battleground, forja y mercado entre jugadores. Gratis, para Android y PC.">
 <meta name="theme-color" content="#17121b">
+<meta name="color-scheme" content="dark">
+
 <meta property="og:type" content="website">
-<meta property="og:title" content="Feral Wars · MMO de gatos contra perros">
-<meta property="og:description" content="Elige bando, forja tu equipo y pelea en el Battleground. Un mundo abierto de bloques con 14 razas. Gratis, para Android y PC.">
+<meta property="og:site_name" content="Feral Wars">
+<meta property="og:title" content="Feral Wars · MMO de bloques, gatos contra perros">
+<meta property="og:description" content="Elige tu bando y tu raza. Mundo abierto de bloques, Battleground, forja y mercado entre jugadores. Gratis.">
 <meta property="og:image" content="/img/mundo.jpg">
+<meta property="og:locale" content="es_CL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Feral Wars · MMO de gatos contra perros">
-<meta name="twitter:description" content="Elige bando, forja tu equipo y pelea en el Battleground. Gratis, para Android y PC.">
+<meta name="twitter:title" content="Feral Wars · MMO de bloques">
+<meta name="twitter:description" content="Gatos contra perros en un mundo abierto de bloques. Gratis, en desarrollo.">
 <meta name="twitter:image" content="/img/mundo.jpg">
+
 <link rel="icon" href="/img/icono.png">
 <link rel="apple-touch-icon" href="/img/icono.png">
-<link rel="stylesheet" href="/estilo.css?v=1">
+<link rel="preload" as="image" href="/img/mundo.jpg">
+<link rel="canonical" href="https://feralwar.duckdns.org/">
+<meta property="og:url" content="https://feralwar.duckdns.org/">
+<link rel="stylesheet" href="/estilo.css?v=3">
+
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "VideoGame",
   "name": "Feral Wars",
-  "alternateName": "Feral Wars: Gatos vs Perros",
+  "url": "https://feralwar.duckdns.org/",
   "description": "MMO de mundo abierto de gatos contra perros en un mundo de bloques. Gratis, en desarrollo, para Android y PC.",
-  "inLanguage": "es",
+  "inLanguage": "es-CL",
   "image": "https://feralwar.duckdns.org/img/mundo.jpg",
   "genre": ["MMORPG", "Mundo abierto", "Acción"],
   "gamePlatform": ["Android", "PC"],
@@ -39,17 +48,18 @@
   },
   "author": {
     "@type": "Organization",
-    "name": "Equipo de Feral Wars",
-    "email": "roberto.nrcastillo@gmail.com"
+    "name": "Equipo de Feral Wars"
   }
 }
 </script>
 </head>
+
 <body data-tema="noche">
 
 <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-<header class="barra" id="barra">
+<!-- ====================== 1. BARRA ====================== -->
+<header class="barra fija" id="barra">
   <a class="marca" href="/">
     <img src="/img/icono.png" alt="" width="36" height="36" class="marca-img">
     <span>Feral Wars</span>
@@ -74,81 +84,107 @@
   </button>
 </header>
 
-<section class="hero" id="hero">
-  <canvas class="hero-voxel" id="heroVoxel" aria-hidden="true"></canvas>
-  <div class="hero-rejilla" aria-hidden="true"></div>
+<main id="contenido">
+
+<!-- ====================== 2. HERO ====================== -->
+<section class="hero" id="inicio">
+  <div class="cielo" aria-hidden="true">
+    <div class="astro"></div>
+    <div class="estrellas"></div>
+    <div class="nube n1"></div>
+    <div class="nube n2"></div>
+    <div class="nube n3"></div>
+  </div>
+
+  <div class="colinas" aria-hidden="true">
+    <span class="colina c1"></span>
+    <span class="colina c2"></span>
+    <span class="colina c3"></span>
+  </div>
+
+  <div class="bloques" aria-hidden="true">
+    <i class="bloque b1"></i><i class="bloque b2"></i><i class="bloque b3"></i>
+    <i class="bloque b4"></i><i class="bloque b5"></i>
+  </div>
 
   <div class="hero-caja">
-    <p class="etiqueta"><span class="punto"></span> MMO de mundo abierto · en desarrollo</p>
+    <img src="/img/icono.png" alt="Ícono de Feral Wars: un gato frente a un perro" width="96" height="96" class="hero-icono" fetchpriority="high">
 
-    <img src="/img/icono.png" alt="Ícono de Feral Wars: un gato frente a un perro" class="hero-icono" width="112" height="112">
+    <p class="etiqueta aparece d1"><span class="punto"></span> En desarrollo · Godot 4 + Nakama</p>
 
-    <h1 class="titulo">
-      <span class="t-1">FERAL</span><span class="t-2">WARS</span>
+    <h1 class="aparece d2">
+      <span class="t-gatos">FERAL</span><span class="t-perros">WARS</span>
     </h1>
 
-    <p class="lema">Gatos contra perros en un mundo de bloques. Elige tu bando, sube de nivel, forja tu equipo y pelea junto a tu party.</p>
+    <p class="bajada aparece d3">
+      MMO de mundo abierto de gatos contra perros, en un mundo de bloques.
+      Elige tu bando, elige tu raza y sal a pelear el territorio.
+    </p>
 
-    <div class="acciones">
-      <!-- GOOGLE PLAY: cuando exista el enlace, cambia este <span> por
-           <a class="btn btn-oro" href="URL_DE_GOOGLE_PLAY">Descargar en Google Play</a> -->
-      <span class="btn btn-oro btn-inactivo" role="note" aria-label="Próximamente en Google Play">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3 2.6v18.8c0 .5.5.8.9.6l10-9.4-10-10c-.4-.3-.9 0-.9.6zM15.3 10.3 5.9 1.5l11.7 6.6zM15.3 13.7l2.3 2.2L5.9 22.5zM18.9 8.8l3 1.7c.7.4.7 1.4 0 1.8l-3 1.7-2.6-2.6z" fill="currentColor"/></svg>
-        Próximamente en Google Play
-      </span>
+    <div class="acciones centro aparece d4">
+      <!-- GOOGLE PLAY: reemplazar este span por
+           <a class="btn btn-oro" href="URL_DE_LA_FICHA">Jugar en Google Play</a>
+           cuando la ficha esté publicada. -->
+      <span class="btn btn-oro btn-inactivo">Próximamente en Google Play</span>
       <a class="btn btn-linea" href="#razas">Ver las 14 razas</a>
     </div>
 
-    <ul class="hero-datos">
+    <ul class="sellos aparece d5">
       <li>Gratis</li>
       <li>Android y PC</li>
+      <li>Sin sangre</li>
       <li>Para todo público</li>
     </ul>
   </div>
 
-  <div class="hero-flecha" aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="26" height="26" focusable="false"><path d="M12 17 5 10h4V4h6v6h4z" fill="currentColor"/></svg>
-  </div>
+  <a class="bajar" href="#bandos" aria-label="Bajar a los bandos">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false"><path d="M12 18l-8-8h5V5h6v5h5z" fill="currentColor"/></svg>
+  </a>
 </section>
 
-<main id="contenido">
-
-<!-- ============ BANDOS ============ -->
+<!-- ====================== 3. BANDOS ====================== -->
 <section class="seccion" id="bandos" data-revelar>
   <header class="titulo-seccion">
     <h2>Dos bandos, una guerra</h2>
-    <p>La raza es tu clase. Los gatos tienen bonus de noche, los perros de día, y el mundo cambia con el ciclo.</p>
+    <p>La hora del día decide quién pelea con ventaja. El mundo nunca se queda quieto.</p>
   </header>
 
-  <div class="duelo">
-    <article class="bando-caja gatos" data-bando="gatos">
+  <div class="bandos">
+    <article class="bando gatos" data-tilt>
+      <div class="bando-grid" aria-hidden="true"></div>
       <h3>Gatos</h3>
-      <p class="bando-bonus">Bonus de noche</p>
-      <p>Siete razas felinas: guerrero, maga, arquero, clérigo, ladrón, monje y gato callejero.</p>
-      <a class="bando-link" href="#razas">Ver razas de gatos</a>
+      <p class="bando-lema">Rinden mejor de noche</p>
+      <p>Rápidos, precisos y traicioneros. Pegan primero y desaparecen antes de que te des vuelta.</p>
+      <ul class="bando-lista">
+        <li>Guerrero, Maga y Arquero</li>
+        <li>Clérigo sanador y Monje</li>
+        <li>Ladrón y Gato callejero</li>
+      </ul>
+      <a class="bando-link" href="#razas">Ver las 7 razas de gatos</a>
     </article>
 
-    <div class="duelo-vs" aria-hidden="true">
-      <span class="vs-texto">VS</span>
-      <span class="vs-ciclo" id="vsCiclo">noche</span>
-    </div>
+    <div class="versus" aria-hidden="true"><span>VS</span></div>
 
-    <article class="bando-caja perros" data-bando="perros">
+    <article class="bando perros" data-tilt>
+      <div class="bando-grid" aria-hidden="true"></div>
       <h3>Perros</h3>
-      <p class="bando-bonus">Bonus de día</p>
-      <p>Siete razas caninas: tanque, chamán sanador, brujo, rastreador, berserker, guardián y explorador.</p>
-      <a class="bando-link" href="#razas">Ver razas de perros</a>
+      <p class="bando-lema">Rinden mejor de día</p>
+      <p>Aguantan, empujan y no sueltan. Donde un perro planta las patas, el terreno es suyo.</p>
+      <ul class="bando-lista">
+        <li>Tanque y Guardián</li>
+        <li>Chamán sanador y Brujo</li>
+        <li>Rastreador, Berserker y Explorador</li>
+      </ul>
+      <a class="bando-link" href="#razas">Ver las 7 razas de perros</a>
     </article>
   </div>
-
-  <p class="nota-tema">Toca el botón de <b>día / noche</b> arriba para ver cómo cambia el mundo.</p>
 </section>
 
-<!-- ============ RAZAS ============ -->
+<!-- ====================== 4. RAZAS ====================== -->
 <section class="seccion" id="razas" data-revelar>
   <header class="titulo-seccion">
     <h2>14 razas, 14 formas de pelear</h2>
-    <p>Elige tu raza y con ella tu clase. Cada una tiene su propio estilo de combate.</p>
+    <p>Acá la raza no es un adorno: es tu clase. Lo que elijas define cómo juegas.</p>
   </header>
 
   <div class="filtros" role="group" aria-label="Filtrar razas por bando">
@@ -157,229 +193,204 @@
     <button type="button" class="filtro" data-filtro="perros" aria-pressed="false">Perros</button>
   </div>
 
-  <ul class="razas" id="razasLista">
-    <!-- GATOS -->
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_maine_coon.png" alt="Maine Coon" loading="lazy" width="320" height="320"></div>
-      <h3>Maine Coon</h3><p class="raza-clase">Guerrero</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_esfinge.png" alt="Esfinge" loading="lazy" width="320" height="320"></div>
-      <h3>Esfinge</h3><p class="raza-clase">Maga</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_mau_egipcio.png" alt="Mau egipcio" loading="lazy" width="320" height="320"></div>
-      <h3>Mau egipcio</h3><p class="raza-clase">Arquero</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_angora.png" alt="Angora" loading="lazy" width="320" height="320"></div>
-      <h3>Angora</h3><p class="raza-clase">Clérigo · sanador</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_gato_negro.png" alt="Gato negro" loading="lazy" width="320" height="320"></div>
-      <h3>Gato negro</h3><p class="raza-clase">Ladrón</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_siames.png" alt="Siamés" loading="lazy" width="320" height="320"></div>
-      <h3>Siamés</h3><p class="raza-clase">Monje</p>
-    </li>
-    <li class="raza gatos" data-bando="gatos">
-      <div class="raza-marco"><img src="/img/razas/gato_gato_rubio.png" alt="Gato rubio" loading="lazy" width="320" height="320"></div>
-      <h3>Gato rubio</h3><p class="raza-clase">Gato callejero</p>
-    </li>
+  <div class="razas-grid" id="razas-grid">
 
-    <!-- PERROS -->
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_mastin_tibetano.png" alt="Mastín tibetano" loading="lazy" width="320" height="320"></div>
-      <h3>Mastín tibetano</h3><p class="raza-clase">Tanque</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_golden_retriever.png" alt="Golden retriever" loading="lazy" width="320" height="320"></div>
-      <h3>Golden retriever</h3><p class="raza-clase">Chamán sanador</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_labrador.png" alt="Labrador" loading="lazy" width="320" height="320"></div>
-      <h3>Labrador</h3><p class="raza-clase">Brujo · counter del Gato negro</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_beagle.png" alt="Beagle" loading="lazy" width="320" height="320"></div>
-      <h3>Beagle</h3><p class="raza-clase">Rastreador</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_rottweiler.png" alt="Rottweiler" loading="lazy" width="320" height="320"></div>
-      <h3>Rottweiler</h3><p class="raza-clase">Berserker</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_pastor_aleman.png" alt="Pastor alemán" loading="lazy" width="320" height="320"></div>
-      <h3>Pastor alemán</h3><p class="raza-clase">Guardián</p>
-    </li>
-    <li class="raza perros" data-bando="perros">
-      <div class="raza-marco"><img src="/img/razas/perro_husky_siberiano.png" alt="Husky siberiano" loading="lazy" width="320" height="320"></div>
-      <h3>Husky siberiano</h3><p class="raza-clase">Explorador</p>
-    </li>
-  </ul>
-  <!-- PREGUNTAR: ¿quieres una frase corta de habilidades para cada raza? No invento ninguna. -->
-</section>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_maine_coon.png" alt="Maine Coon" loading="lazy" width="220" height="220"></div>
+      <h3>Maine Coon</h3><p class="clase">Guerrero</p>
+    </article>
 
-<!-- ============ BATTLEGROUND ============ -->
-<section class="seccion" id="battleground" data-revelar>
-  <header class="titulo-seccion">
-    <h2>Battleground: gatos contra perros</h2>
-    <p>Equipo contra equipo, con cuatro modos de juego.</p>
-  </header>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_esfinge.png" alt="Esfinge" loading="lazy" width="220" height="220"></div>
+      <h3>Esfinge</h3><p class="clase">Maga</p>
+    </article>
 
-  <ul class="modos">
-    <li class="modo">
-      <span class="modo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" focusable="false"><path d="M12 4h4v40h-4z" fill="currentColor"/><path d="M18 7h22l-6 8 6 8H18z" fill="currentColor" opacity=".85"/></svg></span>
-      <h3>Captura la bandera</h3>
-      <p>Toma la bandera del equipo rival y llévala a tu base.</p>
-    </li>
-    <li class="modo">
-      <span class="modo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" focusable="false"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg></span>
-      <h3>Conquista de puntos</h3>
-      <p>Toma y defiende los puntos del mapa para sumar más que el rival.</p>
-    </li>
-    <li class="modo">
-      <span class="modo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" focusable="false"><path d="M8 15 15 8l25 25-7 7z" fill="currentColor"/><path d="M33 8l7 7-25 25-7-7z" fill="currentColor" opacity=".6"/></svg></span>
-      <h3>Deathmatch por equipos</h3>
-      <p>Gana el equipo que deje KO a más rivales.</p>
-    </li>
-    <li class="modo">
-      <span class="modo-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34" focusable="false"><path d="M24 4 40 14v20L24 44 8 34V14z" fill="currentColor" opacity=".9"/><path d="M24 12 33 18v12l-9 6-9-6V18z" fill="#17121b" opacity=".45"/></svg></span>
-      <h3>Romper el cristal</h3>
-      <p>Destruye el cristal del equipo contrario antes de que rompan el tuyo.</p>
-    </li>
-  </ul>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_mau_egipcio.png" alt="Mau egipcio" loading="lazy" width="220" height="220"></div>
+      <h3>Mau egipcio</h3><p class="clase">Arquero</p>
+    </article>
 
-  <figure class="captura-ancha">
-    <img src="/img/batalla.jpg" alt="Partida de Battleground entre gatos y perros" loading="lazy">
-    <figcaption>Battleground entre bandos, equipo contra equipo.</figcaption>
-  </figure>
-</section>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_angora.png" alt="Angora" loading="lazy" width="220" height="220"></div>
+      <h3>Angora</h3><p class="clase">Clérigo sanador</p>
+    </article>
 
-<!-- ============ FORJA Y CARTAS ============ -->
-<section class="seccion" id="forja" data-revelar>
-  <header class="titulo-seccion">
-    <h2>Forja tu equipo, monta tus cartas</h2>
-    <p>Los monstruos sueltan los materiales. Tú decides qué forjar y qué cartas montar encima.</p>
-  </header>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_gato_negro.png" alt="Gato negro" loading="lazy" width="220" height="220"></div>
+      <h3>Gato negro</h3><p class="clase">Ladrón</p>
+    </article>
 
-  <div class="forja-fila">
-    <ol class="pasos">
-      <li>
-        <span class="paso-num" aria-hidden="true">1</span>
-        <h3>Derrota monstruos</h3>
-        <p>Cada monstruo suelta sus propios materiales de forja.</p>
-      </li>
-      <li>
-        <span class="paso-num" aria-hidden="true">2</span>
-        <h3>Forja el equipo</h3>
-        <p>Usa los materiales para crear tu arma y tu armadura.</p>
-      </li>
-      <li>
-        <span class="paso-num" aria-hidden="true">3</span>
-        <h3>Monta las cartas</h3>
-        <p>Las cartas se montan en el equipo y le cambian lo que hace.</p>
-      </li>
-    </ol>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_siames.png" alt="Siamés" loading="lazy" width="220" height="220"></div>
+      <h3>Siamés</h3><p class="clase">Monje</p>
+    </article>
 
-    <figure class="forja-img">
-      <img src="/img/forja.jpg" alt="Pantalla de forja de equipo" loading="lazy">
-      <figcaption>La forja: materiales a la vista, equipo en construcción.</figcaption>
-    </figure>
-  </div>
-  <!-- PREGUNTAR: rarezas, niveles de equipo y cantidades de materiales. No pongo ninguno hasta que me los pases. -->
-</section>
+    <article class="raza gatos" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/gato_gato_rubio.png" alt="Gato rubio" loading="lazy" width="220" height="220"></div>
+      <h3>Gato rubio</h3><p class="clase">Gato callejero</p>
+    </article>
 
-<!-- ============ MUNDO VIVO ============ -->
-<section class="seccion" id="mundo" data-revelar>
-  <header class="titulo-seccion">
-    <h2>Un mundo que sigue vivo cuando no peleas</h2>
-    <p>Economía, grupos y conversación, todo dentro del mismo mundo abierto.</p>
-  </header>
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_mastin_tibetano.png" alt="Mastín tibetano" loading="lazy" width="220" height="220"></div>
+      <h3>Mastín tibetano</h3><p class="clase">Tanque</p>
+    </article>
 
-  <div class="mundo-fila">
-    <figure class="mundo-img">
-      <img src="/img/mercado.jpg" alt="Mercado entre jugadores" loading="lazy">
-      <figcaption>Mercado entre jugadores, con oro del juego.</figcaption>
-    </figure>
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_golden_retriever.png" alt="Golden retriever" loading="lazy" width="220" height="220"></div>
+      <h3>Golden retriever</h3><p class="clase">Chamán sanador</p>
+    </article>
 
-    <ul class="celdas">
-      <li><h3>Mercado con oro</h3><p>Compra y vende con otros jugadores usando el oro del juego.</p></li>
-      <li><h3>Party y gremios</h3><p>Júntate con tus amigos en una party o arma tu gremio.</p></li>
-      <li><h3>Chat</h3><p>Conversa con el resto del mundo mientras juegas.</p></li>
-      <li><h3>Ciclo de día y noche</h3><p>El mundo cambia: de noche mandan los gatos, de día los perros.</p></li>
-      <li><h3>Entra como quieras</h3><p>Con usuario y contraseña, o directamente con tu cuenta de Gmail.</p></li>
-      <li><h3>Mundo de bloques</h3><p>Mundo abierto voxel, construido bloque a bloque.</p></li>
-      <li><h3>Novedades</h3><p>Sigue los avances del desarrollo en la página de <a href="/novedades">novedades</a>.</p></li>
-    </ul>
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_labrador.png" alt="Labrador" loading="lazy" width="220" height="220"></div>
+      <h3>Labrador</h3><p class="clase">Brujo · counter del Gato negro</p>
+    </article>
+
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_beagle.png" alt="Beagle" loading="lazy" width="220" height="220"></div>
+      <h3>Beagle</h3><p class="clase">Rastreador</p>
+    </article>
+
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_rottweiler.png" alt="Rottweiler" loading="lazy" width="220" height="220"></div>
+      <h3>Rottweiler</h3><p class="clase">Berserker</p>
+    </article>
+
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_pastor_aleman.png" alt="Pastor alemán" loading="lazy" width="220" height="220"></div>
+      <h3>Pastor alemán</h3><p class="clase">Guardián</p>
+    </article>
+
+    <article class="raza perros" data-tilt>
+      <div class="raza-foto"><img src="/img/razas/perro_husky_siberiano.png" alt="Husky siberiano" loading="lazy" width="220" height="220"></div>
+      <h3>Husky siberiano</h3><p class="clase">Explorador</p>
+    </article>
+
   </div>
 </section>
 
-<!-- ============ TODO PÚBLICO ============ -->
-<section class="seccion franja" id="publico" data-revelar>
-  <div class="franja-caja">
-    <span class="franja-ico" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="44" height="44" focusable="false"><path d="M24 6l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L24 29.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="currentColor"/></svg>
-    </span>
-    <div>
-      <h2>Para todo público, sin sangre</h2>
-      <p>Nadie muere en Feral Wars. Los derrotados quedan KO con estrellitas dando vueltas y vuelven a aparecer para seguir jugando.</p>
+<!-- ====================== 5. BATTLEGROUND ====================== -->
+<section class="seccion ancha" id="battleground" data-revelar>
+  <div class="dos-col">
+    <figure class="col-foto">
+      <img src="/img/batalla.jpg" alt="Batalla entre gatos y perros en Feral Wars" loading="lazy">
+    </figure>
+
+    <div class="col-texto">
+      <h2>Battleground</h2>
+      <p>Gatos contra perros, equipo contra equipo. Cuatro modos, cada uno con su propia forma de ganar.</p>
+
+      <ul class="modos">
+        <li>
+          <span class="modo-ico" aria-hidden="true"></span>
+          <div><h3>Captura la bandera</h3><p>Entra, agarra y vuelve vivo.</p></div>
+        </li>
+        <li>
+          <span class="modo-ico" aria-hidden="true"></span>
+          <div><h3>Conquista de puntos</h3><p>Toma posiciones y defiéndelas.</p></div>
+        </li>
+        <li>
+          <span class="modo-ico" aria-hidden="true"></span>
+          <div><h3>Deathmatch por equipos</h3><p>Gana el equipo que deja más rivales KO.</p></div>
+        </li>
+        <li>
+          <span class="modo-ico" aria-hidden="true"></span>
+          <div><h3>Romper el cristal</h3><p>Llega al cristal enemigo antes que ellos al tuyo.</p></div>
+        </li>
+      </ul>
+
+      <p class="nota">Sin sangre: los derrotados quedan KO con estrellitas y vuelven a la pelea.</p>
     </div>
   </div>
 </section>
 
-<!-- ============ CAPTURAS ============ -->
+<!-- ====================== 6. FORJA ====================== -->
+<section class="seccion ancha" id="forja" data-revelar>
+  <div class="dos-col invertida">
+    <figure class="col-foto">
+      <img src="/img/forja.jpg" alt="La forja de equipo de Feral Wars" loading="lazy">
+    </figure>
+
+    <div class="col-texto">
+      <h2>Forja y cartas</h2>
+      <p>Los monstruos sueltan materiales. Con esos materiales forjas tu arma y tu armadura, pieza por pieza.</p>
+      <p>Encima del equipo forjado montas <strong>cartas</strong>, y ahí está la gracia: una carta no sube un número, cambia cómo se comporta tu equipo.</p>
+
+      <div class="pasos">
+        <div class="paso"><span class="paso-num">1</span><h3>Cazar</h3><p>Derrota monstruos y junta materiales.</p></div>
+        <div class="paso"><span class="paso-num">2</span><h3>Forjar</h3><p>Convierte los materiales en arma y armadura.</p></div>
+        <div class="paso"><span class="paso-num">3</span><h3>Montar</h3><p>Pon cartas encima y cambia tu forma de jugar.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 7. MUNDO VIVO ====================== -->
+<section class="seccion ancha" id="mundo" data-revelar>
+  <div class="dos-col">
+    <figure class="col-foto">
+      <img src="/img/mercado.jpg" alt="El mercado entre jugadores de Feral Wars" loading="lazy">
+    </figure>
+
+    <div class="col-texto">
+      <h2>Un mundo con gente adentro</h2>
+      <p>Feral Wars no es un mapa vacío con bots. Lo que pasa en el mundo lo hacen los jugadores.</p>
+
+      <ul class="vivo">
+        <li><h3>Mercado con oro</h3><p>Compra y vende con otros jugadores usando el oro del juego.</p></li>
+        <li><h3>Chat</h3><p>Habla con tu bando, tu grupo o todo el servidor.</p></li>
+        <li><h3>Party</h3><p>Sal a explorar y a pelear acompañado.</p></li>
+        <li><h3>Gremios</h3><p>Arma tu grupo fijo y pelea por algo más grande.</p></li>
+        <li><h3>Día y noche</h3><p>El ciclo cambia el mundo y cambia quién tiene la ventaja.</p></li>
+        <li><h3>Novedades</h3><p>Sigue el desarrollo en la <a href="/novedades">página de novedades</a>.</p></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ====================== 8. CAPTURAS ====================== -->
 <section class="seccion" id="capturas" data-revelar>
   <header class="titulo-seccion">
-    <h2>Capturas del juego</h2>
-    <p>Imágenes reales del cliente, tal como se ve hoy. Tócalas para verlas grandes.</p>
+    <h2>Así se ve</h2>
+    <p>Capturas reales del juego en desarrollo.</p>
   </header>
 
-  <ul class="galeria" id="galeria">
-    <li>
-      <button type="button" class="galeria-btn" data-img="/img/mundo.jpg" data-pie="Explora el mundo abierto detrás de tu personaje.">
-        <img src="/img/mundo.jpg" alt="Un gato explorando el mundo de bloques" loading="lazy">
-        <span class="galeria-pie">Mundo abierto</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="galeria-btn" data-img="/img/batalla.jpg" data-pie="Battleground: equipo contra equipo.">
-        <img src="/img/batalla.jpg" alt="Partida de Battleground" loading="lazy">
-        <span class="galeria-pie">Battleground</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="galeria-btn" data-img="/img/forja.jpg" data-pie="Forja: materiales y equipo.">
-        <img src="/img/forja.jpg" alt="Pantalla de forja de equipo" loading="lazy">
-        <span class="galeria-pie">Forja</span>
-      </button>
-    </li>
-    <li>
-      <button type="button" class="galeria-btn" data-img="/img/mercado.jpg" data-pie="Mercado entre jugadores con oro.">
-        <img src="/img/mercado.jpg" alt="Mercado entre jugadores" loading="lazy">
-        <span class="galeria-pie">Mercado</span>
-      </button>
-    </li>
-  </ul>
+  <div class="galeria">
+    <button type="button" class="foto" data-src="/img/mundo.jpg" data-pie="El mundo abierto de bloques">
+      <img src="/img/mundo.jpg" alt="Mundo abierto de bloques de Feral Wars" loading="lazy">
+      <span class="foto-pie">Mundo abierto</span>
+    </button>
+    <button type="button" class="foto" data-src="/img/batalla.jpg" data-pie="Battleground: gatos contra perros">
+      <img src="/img/batalla.jpg" alt="Batalla entre gatos y perros" loading="lazy">
+      <span class="foto-pie">Battleground</span>
+    </button>
+    <button type="button" class="foto" data-src="/img/forja.jpg" data-pie="La forja de equipo">
+      <img src="/img/forja.jpg" alt="Forja de equipo" loading="lazy">
+      <span class="foto-pie">Forja</span>
+    </button>
+    <button type="button" class="foto" data-src="/img/mercado.jpg" data-pie="El mercado entre jugadores">
+      <img src="/img/mercado.jpg" alt="Mercado entre jugadores" loading="lazy">
+      <span class="foto-pie">Mercado</span>
+    </button>
+  </div>
 </section>
 
-<!-- ============ CIERRE ============ -->
-<section class="cierre" id="jugar" data-revelar>
-  <div class="cierre-fondo" aria-hidden="true"></div>
+<!-- ====================== 9. CIERRE ====================== -->
+<section class="cierre" data-revelar>
   <div class="cierre-caja">
-    <h2>Elige tu bando</h2>
-    <p>Feral Wars está en desarrollo. Es gratis y va a estar en Android y PC.</p>
+    <h2>¿De qué lado estás?</h2>
+    <p>Feral Wars está en desarrollo y se puede probar antes del lanzamiento. Escríbenos si quieres entrar a la beta o mandar una idea.</p>
     <div class="acciones centro">
-      <!-- GOOGLE PLAY: mismo cambio que en el hero cuando tengas el enlace. -->
-      <span class="btn btn-oro btn-inactivo" role="note" aria-label="Próximamente en Google Play">Próximamente en Google Play</span>
-      <a class="btn btn-linea" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars">Escríbenos</a>
+      <!-- GOOGLE PLAY: mismo cambio que en el hero. -->
+      <span class="btn btn-oro btn-inactivo">Próximamente en Google Play</span>
+      <a class="btn btn-linea" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Quiero probar la beta</a>
     </div>
+    <p class="cierre-nota">Entras con usuario y contraseña, o con tu cuenta de Gmail.</p>
   </div>
 </section>
 
 </main>
 
+<!-- ====================== 10. PIE ====================== -->
 <footer class="pie">
   <div class="pie-grid">
     <div class="pie-col">
@@ -402,25 +413,27 @@
     <div class="pie-col">
       <h3>Contacto</h3>
       <a href="mailto:roberto.nrcastillo@gmail.com">roberto.nrcastillo@gmail.com</a>
-      <p class="pie-copy">© 2026 Feral Wars</p>
+      <a href="https://github.com/mainhighbridgecl-design/gatos-vs-perros" rel="noopener">Código en GitHub</a>
+      <p class="pie-copy">© 2026 Feral Wars · Hecho con Godot 4 · Nakama</p>
     </div>
   </div>
 </footer>
 
+<!-- Visor de capturas -->
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Captura ampliada" hidden>
-  <button type="button" class="visor-cerrar" id="visorCerrar" aria-label="Cerrar">&times;</button>
-  <button type="button" class="visor-nav visor-ant" id="visorAnt" aria-label="Anterior">&#8249;</button>
+  <button type="button" class="visor-cerrar" id="visor-cerrar" aria-label="Cerrar">&times;</button>
+  <button type="button" class="visor-nav visor-ant" id="visor-ant" aria-label="Anterior">&#8249;</button>
   <figure class="visor-caja">
-    <img id="visorImg" src="" alt="">
-    <figcaption id="visorPie"></figcaption>
+    <img id="visor-img" src="" alt="">
+    <figcaption id="visor-pie"></figcaption>
   </figure>
-  <button type="button" class="visor-nav visor-sig" id="visorSig" aria-label="Siguiente">&#8250;</button>
+  <button type="button" class="visor-nav visor-sig" id="visor-sig" aria-label="Siguiente">&#8250;</button>
 </div>
 
 <button type="button" class="arriba" id="arriba" aria-label="Volver arriba">
   <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 6l8 8h-5v5H9v-5H4z" fill="currentColor"/></svg>
 </button>
 
-<script src="/app.js?v=1" defer></script>
+<script src="/app.js?v=3" defer></script>
 </body>
 </html>
