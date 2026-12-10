@@ -61,6 +61,16 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                       OP_BG_FIN {ganador, puntos, monedas = {id: total}, ganadas = {id: n}}
     cliente -> bg     OP_BG_CRISTAL {bando}  su ataque básico le pegó al cristal de ese bando
   Equipo de batalla: bonos normales y "pvp" {danio, reduccion} que solo cuentan entre jugadores (en danar()).
+
+- Oro y mercado (juego/datos/mercado.json, herramientas/mercado.py). El oro (oro del personaje) lo da el servidor al
+  validar cada derrota de monstruo (OP_EXP_MONSTRUO). Mercado entre jugadores, uno solo para todos, en la partida
+  del mundo; las publicaciones se guardan (colección "mercado", del sistema) y se cargan al crear la partida.
+    cliente -> mundo  OP_MERCADO_VER {}                       pide la lista
+                      OP_MERCADO_PUBLICAR {de, cosa, n, precio}  de "inventario" (pieza, con sus cartas) o "bolsa"
+                      OP_MERCADO_COMPRAR {id} / OP_MERCADO_RETIRAR {id}
+    mundo -> uno      OP_MERCADO_LISTA {lista, oro}   OP_ORO {oro, ganado}   OP_MERCADO_AVISO {texto}
+  Al vendedor le llega el precio menos la comisión: si está en el mundo, al tiro; si no, queda pendiente
+  (colección "mercado_pendiente") y lo cobra al volver a entrar.
 ]]
 
 local nk = require("nakama")
@@ -82,6 +92,8 @@ local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
 local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
 local OP_EXP_MONSTRUO = 7
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
+local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
+local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
 local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_BG_MONEDAS, OP_BG_AVISO =
   30, 31, 32, 33, 34, 35, 36
 local MAX_DERROTAS_MINUTO = 25
@@ -189,6 +201,14 @@ for _, c in ipairs(BG.usables or {}) do
 end
 for _, v in ipairs(BG.vende or {}) do TIENDA[v.id] = v.precio end
 local BG_MIN, BG_MAX = BG.min_equipo or 3, BG.max_equipo or 10
+-- mercado: qué es cada cosa de la bolsa (para filtrar) y las reglas
+local TIPO_COSA = {}
+for _, c in ipairs(FORJA.materiales or {}) do TIPO_COSA[c.id] = "material" end
+for _, c in ipairs(FORJA.usables or {}) do TIPO_COSA[c.id] = "usable" end
+for _, c in ipairs(BG.usables or {}) do TIPO_COSA[c.id] = "usable" end
+for _, c in ipairs(FORJA.cartas or {}) do TIPO_COSA[c.id] = "carta" end
+local MERCADO = leer_json("datos/mercado.json")
+local SISTEMA = "00000000-0000-0000-0000-000000000000"
 
 -- "id|carta_a|carta_b" -> "id", {"carta_a", "carta_b"}
 local function partir_pieza(pieza)
@@ -239,7 +259,7 @@ for _, m in ipairs(leer_json("datos/monstruos.json").monstruos or {}) do
     zonas[z] = true
     EXP_MAX_ZONA[z] = math.max(EXP_MAX_ZONA[z] or 0, m.exp or 0)
   end
-  MONSTRUOS[m.id] = { zonas = zonas, exp = m.exp or 0 }
+  MONSTRUOS[m.id] = { zonas = zonas, exp = m.exp or 0, nivel = m.nivel or 1, rango = m.rango or "normal" }
 end
 -- bases de cada bando (gatos: Bosque de los Bigotes; perros: Prados del Hueso, en su isla)
 local INDICE = leer_json("datos/mundo/indice.json")
@@ -581,7 +601,15 @@ local function prob_critico(pr)
 end
 
 -- Experiencia por derrotar un monstruo (del cliente): de su zona y a un ritmo razonable.
-local function exp_monstruo(state, yo, datos)
+-- Oro de una derrota (mercado.json): a veces muy poco (normales), siempre un poco más (minijefes y jefes).
+local function oro_de(m)
+  local r = (MERCADO.oro or {})[m.rango] or (MERCADO.oro or {}).normal
+  if not r or math.random() >= (r.prob or 0) then return 0 end
+  local n = math.floor((r.base or 1) + m.nivel * (r.por_nivel or 0))
+  return math.random(math.max(1, math.ceil(n / 2)), math.max(1, n))
+end
+
+local function exp_monstruo(state, yo, datos, dispatcher)
   local m = MONSTRUOS[datos.monstruo]
   if not m or not yo.x then
     return
@@ -606,6 +634,11 @@ local function exp_monstruo(state, yo, datos)
   local extra = 0                                   -- cartas de experiencia (Ardilla bellotera)
   for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
   sumar_exp(yo.progreso, math.floor(m.exp * (1 + extra / 100) + 0.5))
+  local oro = oro_de(m)
+  if oro > 0 and dispatcher then
+    yo.oro = (yo.oro or 0) + oro
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = yo.oro, ganado = oro }), { yo.presencia })
+  end
 end
 
 local function mejora_rango(pr, id)
@@ -1161,6 +1194,166 @@ local function usar(state, yo, id)
   yo.vida = math.min(VIDA_MAX, yo.vida + VIDA_MAX * (c.valor or 0.3))
 end
 
+
+-- ------------------------------------------------------------------ mercado (en la partida del mundo)
+
+local function mercado_cargar()
+  local lista, n, cursor = {}, 0, nil
+  repeat
+    local objs, sig = nk.storage_list(SISTEMA, "mercado", 100, cursor)
+    for _, o in ipairs(objs or {}) do
+      lista[o.key] = o.value
+      n = math.max(n, tonumber(string.match(o.key, "%d+$") or "0") or 0)
+    end
+    cursor = sig
+  until not cursor or cursor == ""
+  return { lista = lista, n = n }
+end
+
+local function mercado_enviar(dispatcher, state, yo)
+  local l = {}
+  for _, p in pairs(state.mercado.lista) do table.insert(l, p) end
+  table.sort(l, function(a, b) return (a.fecha or 0) > (b.fecha or 0) end)
+  dispatcher.broadcast_message(OP_MERCADO_LISTA, nk.json_encode({ lista = l, oro = yo.oro or 0 }), { yo.presencia })
+end
+
+-- Aviso al jugador: texto, o qué pasó con qué cosa (el cliente arma el texto con el nombre de la cosa).
+local function mercado_aviso(dispatcher, j, texto, accion, p, oro)
+  local d = { texto = texto, accion = accion or "", oro = oro or 0 }
+  if p then d.cosa, d.n = p.cosa, p.n end
+  dispatcher.broadcast_message(OP_MERCADO_AVISO, nk.json_encode(d), { j.presencia })
+end
+
+local function progreso_al_cliente(dispatcher, j)
+  dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = j.progreso, motivo = "mercado" }),
+    { j.presencia })
+  dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = 0 }), { j.presencia })
+end
+
+-- ¿Cabe esta cosa en el progreso? (pieza -> inventario; si no -> bolsa)
+local function cabe(pr, p)
+  if p.de == "inventario" then return #pr.inventario < INVENTARIO_MAX end
+  pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+  return (pr.bolsa[p.cosa] or 0) + p.n <= PILA_MAX
+end
+
+local function entregar(pr, p)
+  if p.de == "inventario" then
+    table.insert(pr.inventario, p.cosa)
+  else
+    pr.bolsa[p.cosa] = (pr.bolsa[p.cosa] or 0) + p.n
+  end
+end
+
+local function mercado_publicar(dispatcher, state, id_yo, yo, d)
+  local pr = yo.progreso
+  local precio, n = tonumber(d.precio), tonumber(d.n) or 1
+  if not precio or precio ~= math.floor(precio) or precio < 1 or precio > (MERCADO.precio_max or 9999999) then return end
+  if type(d.cosa) ~= "string" or (d.de ~= "inventario" and d.de ~= "bolsa") then return end
+  local mias = 0
+  for _, p in pairs(state.mercado.lista) do
+    if p.vendedor == id_yo then mias = mias + 1 end
+  end
+  if mias >= (MERCADO.max_publicaciones or 10) then
+    mercado_aviso(dispatcher, yo, "Ya tienes el máximo de publicaciones")
+    return
+  end
+  local tipo
+  if d.de == "inventario" then
+    n = 1
+    local i = nil
+    for k, x in ipairs(pr.inventario) do if x == d.cosa then i = k; break end end
+    if not i or not pieza_valida(d.cosa) then return end
+    table.remove(pr.inventario, i)
+    tipo = "equipo"
+  else
+    if n ~= math.floor(n) or n < 1 or type(pr.bolsa) ~= "table" or (pr.bolsa[d.cosa] or 0) < n or not TIPO_COSA[d.cosa] then
+      return
+    end
+    pr.bolsa[d.cosa] = pr.bolsa[d.cosa] - n
+    if pr.bolsa[d.cosa] <= 0 then pr.bolsa[d.cosa] = nil end
+    tipo = TIPO_COSA[d.cosa]
+  end
+  state.mercado.n = state.mercado.n + 1
+  local id = string.format("p%09d", state.mercado.n)
+  local p = { id = id, vendedor = id_yo, nombre = yo.nombre, de = d.de, cosa = d.cosa, n = n, precio = precio,
+              tipo = tipo, fecha = nk.time and nk.time() or state.tick }
+  state.mercado.lista[id] = p
+  nk.storage_write({ { collection = "mercado", key = id, user_id = SISTEMA, value = p, permission_read = 2,
+                       permission_write = 0 } })
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(yo) } })
+  progreso_al_cliente(dispatcher, yo)
+  mercado_enviar(dispatcher, state, yo)
+end
+
+local function mercado_quitar(id)
+  nk.storage_delete({ { collection = "mercado", key = id, user_id = SISTEMA } })
+end
+
+local function mercado_comprar(dispatcher, state, id_yo, yo, id)
+  local p = state.mercado.lista[id]
+  if not p or p.vendedor == id_yo then return end
+  if (yo.oro or 0) < p.precio then
+    mercado_aviso(dispatcher, yo, "No te alcanza el oro")
+    return
+  end
+  if not cabe(yo.progreso, p) then
+    mercado_aviso(dispatcher, yo, "No tienes espacio")
+    return
+  end
+  state.mercado.lista[id] = nil
+  mercado_quitar(id)
+  yo.oro = yo.oro - p.precio
+  entregar(yo.progreso, p)
+  local escrituras = { { user_id = id_yo, value = valor_guardable(yo) } }
+  -- al vendedor: el precio menos la comisión (si no está en el mundo, queda pendiente)
+  local ganancia = math.floor(p.precio * (1 - (MERCADO.comision or 0.05)))
+  local v = state.jugadores[p.vendedor]
+  if v then
+    v.oro = (v.oro or 0) + ganancia
+    table.insert(escrituras, { user_id = p.vendedor, value = valor_guardable(v) })
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = v.oro, ganado = ganancia }), { v.presencia })
+    mercado_aviso(dispatcher, v, "Vendiste algo por " .. ganancia .. " de oro", "vendiste", p, ganancia)
+  else
+    local r = nk.storage_read({ { collection = "mercado_pendiente", key = "oro", user_id = p.vendedor } })
+    local antes = (r and r[1] and r[1].value) or { oro = 0, ventas = 0 }
+    nk.storage_write({ { collection = "mercado_pendiente", key = "oro", user_id = p.vendedor,
+                         value = { oro = (antes.oro or 0) + ganancia, ventas = (antes.ventas or 0) + 1 },
+                         permission_read = 1, permission_write = 0 } })
+  end
+  guardar_personajes(escrituras)
+  progreso_al_cliente(dispatcher, yo)
+  mercado_aviso(dispatcher, yo, "Compraste algo", "compraste", p, p.precio)
+  mercado_enviar(dispatcher, state, yo)
+end
+
+local function mercado_retirar(dispatcher, state, id_yo, yo, id)
+  local p = state.mercado.lista[id]
+  if not p or p.vendedor ~= id_yo then return end
+  if not cabe(yo.progreso, p) then
+    mercado_aviso(dispatcher, yo, "No tienes espacio para recibirlo")
+    return
+  end
+  state.mercado.lista[id] = nil
+  mercado_quitar(id)
+  entregar(yo.progreso, p)
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(yo) } })
+  progreso_al_cliente(dispatcher, yo)
+  mercado_enviar(dispatcher, state, yo)
+end
+
+-- Al entrar al mundo: cobra lo vendido mientras no estaba.
+local function cobrar_pendiente(dispatcher, j, user_id)
+  local r = nk.storage_read({ { collection = "mercado_pendiente", key = "oro", user_id = user_id } })
+  local v = r and r[1] and r[1].value
+  if v and (v.oro or 0) > 0 then
+    nk.storage_delete({ { collection = "mercado_pendiente", key = "oro", user_id = user_id } })
+    j.oro = (j.oro or 0) + v.oro
+    guardar_personajes({ { user_id = user_id, value = valor_guardable(j) } })
+    mercado_aviso(dispatcher, j, "Mientras no estabas vendiste " .. (v.ventas or 1) .. " cosa(s): +" .. v.oro .. " de oro")
+  end
+end
+
 -- ------------------------------------------------------------------ partida del mundo (y del Battleground)
 
 local M = {}
@@ -1173,7 +1366,7 @@ function M.match_init(_, params)
   end
   local colas = {}
   for modo, _ in pairs(BG.modos or {}) do colas[modo] = { gatos = {}, perros = {} } end
-  return { jugadores = {}, tick = 0, colas = colas }, TICKS, "mundo"
+  return { jugadores = {}, tick = 0, colas = colas, mercado = mercado_cargar() }, TICKS, "mundo"
 end
 
 function M.match_join_attempt(_, _, _, state, presence, _)
@@ -1204,7 +1397,10 @@ function M.match_join(_, dispatcher, _, state, presences)
         presencia = pr, nombre = pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
         x = x, y = y, z = z, a = 0, m = false,
         vida = VIDA_MAX, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
+        oro = tonumber(p.oro) or 0,
       }
+      dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = tonumber(p.oro) or 0, ganado = 0 }), { pr })
+      if state.mercado then cobrar_pendiente(dispatcher, state.jugadores[pr.user_id], pr.user_id) end
       if state.bg then
         dispatcher.broadcast_message(OP_BG_INICIO, nk.json_encode({ modo = state.bg.modo, bando = p.bando,
           x = x, y = y, z = z }), { pr })
@@ -1218,7 +1414,7 @@ end
 valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
   return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
-           monedas_bg = j.monedas_bg or 0 }
+           monedas_bg = j.monedas_bg or 0, oro = j.oro or 0 }
 end
 
 function M.match_leave(_, _, _, state, presences)
@@ -1265,7 +1461,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
             { yo.presencia })
         end
       elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" and not state.bg then
-        exp_monstruo(state, yo, datos)
+        exp_monstruo(state, yo, datos, dispatcher)
       elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
         usar(state, yo, datos.id)
       elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then
@@ -1273,6 +1469,14 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         local c = state.colas[datos.modo]
         if c then table.insert(c[yo.bando], msg.sender.user_id) end
         yo.avisar_cola = true
+      elseif msg.op_code == OP_MERCADO_VER and state.mercado then
+        mercado_enviar(dispatcher, state, yo)
+      elseif msg.op_code == OP_MERCADO_PUBLICAR and state.mercado then
+        mercado_publicar(dispatcher, state, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == OP_MERCADO_COMPRAR and state.mercado and type(datos.id) == "string" then
+        mercado_comprar(dispatcher, state, msg.sender.user_id, yo, datos.id)
+      elseif msg.op_code == OP_MERCADO_RETIRAR and state.mercado and type(datos.id) == "string" then
+        mercado_retirar(dispatcher, state, msg.sender.user_id, yo, datos.id)
       elseif msg.op_code == OP_BG_COMPRAR and state.colas and type(datos.id) == "string" then
         comprar(dispatcher, state, msg.sender.user_id, yo, datos.id)
       elseif msg.op_code == OP_BG_CRISTAL and state.bg and type(datos.bando) == "string" then

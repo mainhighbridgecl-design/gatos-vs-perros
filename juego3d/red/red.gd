@@ -21,6 +21,10 @@ signal bg_estado(datos: Dictionary)        # marcador, banderas, altares, crista
 signal bg_aviso(texto: String)
 signal bg_fin(datos: Dictionary)           # {ganador, puntos, monedas, ganadas}
 signal monedas_bg(n: int)
+# oro y mercado
+signal oro_cambio(oro: int, ganado: int)
+signal mercado_lista(lista: Array)
+signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
 
 const OP_MOVER := 1
 const OP_ATACAR := 2
@@ -48,6 +52,13 @@ const OP_BG_ESTADO := 33
 const OP_BG_FIN := 34
 const OP_BG_MONEDAS := 35
 const OP_BG_AVISO := 36
+const OP_MERCADO_VER := 24
+const OP_MERCADO_PUBLICAR := 25
+const OP_MERCADO_COMPRAR := 26
+const OP_MERCADO_RETIRAR := 27
+const OP_MERCADO_LISTA := 37
+const OP_ORO := 38
+const OP_MERCADO_AVISO := 39
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
 const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
@@ -68,6 +79,8 @@ var sin_conexion := false              # jugando sin servidor (personaje local)
 var en_batalla := false                # en una partida de Battleground (no en la del mundo)
 var monedas := 0                       # monedas de batalla (las manda el servidor)
 var cola := {}                         # último estado de la cola del Battleground {modo, gatos, perros, min}
+var oro := 0                           # oro (en línea lo manda el servidor; sin conexión va en el personaje local)
+var mercado: Array = []                # última lista del mercado [{id, vendedor, nombre, de, cosa, n, precio, tipo}]
 
 var _ws: WebSocketPeer = null
 var _cid := 0
@@ -125,6 +138,7 @@ func cargar_personaje() -> String:
 	personaje = r
 	_normalizar_progreso(personaje)
 	monedas = int(personaje.get("monedas_bg", 0))
+	oro = int(personaje.get("oro", 0))
 	return ""
 
 
@@ -276,6 +290,35 @@ static func _normalizar_progreso(p: Dictionary) -> void:
 
 # ------------------------------------------------------------------ Battleground
 
+# ------------------------------------------------------------------ oro y mercado
+
+## Suma oro sin conexión (en línea lo da el servidor con OP_ORO).
+func sumar_oro_local(n: int) -> void:
+	oro += n
+	personaje["oro"] = oro
+	oro_cambio.emit(oro, n)
+
+
+func mercado_ver() -> void:
+	_enviar_dato(OP_MERCADO_VER, {})
+
+
+## de: "inventario" (cosa = la pieza tal cual, con sus cartas) o "bolsa" (cosa = id, n = cuántos).
+func mercado_publicar(de: String, cosa: String, n: int, precio: int) -> void:
+	enviar_progreso()                     # primero lo que tengo, para que el servidor vea la cosa
+	_enviar_dato(OP_MERCADO_PUBLICAR, {"de": de, "cosa": cosa, "n": n, "precio": precio})
+
+
+func mercado_comprar(id: String) -> void:
+	enviar_progreso()
+	_enviar_dato(OP_MERCADO_COMPRAR, {"id": id})
+
+
+func mercado_retirar(id: String) -> void:
+	enviar_progreso()
+	_enviar_dato(OP_MERCADO_RETIRAR, {"id": id})
+
+
 func bg_entrar_cola(modo: String) -> void:
 	_enviar_dato(OP_BG_COLA, {"modo": modo})
 
@@ -378,6 +421,20 @@ func _recibir(m: Dictionary) -> void:
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))
+		OP_ORO:
+			if datos is Dictionary:
+				oro = int(datos.get("oro", 0))
+				personaje["oro"] = oro
+				oro_cambio.emit(oro, int(datos.get("ganado", 0)))
+		OP_MERCADO_LISTA:
+			if datos is Dictionary:
+				var l = datos.get("lista", [])
+				mercado = l if l is Array else []
+				oro = int(datos.get("oro", oro))
+				mercado_lista.emit(mercado)
+		OP_MERCADO_AVISO:
+			if datos is Dictionary:
+				mercado_aviso.emit(datos)
 		OP_BG_COLA_ESTADO:
 			if datos is Dictionary:
 				cola = datos

@@ -9,6 +9,7 @@ const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
 const Battleground := preload("res://juego3d/battleground/battleground.gd")
+const PanelMercado := preload("res://juego/hud/panel_progreso.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
 const Bots := preload("res://juego3d/bots/bots.gd")
 const Son := preload("res://juego3d/audio/son.gd")
@@ -157,7 +158,14 @@ func _ready() -> void:
 	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
-	hud.poner_monedas(0)
+	Red.oro = int(Red.personaje.get("oro", Red.oro))
+	hud.poner_monedas(Red.oro)                         # el panel de monedas muestra el oro
+	Red.oro_cambio.connect(func(o: int, ganado: int) -> void:
+		hud.poner_monedas(o)
+		if ganado > 0:
+			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35))
+		_guardar_local())
+	Red.mercado_aviso.connect(_al_aviso_mercado)
 	hud.poner_dia(true)
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
@@ -311,6 +319,22 @@ func usar_cosa(id: String) -> void:
 			Son.ef("reaparecer")
 
 
+## Aviso del mercado: el servidor manda qué pasó y con qué cosa; aquí se arma el texto con su nombre.
+func _al_aviso_mercado(d: Dictionary) -> void:
+	var cosa := str(d.get("cosa", ""))
+	var n := int(d.get("n", 1))
+	var nombre := PanelMercado.nombre_cosa(cosa)
+	if n > 1:
+		nombre = "%d x %s" % [n, nombre]
+	var texto := str(d.get("texto", ""))
+	match str(d.get("accion", "")):
+		"vendiste": texto = "Vendiste %s por %d de oro" % [nombre, int(d.get("oro", 0))]
+		"compraste": texto = "Compraste %s" % nombre
+	hud.avisar_botin(texto, Color(1.0, 0.85, 0.35))
+	if str(d.get("accion", "")) == "vendiste":
+		Son.ef("moneda")
+
+
 ## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.
 func _al_perder() -> void:
 	Son.ef("ko_jugador")
@@ -362,7 +386,7 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	if motivo != "compra":                   # una compra en la tienda del Battleground también llega por aquí
+	if motivo != "compra" and motivo != "mercado":   # compras del Battleground y del mercado también llegan por aquí
 		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()

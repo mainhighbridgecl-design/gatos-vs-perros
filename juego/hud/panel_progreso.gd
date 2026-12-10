@@ -11,6 +11,8 @@ const BotsH := preload("res://juego3d/bots/bots.gd")
 ##                y, abajo, la ficha de la habilidad tocada: textos, Desbloquear / Mejorar y slots para equiparla.
 ##   EQUIPO:      el personaje en 3D con lo puesto y sus 5 slots alrededor (marco según rareza), el inventario
 ##                en grilla y la ficha del objeto tocado: rareza, nivel, bonos, comparación y Equipar / Quitar / Tirar.
+##   MERCADO:     entre jugadores, con oro: a la izquierda lo publicado (filtros, páginas, Comprar / Retirar);
+##                a la derecha tus cosas para vender (cantidad, precio, Publicar) y cuántas publicaciones tienes.
 ##   BATALLA:     Battleground: los 4 modos con su cola (gatos contra perros, mínimo 3 por equipo) y la tienda
 ##                (monedas de batalla): equipo de batalla (fuerte contra jugadores) y consumibles.
 ##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (5 slots x 4 rarezas); la receta de la
@@ -49,6 +51,14 @@ var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
 var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla
 var _tienda := 1                    # tienda del Battleground: 1..4 equipo de batalla, 0 consumibles
+var _filtro := ""                   # mercado: "" todo, "equipo", "carta", "usable", "material"
+var _pagina := 0                    # mercado: página de lo publicado
+var _pagina_mia := 0                # mercado: página de mis cosas
+var _vender := {}                   # mercado: lo elegido para vender {de, cosa, max}
+var _cantidad := 1
+var _precio := ""
+var _precio_edit: LineEdit = null
+var _t_mercado := 0.0
 var _tramo := 0                     # tramo mostrado en la forja (0 = el del nivel del jugador)
 var _sel_forja := ""                # pieza elegida en la forja
 var _forjado := ""                  # la última pieza forjada (para ofrecer Equipar)
@@ -93,14 +103,14 @@ func _ready() -> void:
 
 	# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja (en pantalla la forja va antes
 	# de opciones; los índices se mantienen para quien abre una pestaña por número)
-	var orden := [0, 1, 2, 4, 5, 3]
-	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla"]
-	_botones_pestana.resize(6)
+	var orden := [0, 1, 2, 4, 6, 5, 3]
+	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla", "Mercado"]
+	_botones_pestana.resize(7)
 	for k in orden.size():
 		var i: int = orden[k]
-		var b := _boton(nombres[i], 30)
-		b.position = Vector2(40 + k * 222, 28)
-		b.size = Vector2(210, 88)
+		var b := _boton(nombres[i], 26)
+		b.position = Vector2(40 + k * 190, 28)
+		b.size = Vector2(180, 88)
 		b.name = "Pestana_" + nombres[i]
 		b.pressed.connect(_elegir_pestana.bind(i))
 		panel.add_child(b)
@@ -122,6 +132,8 @@ func _ready() -> void:
 		progreso.equipo_cambiado.connect(_redibujar)
 	Red.bg_cola.connect(func(_d) -> void: if _pestana == 5: _redibujar())
 	Red.monedas_bg.connect(func(_n) -> void: if _pestana == 5: _redibujar())
+	Red.mercado_lista.connect(func(_l) -> void: if _pestana == 6: _redibujar())
+	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana == 6: _redibujar())
 	_elegir_pestana(_pestana)
 
 
@@ -144,6 +156,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _elegir_pestana(i: int) -> void:
 	_pestana = i
+	if i == 6:
+		Red.mercado_ver()
 	for j in _botones_pestana.size():
 		var activa := j == i
 		_botones_pestana[j].add_theme_stylebox_override("normal", _estilo(1.35 if activa else 0.8))
@@ -169,6 +183,8 @@ func _redibujar() -> void:
 		_armar_forja()
 	elif _pestana == 5:
 		_armar_batalla()
+	elif _pestana == 6:
+		_armar_mercado()
 	else:
 		_armar_opciones()
 
@@ -908,6 +924,270 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 			caja.add_child(ll)
 
 
+# ------------------------------------------------------------------ pestaña MERCADO
+
+const FILTROS := [["", "Todo"], ["equipo", "Equipo"], ["carta", "Cartas"], ["usable", "Usables"], ["material", "Materiales"]]
+const POR_PAGINA := 7
+const MIAS_POR_PAGINA := 5
+
+
+## Nombre para mostrar de una cosa del mercado: pieza ("id|cartas") o id de la bolsa.
+static func nombre_cosa(cosa: String) -> String:
+	var o := Progresion.objeto(cosa)
+	if not o.is_empty():
+		var nc := Progresion.cartas_de(cosa).size()
+		return str(o["nombre"]) + ("  (+%d carta%s)" % [nc, "s" if nc > 1 else ""] if nc > 0 else "")
+	return str(Progresion.cosa(cosa).get("nombre", cosa))
+
+
+static func color_cosa(cosa: String) -> Color:
+	var o := Progresion.objeto(cosa)
+	if not o.is_empty():
+		return COLOR_RAREZA.get(str(o.get("rareza", "normal")), Color.WHITE)
+	return Color(str(Progresion.cosa(cosa).get("color", "#ffffff"))).lerp(Color.WHITE, 0.35)
+
+
+## Detalle corto: slot y nivel de una pieza; qué hace una carta o un usable.
+static func detalle_cosa(cosa: String) -> String:
+	var o := Progresion.objeto(cosa)
+	if not o.is_empty():
+		return "%s · %s · nivel %d" % [NOMBRE_RAREZA.get(str(o["rareza"]), ""), NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))]
+	return str(Progresion.cosa(cosa).get("texto", ""))
+
+
+func _armar_mercado() -> void:
+	var conectado: bool = Red.en_mundo and not Red.sin_conexion and not Red.en_batalla
+	var t := _etiqueta("Mercado", 28, DORADO)
+	_contenido.add_child(t)
+	var lo := _etiqueta("Tu oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))
+	lo.position = Vector2(170, 2)
+	lo.name = "Oro"
+	_contenido.add_child(lo)
+	var x := 0.0
+	for f in FILTROS:
+		var clave: String = f[0]
+		var b := _boton(str(f[1]), 20)
+		b.position = Vector2(x, 44)
+		b.size = Vector2(150, 54)
+		b.name = "Filtro_" + (clave if clave != "" else "todo")
+		b.add_theme_stylebox_override("normal", _estilo(1.35 if clave == _filtro else 0.8))
+		b.add_theme_color_override("font_color", DORADO if clave == _filtro else GRIS)
+		b.pressed.connect(func() -> void:
+			_filtro = clave
+			_pagina = 0
+			_redibujar())
+		_contenido.add_child(b)
+		x += 160
+	var lista := Red.mercado.filter(func(p): return _filtro == "" or str(p.get("tipo", "")) == _filtro)
+	var paginas := maxi(1, ceili(lista.size() / float(POR_PAGINA)))
+	_pagina = clampi(_pagina, 0, paginas - 1)
+	_paginador(Vector2(820, 44), _pagina, paginas, func(n: int) -> void:
+		_pagina = n
+		_redibujar())
+	var y := 110.0
+	if lista.is_empty():
+		var l := _etiqueta("No hay nada publicado." if conectado else "Necesitas jugar conectado al servidor (y fuera del Battleground) para usar el mercado.", 22, GRIS if conectado else ROJO)
+		l.position = Vector2(0, y)
+		_contenido.add_child(l)
+	for i in range(_pagina * POR_PAGINA, mini(lista.size(), (_pagina + 1) * POR_PAGINA)):
+		var p: Dictionary = lista[i]
+		var cosa := str(p.get("cosa", ""))
+		var mia := str(p.get("vendedor", "")) == Red.usuario_id
+		var caja := Panel.new()
+		caja.add_theme_stylebox_override("panel", _estilo(1.15 if mia else 0.95))
+		caja.position = Vector2(0, y)
+		caja.size = Vector2(990, 92)
+		caja.mouse_filter = MOUSE_FILTER_IGNORE
+		caja.name = "Pub_" + str(p.get("id", ""))
+		_contenido.add_child(caja)
+		var n := int(p.get("n", 1))
+		var ln := _etiqueta(("%d x " % n if n > 1 else "") + nombre_cosa(cosa), 23, color_cosa(cosa))
+		ln.position = Vector2(18, 8)
+		caja.add_child(ln)
+		var ld := _etiqueta("%s · vende %s" % [detalle_cosa(cosa), "tú" if mia else str(p.get("nombre", "?"))], 17, GRIS)
+		ld.position = Vector2(18, 46)
+		ld.clip_text = true
+		caja.add_child(ld)
+		ld.size = Vector2(600, 30)
+		var lp := _etiqueta("%d oro" % int(p.get("precio", 0)), 24, Color(1.0, 0.85, 0.35))
+		lp.position = Vector2(630, 26)
+		lp.size = Vector2(150, 40)
+		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		caja.add_child(lp)
+		var bc := _boton("Retirar" if mia else "Comprar", 21)
+		bc.position = Vector2(800, 14)
+		bc.size = Vector2(172, 64)
+		bc.name = ("Retirar_" if mia else "Comprar_") + str(p.get("id", ""))
+		bc.disabled = not conectado or (not mia and Red.oro < int(p.get("precio", 0)))
+		bc.add_theme_color_override("font_color", GRIS if mia else DORADO)
+		var id := str(p.get("id", ""))
+		bc.pressed.connect(func() -> void:
+			if mia:
+				Red.mercado_retirar(id)
+			else:
+				Red.mercado_comprar(id)
+				Son.ef("moneda"))
+		caja.add_child(bc)
+		y += 98
+	_armar_vender(Vector2(1010, 0), Vector2(_contenido.size.x - 1010, _contenido.size.y), conectado)
+
+
+func _paginador(pos: Vector2, actual: int, total: int, ir: Callable) -> void:
+	var a := _boton("◀", 22)
+	a.position = pos
+	a.size = Vector2(54, 54)
+	a.disabled = actual <= 0
+	a.pressed.connect(func() -> void: ir.call(actual - 1))
+	_contenido.add_child(a)
+	var l := _etiqueta("%d / %d" % [actual + 1, total], 20, CREMA)
+	l.position = pos + Vector2(56, 12)
+	l.size = Vector2(60, 30)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_contenido.add_child(l)
+	var b := _boton("▶", 22)
+	b.position = pos + Vector2(116, 0)
+	b.size = Vector2(54, 54)
+	b.disabled = actual >= total - 1
+	b.pressed.connect(func() -> void: ir.call(actual + 1))
+	_contenido.add_child(b)
+
+
+func _armar_vender(pos: Vector2, tam: Vector2, conectado: bool) -> void:
+	var reglas = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mercado.json"))
+	var comision: float = float(reglas.get("comision", 0.05)) if reglas is Dictionary else 0.05
+	var maximo: int = int(reglas.get("max_publicaciones", 10)) if reglas is Dictionary else 10
+	var t := _etiqueta("Vender", 28, DORADO)
+	t.position = pos
+	_contenido.add_child(t)
+	var mias := Red.mercado.filter(func(p): return str(p.get("vendedor", "")) == Red.usuario_id).size()
+	var lm := _etiqueta("Publicado: %d / %d" % [mias, maximo], 20, GRIS)
+	lm.position = pos + Vector2(130, 8)
+	_contenido.add_child(lm)
+	# tus cosas: piezas del inventario y lo de la bolsa
+	var cosas := []
+	for i in progreso.inventario.size():
+		cosas.append({"de": "inventario", "cosa": str(progreso.inventario[i]), "max": 1})
+	var orden_bolsa := progreso.bolsa.keys()
+	orden_bolsa.sort()
+	for id in orden_bolsa:
+		cosas.append({"de": "bolsa", "cosa": str(id), "max": progreso.cuantos(str(id))})
+	var paginas := maxi(1, ceili(cosas.size() / float(MIAS_POR_PAGINA)))
+	_pagina_mia = clampi(_pagina_mia, 0, paginas - 1)
+	_paginador(pos + Vector2(tam.x - 170, 44), _pagina_mia, paginas, func(n: int) -> void:
+		_pagina_mia = n
+		_redibujar())
+	var ltus := _etiqueta("Tus cosas", 20, CREMA)
+	ltus.position = pos + Vector2(0, 58)
+	_contenido.add_child(ltus)
+	var y := pos.y + 110
+	if cosas.is_empty():
+		var l := _etiqueta("No tienes nada para vender.", 20, GRIS)
+		l.position = Vector2(pos.x, y)
+		_contenido.add_child(l)
+	for i in range(_pagina_mia * MIAS_POR_PAGINA, mini(cosas.size(), (_pagina_mia + 1) * MIAS_POR_PAGINA)):
+		var c: Dictionary = cosas[i]
+		var elegida: bool = not _vender.is_empty() and _vender["cosa"] == c["cosa"] and _vender["de"] == c["de"]
+		var b := _boton("", 18)
+		b.position = Vector2(pos.x, y)
+		b.size = Vector2(tam.x, 58)
+		b.name = "Mia_%d" % i
+		b.add_theme_stylebox_override("normal", _estilo(1.35 if elegida else 0.85))
+		var ln := _etiqueta(("%d x " % int(c["max"]) if int(c["max"]) > 1 else "") + nombre_cosa(str(c["cosa"])), 19, color_cosa(str(c["cosa"])))
+		ln.position = Vector2(14, 14)
+		ln.clip_text = true
+		b.add_child(ln)
+		ln.size = Vector2(tam.x - 28, 30)
+		b.pressed.connect(func() -> void:
+			_vender = c.duplicate()
+			_cantidad = 1
+			_redibujar())
+		_contenido.add_child(b)
+		y += 64
+	# lo elegido: cantidad, precio y Publicar
+	var y2 := pos.y + 110 + MIAS_POR_PAGINA * 64 + 10
+	if _vender.is_empty():
+		var l := _etiqueta("Toca algo tuyo para venderlo.", 20, GRIS)
+		l.position = Vector2(pos.x, y2)
+		_contenido.add_child(l)
+		return
+	# si ya no lo tiene (lo vendió o lo usó), se olvida
+	var max_ahora := 1 if _vender["de"] == "inventario" else progreso.cuantos(str(_vender["cosa"]))
+	if (_vender["de"] == "inventario" and not str(_vender["cosa"]) in progreso.inventario) or max_ahora <= 0:
+		_vender = {}
+		_redibujar.call_deferred()
+		return
+	_cantidad = clampi(_cantidad, 1, max_ahora)
+	if max_ahora > 1:
+		var lc := _etiqueta("Cantidad", 20, CREMA)
+		lc.position = Vector2(pos.x, y2 + 12)
+		_contenido.add_child(lc)
+		for k in 2:
+			var bb := _boton("−" if k == 0 else "+", 24)
+			bb.position = Vector2(pos.x + 110 + k * 150, y2)
+			bb.size = Vector2(54, 54)
+			bb.name = "Cantidad_" + ("menos" if k == 0 else "mas")
+			var paso := -1 if k == 0 else 1
+			bb.pressed.connect(func() -> void:
+				_cantidad = clampi(_cantidad + paso, 1, max_ahora)
+				_redibujar())
+			_contenido.add_child(bb)
+		var lnum := _etiqueta("%d / %d" % [_cantidad, max_ahora], 22, CREMA)
+		lnum.position = Vector2(pos.x + 166, y2 + 12)
+		lnum.size = Vector2(90, 30)
+		lnum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_contenido.add_child(lnum)
+		y2 += 64
+	var lpr := _etiqueta("Precio (oro)", 20, CREMA)
+	lpr.position = Vector2(pos.x, y2 + 12)
+	_contenido.add_child(lpr)
+	_precio_edit = LineEdit.new()
+	_precio_edit.name = "Precio"
+	_precio_edit.text = _precio
+	_precio_edit.placeholder_text = "0"
+	_precio_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+	_precio_edit.add_theme_font_size_override("font_size", 24)
+	_precio_edit.position = Vector2(pos.x + 150, y2)
+	_precio_edit.size = Vector2(170, 54)
+	_precio_edit.text_changed.connect(func(tx: String) -> void:
+		var limpio := ""
+		for ch in tx:
+			if ch >= "0" and ch <= "9":
+				limpio += ch
+		_precio = limpio.left(7)
+		if limpio != tx:
+			_precio_edit.text = _precio
+			_precio_edit.caret_column = _precio.length()
+		_actualizar_ganancia(comision))
+	_contenido.add_child(_precio_edit)
+	var lg := _etiqueta("", 18, GRIS)
+	lg.name = "Ganancia"
+	lg.position = Vector2(pos.x, y2 + 62)
+	_contenido.add_child(lg)
+	var bp := _boton("Publicar", 24)
+	bp.position = Vector2(pos.x + tam.x - 190, y2)
+	bp.size = Vector2(190, 54)
+	bp.name = "Publicar"
+	bp.disabled = not conectado or mias >= maximo
+	bp.add_theme_color_override("font_color", DORADO)
+	bp.pressed.connect(func() -> void:
+		var precio := int(_precio) if _precio != "" else 0
+		if precio <= 0:
+			return
+		Red.mercado_publicar(str(_vender["de"]), str(_vender["cosa"]), _cantidad, precio)
+		_vender = {}
+		_precio = "")
+	_contenido.add_child(bp)
+	_actualizar_ganancia(comision)
+
+
+func _actualizar_ganancia(comision: float) -> void:
+	var lg := _contenido.find_child("Ganancia", true, false) as Label
+	if lg == null:
+		return
+	var precio := int(_precio) if _precio != "" else 0
+	lg.text = "Te llegan %d de oro (el mercado cobra %d%%)" % [int(floor(precio * (1.0 - comision))), int(round(comision * 100))] if precio > 0 else "Escribe el precio"
+
+
 # ------------------------------------------------------------------ pestaña BATALLA
 
 func _armar_batalla() -> void:
@@ -1351,6 +1631,11 @@ static func _texto_bonos(b: Dictionary) -> String:
 func _process(delta: float) -> void:
 	if is_instance_valid(_visor_modelo):
 		_visor_modelo.rotation.y += delta * 0.5
+	if _pestana == 6:                         # el mercado se refresca cada 10 s (menos mientras se escribe el precio)
+		_t_mercado += delta
+		if _t_mercado >= 10.0 and not (is_instance_valid(_precio_edit) and _precio_edit.has_focus()):
+			_t_mercado = 0.0
+			Red.mercado_ver()
 
 
 # ------------------------------------------------------------------ piezas
