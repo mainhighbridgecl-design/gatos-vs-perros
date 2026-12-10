@@ -28,6 +28,13 @@ var bando := "gatos"
 var raza := ""
 var boton_gmail: Button               # "Entrar con Gmail" (mientras espera al navegador dice "Cancelar")
 var _esperando_google := false
+# Borrar la cuenta (lo pide Google Play; también en la web: servidor/web/borrar-cuenta.html)
+var boton_borrar: Button              # "Borrar mi cuenta", abajo a la derecha
+var caja_borrar: Control
+var borrar_usuario: LineEdit
+var borrar_clave: LineEdit
+var borrar_confirmar: LineEdit
+var mensaje_borrar: Label
 
 
 func _ready() -> void:
@@ -36,7 +43,7 @@ func _ready() -> void:
 	fondo.color = Color(0.2, 0.43, 0.72)
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(fondo)
-	var titulo := _etiqueta("Gatos vs Perros", 72)
+	var titulo := _etiqueta("Feral Wars", 72)
 	titulo.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	titulo.position = Vector2(-400, 70)
 	titulo.size = Vector2(800, 100)
@@ -45,6 +52,7 @@ func _ready() -> void:
 	_armar_cuenta()
 	_armar_personaje()
 	caja_personaje.visible = false
+	_armar_borrar()
 
 
 # ------------------------------------------------------------------ armado
@@ -156,6 +164,118 @@ func _armar_cuenta() -> void:
 	clave.text_submitted.connect(func(_t: String) -> void: entrar_cuenta(false))
 
 
+## "Borrar mi cuenta": botón chico abajo a la derecha y su panel (usuario y clave o Gmail, y escribir BORRAR).
+func _armar_borrar() -> void:
+	boton_borrar = _boton("Borrar mi cuenta")
+	boton_borrar.custom_minimum_size = Vector2(220, 48)
+	boton_borrar.add_theme_font_size_override("font_size", 20)
+	boton_borrar.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	boton_borrar.position = Vector2(-250, -78)
+	boton_borrar.size = Vector2(220, 48)
+	boton_borrar.pressed.connect(abrir_borrar)
+	add_child(boton_borrar)
+	caja_borrar = _panel(Vector2(680, 780))
+	caja_borrar.visible = false
+	add_child(caja_borrar)
+	var v := VBoxContainer.new()
+	v.position = Vector2(80, 36)
+	v.size = Vector2(520, 700)
+	v.add_theme_constant_override("separation", 8)
+	caja_borrar.add_child(v)
+	var aviso := _etiqueta("Se borran tu cuenta y tu personaje para siempre (nivel, equipo, objetos y oro). " \
+		+ "No se puede deshacer.", 22)
+	aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aviso.custom_minimum_size = Vector2(520, 0)
+	v.add_child(aviso)
+	v.add_child(_etiqueta("Usuario", 24))
+	borrar_usuario = _campo(false)
+	borrar_usuario.custom_minimum_size.y = 56
+	v.add_child(borrar_usuario)
+	v.add_child(_etiqueta("Contraseña", 24))
+	borrar_clave = _campo(true)
+	borrar_clave.custom_minimum_size.y = 56
+	v.add_child(borrar_clave)
+	v.add_child(_etiqueta("Escribe BORRAR para confirmar", 24))
+	borrar_confirmar = _campo(false)
+	borrar_confirmar.custom_minimum_size.y = 56
+	v.add_child(borrar_confirmar)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 20)
+	var con_clave := _boton("Borrar")
+	con_clave.tooltip_text = "Borra la cuenta del usuario y contraseña de arriba."
+	con_clave.pressed.connect(func() -> void: borrar_cuenta(false))
+	var con_gmail := _boton("Borrar con Gmail")
+	con_gmail.add_theme_font_size_override("font_size", 24)
+	con_gmail.tooltip_text = "Borra la cuenta con la que entras con Gmail."
+	con_gmail.pressed.connect(func() -> void: borrar_cuenta(true))
+	h.add_child(con_clave)
+	h.add_child(con_gmail)
+	v.add_child(h)
+	var volver := _boton("Volver")
+	volver.pressed.connect(cerrar_borrar)
+	v.add_child(volver)
+	mensaje_borrar = _etiqueta("", 22)
+	mensaje_borrar.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mensaje_borrar.custom_minimum_size = Vector2(520, 0)
+	v.add_child(mensaje_borrar)
+
+
+func abrir_borrar() -> void:
+	if _esperando_google:
+		return
+	borrar_usuario.text = usuario.text
+	borrar_clave.text = ""
+	borrar_confirmar.text = ""
+	mensaje_borrar.text = ""
+	caja_cuenta.visible = false
+	caja_personaje.visible = false
+	boton_borrar.visible = false
+	caja_borrar.visible = true
+
+
+func cerrar_borrar() -> void:
+	if _esperando_google:
+		Google.cancelado = true
+		return
+	caja_borrar.visible = false
+	caja_cuenta.visible = true
+	boton_borrar.visible = true
+
+
+## Entra (usuario y clave, o Gmail) solo para borrar esa cuenta; no entra al mundo.
+func borrar_cuenta(gmail: bool) -> void:
+	if borrar_confirmar.text.strip_edges().to_upper() != "BORRAR":
+		mensaje_borrar.text = "Escribe BORRAR en la última casilla para confirmar."
+		return
+	var err := ""
+	if gmail:
+		mensaje_borrar.text = "Termina en el navegador y vuelve al juego…"
+		var r: Dictionary = await Google.pedir_token(self)
+		if r.has("error"):
+			mensaje_borrar.text = str(r["error"])
+			return
+		_ocupado(true)
+		err = await Red.entrar_google_existente(str(r["id_token"]))
+	else:
+		_ocupado(true)
+		mensaje_borrar.text = "Revisando tu cuenta…"
+		err = await Red.entrar(borrar_usuario.text, borrar_clave.text, false)
+	if err == "":
+		mensaje_borrar.text = "Borrando…"
+		err = await Red.borrar_cuenta()
+	_ocupado(false)
+	if err != "":
+		mensaje_borrar.text = "No se pudo conectar al servidor. Revisa tu internet e inténtalo de nuevo." \
+			if err.begins_with("No se pudo conectar") else err
+		return
+	borrar_usuario.text = ""
+	borrar_clave.text = ""
+	borrar_confirmar.text = ""
+	usuario.text = ""
+	clave.text = ""
+	mensaje_borrar.text = "Listo: tu cuenta se borró."
+
+
 func _armar_personaje() -> void:
 	caja_personaje = _panel(Vector2(1500, 700))
 	add_child(caja_personaje)
@@ -261,6 +381,7 @@ func _despues_de_entrar(err: String) -> void:
 		return
 	if Red.personaje.is_empty():
 		caja_cuenta.visible = false
+		boton_borrar.visible = false
 		caja_personaje.visible = true
 	else:
 		await _al_mundo(mensaje)

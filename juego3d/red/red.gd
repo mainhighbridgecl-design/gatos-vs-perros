@@ -74,10 +74,14 @@ const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombr
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Google := preload("res://juego3d/red/google.gd")
 
-# Servidor en internet (Contabo, EE. UU. Este; lo instaló servidor/instalar_vps.sh).
+# Servidor en internet (Contabo, EE. UU. Este; lo instaló servidor/instalar_vps.sh), con candado (https y wss):
+# Caddy (servidor/web/Caddyfile) recibe en el 443 del dominio y lo pasa a Nakama. Las versiones viejas del juego
+# siguen entrando sin candado por 45.66.139.11:7350.
 # Para probar con el servidor de tu PC: godot -- --servidor=127.0.0.1 --clave_servidor=defaultkey
-var servidor := "45.66.139.11"
-var puerto := 7350
+# (--servidor= pasa a http/ws en el puerto 7350; --puerto= y --seguro=1 lo cambian)
+var servidor := "feralwar.duckdns.org"
+var puerto := 443
+var seguro := true                     # https / wss
 var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 
 var token := ""
@@ -104,6 +108,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--servidor="):
 			servidor = a.get_slice("=", 1)
+			seguro = false
+			puerto = 7350
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--seguro="):
+			seguro = a.get_slice("=", 1) == "1"
 		elif a.begins_with("--puerto="):
 			puerto = int(a.get_slice("=", 1))
 		elif a.begins_with("--clave_servidor="):
@@ -171,6 +180,19 @@ func entrar_google(id_token: String) -> String:
 	return ""
 
 
+## Entra con Gmail solo si ya hay una cuenta con ese Gmail (para borrarla: no crea una nueva).
+func entrar_google_existente(id_token: String) -> String:
+	var r := await _pedir("/v2/account/authenticate/google?create=false", JSON.stringify({"token": id_token}), true)
+	if r.has("error"):
+		if int(r.get("codigo", 0)) == 404:
+			return "No hay ninguna cuenta de Feral Wars con ese Gmail."
+		return str(r["error"])
+	token = str(r.get("token", ""))
+	sin_conexion = false
+	usuario_id = str(_jwt(token).get("uid", ""))
+	return ""
+
+
 ## Une Gmail a la cuenta con la que ya entró (usuario y clave): desde ahí puede entrar con cualquiera de las dos.
 func unir_google(id_token: String) -> String:
 	var r := await _pedir("/v2/account/link/google", JSON.stringify({"token": id_token}), false)
@@ -199,6 +221,18 @@ func crear_personaje(bando: String, raza: String) -> String:
 		return str(r["error"])
 	personaje = r
 	_normalizar_progreso(personaje)
+	return ""
+
+
+## Borra la cuenta con la que entró (y su personaje, para siempre; lo pide Google Play) y cierra la sesión.
+func borrar_cuenta() -> String:
+	var r := await rpc_servidor("borrar_mi_cuenta", {"confirmar": "BORRAR"})
+	if r.has("error"):
+		return str(r["error"])
+	salir_mundo()
+	token = ""
+	usuario_id = ""
+	personaje = {}
 	return ""
 
 
@@ -267,7 +301,7 @@ func unirse_mundo() -> String:
 		return str(r["error"])
 	partida_id = str(r.get("match_id", ""))
 	_ws = WebSocketPeer.new()
-	var url := "ws://%s:%d/ws?lang=es&status=false&format=json&token=%s" % [servidor, puerto, token]
+	var url := _base("wss" if seguro else "ws") + "/ws?lang=es&status=false&format=json&token=" + token
 	if _ws.connect_to_url(url) != OK:
 		return "No se pudo abrir la conexión en tiempo real."
 	var t := 0.0
@@ -568,7 +602,7 @@ func _pedir(ruta: String, cuerpo: String, basica: bool) -> Dictionary:
 	h.timeout = 8.0
 	add_child(h)
 	var auth := ("Basic " + Marshalls.utf8_to_base64(clave_servidor + ":")) if basica else ("Bearer " + token)
-	var err := h.request("http://%s:%d%s" % [servidor, puerto, ruta],
+	var err := h.request(_base("https" if seguro else "http") + ruta,
 		["Content-Type: application/json", "Accept: application/json", "Authorization: " + auth], HTTPClient.METHOD_POST, cuerpo)
 	if err != OK:
 		h.queue_free()
@@ -576,13 +610,19 @@ func _pedir(ruta: String, cuerpo: String, basica: bool) -> Dictionary:
 	var r: Array = await h.request_completed
 	h.queue_free()
 	if r[0] != HTTPRequest.RESULT_SUCCESS:
-		return {"error": "No se pudo conectar al servidor (%s:%d)." % [servidor, puerto]}
+		return {"error": "No se pudo conectar al servidor (%s)." % _base("https" if seguro else "http")}
 	var datos = JSON.parse_string((r[3] as PackedByteArray).get_string_from_utf8())
 	if not datos is Dictionary:
 		datos = {}
 	if int(r[1]) >= 400:
 		return {"error": str(datos.get("message", "Error %d" % r[1])), "codigo": int(r[1])}
 	return datos
+
+
+## "https://feralwar.duckdns.org" (sin el puerto si es el de siempre: 443 con candado, 80 sin él).
+func _base(esquema: String) -> String:
+	var normal := 443 if seguro else 80
+	return "%s://%s%s" % [esquema, servidor, "" if puerto == normal else ":%d" % puerto]
 
 
 func _jwt(t: String) -> Dictionary:

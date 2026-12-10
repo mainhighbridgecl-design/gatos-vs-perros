@@ -1,17 +1,24 @@
-# Sitio de Feral Wars (servidor/web): inicio, política de privacidad y términos.
+# Sitio de Feral Wars (servidor/web): inicio, política de privacidad, términos y borrar cuenta.
 # SITIO (en servidor/.env) es el dominio, por ejemplo feralwars.duckdns.org: Caddy saca solo el certificado https
 # (Let's Encrypt) y lo renueva. Para cambiar de dominio basta cambiar SITIO y reiniciar el servicio "web".
 # Sin SITIO responde en http por el puerto 80 (sirve para probar con la IP).
+# El juego también entra por aquí con candado (https y wss): /v2/... y /ws pasan a Nakama (juego3d/red/red.gd).
 {$SITIO::80} {
-	root * /srv/web
-	encode gzip
-	try_files {path} {path}.html
-	file_server
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
-	@ocultos path /Caddyfile
-	respond @ocultos 404
+	@juego path /v2/* /ws /ws/*
+	handle @juego {
+		reverse_proxy nakama:7350
+	}
+	handle {
+		root * /srv/web
+		encode gzip
+		@ocultos path /Caddyfile
+		respond @ocultos 404
+		try_files {path} {path}.html
+		file_server
+	}
 }

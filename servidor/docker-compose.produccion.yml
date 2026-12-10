@@ -55,8 +55,10 @@ services:
       - "8080:80"
 
   web:                         # sitio de Feral Wars (inicio, privacidad, términos): https://SITIO (servidor/web)
-    image: caddy:2-alpine
+    image: caddy:2-alpine        # y la entrada con candado del juego: https://SITIO/v2/... y wss://SITIO/ws -> nakama
     restart: unless-stopped
+    depends_on:
+      - nakama
     environment:
       SITIO: ${SITIO:-:80}     # el dominio (ej. feralwars.duckdns.org); Caddy saca el https solo
     volumes:

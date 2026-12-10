@@ -12,7 +12,7 @@ const CLIENT_ID := "748431967572-t00g0evv60m8l78q1plbbn7b0r4i4b3q.apps.googleuse
 const CLIENT_SECRET := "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"      # empieza con GOCSPX-
 const ESPERA_MAX := 300.0      # segundos para terminar en el navegador
 const PAGINA_LISTO := """<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>Gatos vs Perros</title><body style="font-family:sans-serif;background:#335fa0;color:#fff;text-align:center;padding-top:20vh">
+<title>Feral Wars</title><body style="font-family:sans-serif;background:#335fa0;color:#fff;text-align:center;padding-top:20vh">
 <h1>%s</h1><p style="font-size:20px">%s</p></body></html>"""
 
 static var cancelado := false
@@ -86,7 +86,7 @@ static func pedir_token(host: Node) -> Dictionary:
 		var pedido := await _leer(host, c)
 		var q := _consulta(pedido)
 		if q.get("state", "") != estado:
-			_responder(c, "Gatos vs Perros", "Vuelve al juego.")
+			_responder(c, "Feral Wars", "Vuelve al juego.")
 			continue
 		if q.has("error"):
 			_responder(c, "No se pudo entrar", "Vuelve al juego e inténtalo de nuevo.")

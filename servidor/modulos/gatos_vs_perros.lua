@@ -89,6 +89,9 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     admin_yo · admin_cuentas {texto, pagina} · admin_cuenta {id} · admin_guardar {id, personaje}
     admin_banear {id, si} · admin_echar {id} · admin_borrar_personaje {id} · admin_catalogo
     admin_mercado · admin_mercado_quitar {id}   (lo publicado vuelve al vendedor)
+
+- borrar_mi_cuenta {confirmar = "BORRAR"} (lo pide Google Play): el jugador borra su cuenta desde el juego. Sale
+  del gremio, sus publicaciones del mercado se quitan, se le echa de las partidas y se borra la cuenta (con todo).
 ]]
 
 local nk = require("nakama")
@@ -1693,7 +1696,7 @@ end
 local function rpc_admin_borrar_personaje(context, payload)
   solo_admin(context)
   local d = nk.json_decode(payload)
-  a_partidas({ que = "echar", id = d.id })
+  a_partidas({ que = "echar", id = d.id, borrar = true })   -- borrar: al salir no se vuelve a guardar
   nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = d.id } })
   return nk.json_encode({ ok = true })
 end
@@ -1737,6 +1740,36 @@ local function rpc_admin_mercado_quitar(context, payload)
   return nk.json_encode({ ok = #a_partidas({ que = "mercado_quitar", id = d.id }) > 0 })
 end
 
+-- El jugador borra su cuenta (lo pide Google Play): sale del gremio, sus publicaciones salen del mercado, se le
+-- echa de las partidas y se borra la cuenta con todo lo guardado. Hay que mandar { confirmar = "BORRAR" }.
+local function rpc_borrar_mi_cuenta(context, payload)
+  local id = context.user_id
+  if not id or id == "" then error("sin cuenta") end
+  local ok, d = pcall(nk.json_decode, payload or "")
+  if not ok or type(d) ~= "table" or d.confirmar ~= "BORRAR" then error("falta confirmar") end
+  local per = leer_personaje(id)
+  if per and per.gremio then
+    local g = gremio_leer(per.gremio)
+    if g and g.miembros then
+      g.miembros[id] = nil
+      local otro = next(g.miembros)
+      if not otro then
+        nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
+      else
+        if g.lider == id then g.lider = otro end
+        gremio_guardar(g)
+      end
+    end
+  end
+  a_partidas({ que = "echar", id = id, borrar = true })
+  nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = id },
+                      { collection = "mercado_pendiente", key = "oro", user_id = id } })
+  nk.account_delete_id(id, false)
+  nk.logger_info("cuenta borrada por su dueño: " .. id)
+  return nk.json_encode({ ok = true })
+end
+
+nk.register_rpc(rpc_borrar_mi_cuenta, "borrar_mi_cuenta")
 nk.register_rpc(rpc_admin_yo, "admin_yo")
 nk.register_rpc(rpc_admin_cuentas, "admin_cuentas")
 nk.register_rpc(rpc_admin_cuenta, "admin_cuenta")
@@ -1768,8 +1801,20 @@ local function senal(dispatcher, state, datos)
     dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = j.monedas_bg or 0 }), { j.presencia })
     return "ok"
   elseif datos.que == "echar" then
+    if datos.borrar and state.mercado then       -- borrar la cuenta: sus publicaciones salen del mercado
+      for pid, pb in pairs(state.mercado.lista) do
+        if pb.vendedor == datos.id then
+          state.mercado.lista[pid] = nil
+          mercado_quitar(pid)
+        end
+      end
+    end
     if not j then return "" end
     table.insert(state.echar, j.presencia)
+    if datos.borrar then                         -- fuera de la partida ya: match_leave no lo vuelve a guardar
+      state.jugadores[datos.id] = nil
+      if state.colas then cola_salir(state, datos.id) end
+    end
     return "ok"
   elseif datos.que == "mercado" and state.mercado then
     local l = {}

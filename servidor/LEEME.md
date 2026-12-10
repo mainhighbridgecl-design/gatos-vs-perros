@@ -119,4 +119,26 @@ usuario y clave (`/v2/account/link/google`).
 `servidor/web/`: inicio, `/privacidad` y `/terminos` (Google los pide para publicar el inicio con Gmail). Lo sirve el
 servicio `web` (Caddy) en los puertos 80 y 443. El dominio va en `SITIO` de `servidor/.env` (ej.
 `SITIO=feralwars.duckdns.org`); Caddy saca y renueva solo el certificado https. Para cambiar de dominio: cambiar
-`SITIO` y `docker compose -f docker-compose.produccion.yml up -d web`.
+`SITIO` y `docker compose -f docker-compose.produccion.yml up -d web`.También está `/borrar-cuenta` (Google Play pide una página para borrar la cuenta).
+
+## El juego con candado (https y wss)
+
+El juego entra por `https://SITIO/v2/...` y `wss://SITIO/ws` (443): Caddy (`servidor/web/Caddyfile`) lo pasa a
+Nakama. El puerto 7350 sigue abierto sin candado para las versiones viejas del juego. Para probar contra el
+servidor de tu PC: `godot -- --servidor=127.0.0.1 --clave_servidor=defaultkey` (pasa solo a http en el 7350).
+
+## Borrar la cuenta
+
+RPC `borrar_mi_cuenta {confirmar = "BORRAR"}`: botón "Borrar mi cuenta" de la pantalla de inicio
+(`juego3d/escenas/entrada.gd`). Lo pide Google Play, junto con la página `/borrar-cuenta`.
+
+## Compilar para Google Play (Android)
+
+En el VPS: `bash /opt/gatos-vs-perros/servidor/android/compilar.sh 1` (el número es el version_code: cada
+versión que se sube a Google Play necesita uno mayor). Corre en un contenedor de Docker, baja Godot, sus
+plantillas y el SDK de Android a `/opt/feral-android` (la primera vez tarda) y deja
+`/opt/feral-android/salida/feral-wars.aab`. La exportación está en `export_presets.cfg` (paquete
+`com.feralwars.juego`, nombre "Feral Wars", ícono en `arte/icono/`). La llave de firma se crea la primera vez en
+`/opt/feral-android/llave/` (feral-wars.keystore y clave.txt): guardar una copia fuera del VPS. Para bajarlo a
+Windows (en PowerShell, sin entrar por ssh): `scp root@45.66.139.11:/opt/feral-android/salida/feral-wars.aab .`
+Lo de la ficha de la tienda (ícono de 512) está en `tienda/`.
