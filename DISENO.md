@@ -78,6 +78,9 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
   Con los materiales cualquier personaje forja desde el menú (pestaña Forja) las 5 piezas de su raza en cada tramo.
   La rareza (normal, superior, épico, legendario; marcos `marco_objeto_*`) depende de la receta: normal y superior
   con materiales comunes, épico además con esencias (minijefes y jefes), legendario además con un núcleo (jefes).
+- **Cartas**: cada monstruo (normales, minijefes y jefes) suelta su carta con 0,01%. Se ponen en las ranuras de las
+  piezas (normal 1, superior 1, épico 2, legendario 3), cada una en el slot que dice (o en cualquiera). Las de jefe valen
+  una sola vez en todo el equipo; sacar una carta la rompe. Lista de efectos en `herramientas/forja.py` (CARTAS).
 - **Equipo**: inventario, crafteo, forja, **refinamiento** y **mejora** de equipo.
 - **Energía**: máximo 30, recupera 1 cada 10 min. Croquetas (gatos) / Huesitos (perros).
 

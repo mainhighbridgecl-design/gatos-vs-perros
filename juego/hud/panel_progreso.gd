@@ -49,6 +49,8 @@ var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opcion
 var _tramo := 0                     # tramo mostrado en la forja (0 = el del nivel del jugador)
 var _sel_forja := ""                # pieza elegida en la forja
 var _forjado := ""                  # la última pieza forjada (para ofrecer Equipar)
+var _ranura := -1                   # ranura de carta tocada en la ficha del objeto (-1 ninguna)
+var _carta_elegida := ""            # carta de la bolsa tocada para ponerla (se ve su efecto antes de Poner)
 var _seleccion := ""                # id de la habilidad mostrada en la ficha
 var _contenido: Control
 var _botones_pestana: Array[Button] = []
@@ -736,6 +738,7 @@ func _armar_equipo() -> void:
 		b.name = "Slot_" + slot
 		b.pressed.connect(func() -> void:
 			_sel_objeto = {"id": id, "de": "equipo", "slot": slot} if id != "" else {}
+			_ranura = -1
 			_redibujar())
 		_contenido.add_child(b)
 		var l := _etiqueta(NOMBRE_SLOT[slot], 20, GRIS)
@@ -758,6 +761,7 @@ func _armar_equipo() -> void:
 			var indice := i
 			b.pressed.connect(func() -> void:
 				_sel_objeto = {"id": id, "de": "inventario", "indice": indice}
+				_ranura = -1
 				_redibujar())
 		_contenido.add_child(b)
 
@@ -824,6 +828,7 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	var lb := _etiqueta(bonos if bonos != "" else "Sin bonos", 28, CREMA)
 	lb.position = Vector2(30, 102)
 	caja.add_child(lb)
+	_cartas_ficha(caja, tam, id)
 	# comparación con lo que lleva puesto en ese slot
 	if _sel_objeto.get("de") == "inventario":
 		var puesto := Progresion.objeto(str(progreso.equipo.get(str(o["slot"]), "")))
@@ -1051,6 +1056,100 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 		var lm := _etiqueta(motivo, 22, ROJO)
 		lm.position = Vector2(30, tam.y - 70)
 		caja.add_child(lm)
+
+
+## Ranuras de cartas de la pieza elegida: llenas (tocar = ver y Sacar, que la rompe) y vacías (tocar = cartas de la
+## bolsa que caben, tocar una = ponerla).
+func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
+	var y := 214.0
+	var t := _etiqueta("Cartas", 24, DORADO)
+	t.position = Vector2(30, y + 12)
+	caja.add_child(t)
+	var cs := Progresion.cartas_de(pieza)
+	var n := Progresion.ranuras(pieza)
+	var de := str(_sel_objeto.get("de", ""))
+	var clave = _sel_objeto.get("slot", "") if de == "equipo" else _sel_objeto.get("indice", -1)
+	for i in n:
+		var c := Progresion.carta(str(cs[i])) if i < cs.size() else {}
+		var b := _boton(str(c.get("nombre", "+  Ranura libre")), 19)
+		b.position = Vector2(140 + i * 250, y)
+		b.size = Vector2(236, 56)
+		b.name = "Ranura_%d" % i
+		b.add_theme_stylebox_override("normal", _estilo(1.3 if i == _ranura else 0.9))
+		b.add_theme_color_override("font_color", Color(str(c.get("color", "#a8a4ac"))) if not c.is_empty() else GRIS)
+		b.pressed.connect(func() -> void:
+			_ranura = -1 if _ranura == i else i
+			_carta_elegida = ""
+			_redibujar())
+		caja.add_child(b)
+	if _ranura < 0 or _ranura >= n:
+		return
+	var y2 := y + 70.0
+	if _ranura < cs.size():
+		var c := Progresion.carta(str(cs[_ranura]))
+		var lt := _etiqueta(str(c.get("texto", "")), 22, CREMA)
+		lt.position = Vector2(30, y2 + 12)
+		lt.size = Vector2(tam.x - 820, 40)
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caja.add_child(lt)
+		var bs := _boton("Sacar (se rompe)", 20)
+		bs.position = Vector2(tam.x - 780, y2)
+		bs.size = Vector2(260, 56)
+		bs.name = "SacarCarta"
+		bs.add_theme_color_override("font_color", ROJO)
+		var k := _ranura
+		bs.pressed.connect(func() -> void:
+			if progreso.sacar_carta(de, clave, k):
+				_sel_objeto["id"] = progreso._pieza_en(de, clave)
+				_ranura = -1
+				_redibujar())
+		caja.add_child(bs)
+		return
+	# ranura vacía: cartas de la bolsa que caben en esta pieza
+	var opciones := []
+	for c in Progresion.forja().get("cartas", []):
+		if progreso.cuantos(str(c["id"])) > 0 and Progresion.motivo_no_carta(pieza, str(c["id"])) == "":
+			opciones.append(c)
+	if opciones.is_empty():
+		var l := _etiqueta("No tienes cartas que vayan en esta pieza.", 22, GRIS)
+		l.position = Vector2(30, y2 + 12)
+		caja.add_child(l)
+		return
+	for i in mini(opciones.size(), 4):   # 4 por ahora (las que más tienes no se ordenan: van por nivel del monstruo)
+		var c: Dictionary = opciones[i]
+		var b := _boton("%s x%d" % [c["nombre"], progreso.cuantos(str(c["id"]))], 18)
+		b.position = Vector2(30 + i * 260, y2)
+		b.size = Vector2(250, 56)
+		b.name = "PonerCarta_%d" % i
+		b.tooltip_text = str(c.get("texto", ""))
+		b.add_theme_color_override("font_color", Color(str(c.get("color", "#ffffff"))))
+		var cid := str(c["id"])
+		if cid == _carta_elegida:
+			b.add_theme_stylebox_override("normal", _estilo(1.35))
+		b.pressed.connect(func() -> void:
+			_carta_elegida = "" if _carta_elegida == cid else cid
+			_redibujar())
+		caja.add_child(b)
+	var ce := Progresion.carta(_carta_elegida)
+	if not ce.is_empty():
+		var lt := _etiqueta(str(ce.get("texto", "")), 20, CREMA)
+		lt.position = Vector2(1080, y + 2)
+		lt.size = Vector2(tam.x - 1110, 60)
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caja.add_child(lt)
+		var bp := _boton("Poner", 22)
+		bp.position = Vector2(tam.x - 200, y2)
+		bp.size = Vector2(170, 56)
+		bp.name = "PonerCarta"
+		bp.add_theme_color_override("font_color", DORADO)
+		bp.pressed.connect(func() -> void:
+			if progreso.poner_carta(de, clave, _carta_elegida):
+				_sel_objeto["id"] = progreso._pieza_en(de, clave)
+				_ranura = -1
+				_carta_elegida = ""
+				Son.ef("botin_epico")
+				_redibujar())
+		caja.add_child(bp)
 
 
 ## Bolsa: los 4 materiales del tramo mostrado y los usables que tiene (con Usar).
