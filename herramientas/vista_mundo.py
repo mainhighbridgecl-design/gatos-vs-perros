@@ -20,14 +20,15 @@ def cargar(zonas=None):
     for z in ind["zonas"]:
         if zonas and z["id"] not in zonas:
             continue
-        dz_ = json.load(open(os.path.join(CARP, z["archivo"]), encoding="utf-8"))
-        c = dz_["cubos"]
-        for i in range(0, len(c), 8):
-            cubos.append(tuple(c[i:i + 8]) + (c[i + 3],))
-        l = dz_.get("losas", [])
-        for i in range(0, len(l), 9):            # losas: x, y, z, ancho, alto, r, g, b, clase
-            x, y, zz, a, h, r, g, b, cl = l[i:i + 9]
-            cubos.append((x, y, zz, a, r, g, b, cl, h))
+        for archivo in [p["archivo"] for p in z.get("partes", [])] or [z["archivo"]]:     # zonas grandes: en pedazos
+            dz_ = json.load(open(os.path.join(CARP, archivo), encoding="utf-8"))
+            c = dz_["cubos"]
+            for i in range(0, len(c), 8):
+                cubos.append(tuple(c[i:i + 8]) + (c[i + 3],))
+            l = dz_.get("losas", [])
+            for i in range(0, len(l), 9):            # losas: x, y, z, ancho, alto, r, g, b, clase
+                x, y, zz, a, h, r, g, b, cl = l[i:i + 9]
+                cubos.append((x, y, zz, a, r, g, b, cl, h))
     return ind, cubos
 
 
@@ -62,11 +63,13 @@ def nombres(im, ind, cubos):
         if p and (int(p["x"]) // 9, int(p["z"]) // 9) in dibujadas:
             texto(p["x"], p["z"], "INICIO " + bando.upper(), f1, col[bando], 44)
     for zn in [zn for zn in ind["zonas"] if visible(zn) or zn["id"].startswith("c_")]:
-        try:
-            dz_ = json.load(open(os.path.join(CARP, zn["archivo"]), encoding="utf-8"))
-        except OSError:
-            continue
-        for o in dz_.get("objetos", []):
+        objetos = []
+        for archivo in [p["archivo"] for p in zn.get("partes", [])] or [zn["archivo"]]:
+            try:
+                objetos += json.load(open(os.path.join(CARP, archivo), encoding="utf-8")).get("objetos", [])
+            except OSError:
+                continue
+        for o in objetos:
             if o.get("tipo") == "mazmorra":
                 texto(o["x"], o["z"], o["nombre"], f2, (214, 160, 255), 14)
 

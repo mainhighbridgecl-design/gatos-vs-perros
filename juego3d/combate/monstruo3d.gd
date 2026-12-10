@@ -250,7 +250,7 @@ func _golpear() -> void:
 	if fallo_estados > 0.0 and randf() < fallo_estados:
 		return
 	if jugador.has_method("recibir_danio"):
-		jugador.recibir_danio(danio)
+		jugador.recibir_danio(danio, self)
 
 
 ## Pasa a perseguir al jugador (sonido de alerta la primera vez; los jefes rugen y cambian la música).

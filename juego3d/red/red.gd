@@ -13,6 +13,22 @@ signal exp_ganada(cantidad: int)       # el servidor dio experiencia (KO en PvP)
 signal revivir(datos: Dictionary)          # {objetivo}: un aliado lo levantó del KO
 signal habilidad_vista(datos: Dictionary)   # otro jugador lanzó una habilidad: {lanzador, id, x, z, dx, dz, px, pz}
 signal progreso_servidor(progreso: Dictionary, motivo: String)   # el servidor rechazó lo enviado: este es el válido
+# Battleground (servidor/modulos/gatos_vs_perros.lua, juego3d/battleground/battleground.gd)
+signal bg_cola(datos: Dictionary)          # {modo, gatos, perros, min}: cómo va la cola ("" = no estoy en cola)
+signal bg_listo(datos: Dictionary)         # {match_id, modo}: hay equipos, a la arena
+signal bg_inicio(datos: Dictionary)        # {modo, bando, x, y, z}: entré a la partida
+signal bg_estado(datos: Dictionary)        # marcador, banderas, altares, cristales, tiempo
+signal bg_aviso(texto: String)
+signal bg_fin(datos: Dictionary)           # {ganador, puntos, monedas, ganadas}
+signal monedas_bg(n: int)
+# oro y mercado
+signal oro_cambio(oro: int, ganado: int)
+signal mercado_lista(lista: Array)
+signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
+# chat, party y gremio
+signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
+signal social(datos: Dictionary)            # {party: {lider, miembros}, gremio: {nombre, lider, miembros}}
+signal invitacion(datos: Dictionary)        # {tipo: "party"|"gremio", de, nombre}
 
 const OP_MOVER := 1
 const OP_ATACAR := 2
@@ -29,6 +45,29 @@ const OP_KO := 12
 const OP_REAPARECER := 13
 const OP_PROGRESO_SERVIDOR := 14
 const OP_EXP := 15
+const OP_BG_COLA := 20
+const OP_BG_COMPRAR := 21
+const OP_USAR := 22
+const OP_BG_CRISTAL := 23
+const OP_BG_COLA_ESTADO := 30
+const OP_BG_LISTO := 31
+const OP_BG_INICIO := 32
+const OP_BG_ESTADO := 33
+const OP_BG_FIN := 34
+const OP_BG_MONEDAS := 35
+const OP_BG_AVISO := 36
+const OP_MERCADO_VER := 24
+const OP_MERCADO_PUBLICAR := 25
+const OP_MERCADO_COMPRAR := 26
+const OP_MERCADO_RETIRAR := 27
+const OP_MERCADO_LISTA := 37
+const OP_ORO := 38
+const OP_MERCADO_AVISO := 39
+const OP_CHAT := 40
+const OP_SOCIAL_ACCION := 41
+const OP_CHAT_MSG := 42
+const OP_SOCIAL := 43
+const OP_INVITACION := 44
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
 const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
@@ -46,6 +85,12 @@ var partida_id := ""
 var en_mundo := false
 var progreso: Progresion = null       # nivel, stats y habilidades del personaje en juego (va en personaje["progreso"])
 var sin_conexion := false              # jugando sin servidor (personaje local)
+var en_batalla := false                # en una partida de Battleground (no en la del mundo)
+var monedas := 0                       # monedas de batalla (las manda el servidor)
+var cola := {}                         # último estado de la cola del Battleground {modo, gatos, perros, min}
+var oro := 0                           # oro (en línea lo manda el servidor; sin conexión va en el personaje local)
+var mercado: Array = []                # última lista del mercado [{id, vendedor, nombre, de, cosa, n, precio, tipo}]
+var social_actual := {}                # mi party y mi gremio (lo manda el servidor)
 
 var _ws: WebSocketPeer = null
 var _cid := 0
@@ -102,6 +147,8 @@ func cargar_personaje() -> String:
 		return str(r["error"])
 	personaje = r
 	_normalizar_progreso(personaje)
+	monedas = int(personaje.get("monedas_bg", 0))
+	oro = int(personaje.get("oro", 0))
 	return ""
 
 
@@ -251,6 +298,94 @@ static func _normalizar_progreso(p: Dictionary) -> void:
 			pr[k] = []
 
 
+# ------------------------------------------------------------------ Battleground
+
+# ------------------------------------------------------------------ oro y mercado
+
+## Suma oro sin conexión (en línea lo da el servidor con OP_ORO).
+func sumar_oro_local(n: int) -> void:
+	oro += n
+	personaje["oro"] = oro
+	oro_cambio.emit(oro, n)
+
+
+func mercado_ver() -> void:
+	_enviar_dato(OP_MERCADO_VER, {})
+
+
+## de: "inventario" (cosa = la pieza tal cual, con sus cartas) o "bolsa" (cosa = id, n = cuántos).
+func mercado_publicar(de: String, cosa: String, n: int, precio: int) -> void:
+	enviar_progreso()                     # primero lo que tengo, para que el servidor vea la cosa
+	_enviar_dato(OP_MERCADO_PUBLICAR, {"de": de, "cosa": cosa, "n": n, "precio": precio})
+
+
+func mercado_comprar(id: String) -> void:
+	enviar_progreso()
+	_enviar_dato(OP_MERCADO_COMPRAR, {"id": id})
+
+
+func mercado_retirar(id: String) -> void:
+	enviar_progreso()
+	_enviar_dato(OP_MERCADO_RETIRAR, {"id": id})
+
+
+# ------------------------------------------------------------------ chat, party y gremio
+
+func chatear(canal: String, texto: String) -> void:
+	_enviar_dato(OP_CHAT, {"canal": canal, "texto": texto.left(140)})
+
+
+## que: party_invitar / party_aceptar / party_salir / gremio_crear / gremio_invitar / gremio_aceptar / gremio_salir
+func accion_social(que: String, nombre := "") -> void:
+	_enviar_dato(OP_SOCIAL_ACCION, {"que": que, "nombre": nombre})
+
+
+func bg_entrar_cola(modo: String) -> void:
+	_enviar_dato(OP_BG_COLA, {"modo": modo})
+
+
+func bg_comprar(id: String) -> void:
+	enviar_progreso()                     # primero lo que tengo (botín nuevo), para que el servidor no lo pise
+	_enviar_dato(OP_BG_COMPRAR, {"id": id})
+
+
+## Poción: el servidor cura la vida del PvP (primero se manda la bolsa al día).
+func usar(id: String) -> void:
+	enviar_progreso()
+	_enviar_dato(OP_USAR, {"id": id})
+
+
+func bg_golpe_cristal(bando: String) -> void:
+	_enviar_dato(OP_BG_CRISTAL, {"bando": bando})
+
+
+## Deja la partida actual y entra a otra por el mismo socket (mundo -> arena y arena -> mundo).
+func cambiar_partida(match_id: String) -> String:
+	if _ws == null or _ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
+		return "Sin conexión."
+	enviar_progreso()
+	_enviar({"match_leave": {"match_id": partida_id}})
+	partida_id = match_id
+	var resp := await _pedir_socket({"match_join": {"match_id": match_id}})
+	if resp.has("error"):
+		return str(resp["error"].get("message", "No se pudo entrar."))
+	return ""
+
+
+func entrar_batalla(match_id: String) -> String:
+	var e := await cambiar_partida(match_id)
+	en_batalla = e == ""
+	return e
+
+
+func volver_al_mundo() -> String:
+	en_batalla = false
+	var r := await rpc_servidor("mundo_unirse", {})
+	if r.has("error"):
+		return str(r["error"])
+	return await cambiar_partida(str(r.get("match_id", "")))
+
+
 func salir_mundo() -> void:
 	if _ws != null and _ws.get_ready_state() == WebSocketPeer.STATE_OPEN:
 		enviar_progreso()
@@ -307,6 +442,54 @@ func _recibir(m: Dictionary) -> void:
 		OP_EXP:
 			if datos is Dictionary:
 				exp_ganada.emit(int(datos.get("cantidad", 0)))
+		OP_ORO:
+			if datos is Dictionary:
+				oro = int(datos.get("oro", 0))
+				personaje["oro"] = oro
+				oro_cambio.emit(oro, int(datos.get("ganado", 0)))
+		OP_MERCADO_LISTA:
+			if datos is Dictionary:
+				var l = datos.get("lista", [])
+				mercado = l if l is Array else []
+				oro = int(datos.get("oro", oro))
+				mercado_lista.emit(mercado)
+		OP_MERCADO_AVISO:
+			if datos is Dictionary:
+				mercado_aviso.emit(datos)
+		OP_CHAT_MSG:
+			if datos is Dictionary:
+				chat_msg.emit(datos)
+		OP_SOCIAL:
+			if datos is Dictionary:
+				social_actual = datos
+				social.emit(datos)
+		OP_INVITACION:
+			if datos is Dictionary:
+				invitacion.emit(datos)
+		OP_BG_COLA_ESTADO:
+			if datos is Dictionary:
+				cola = datos
+				bg_cola.emit(datos)
+		OP_BG_LISTO:
+			if datos is Dictionary:
+				bg_listo.emit(datos)
+		OP_BG_INICIO:
+			if datos is Dictionary:
+				bg_inicio.emit(datos)
+		OP_BG_ESTADO:
+			if datos is Dictionary:
+				bg_estado.emit(datos)
+		OP_BG_AVISO:
+			if datos is Dictionary:
+				bg_aviso.emit(str(datos.get("texto", "")))
+		OP_BG_FIN:
+			if datos is Dictionary:
+				bg_fin.emit(datos)
+		OP_BG_MONEDAS:
+			if datos is Dictionary:
+				monedas = int(datos.get("monedas", 0))
+				personaje["monedas_bg"] = monedas
+				monedas_bg.emit(monedas)
 		OP_PROGRESO_SERVIDOR:
 			if datos is Dictionary and datos.get("progreso") is Dictionary:
 				var p := {"progreso": datos["progreso"]}

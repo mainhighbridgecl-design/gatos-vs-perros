@@ -1557,8 +1557,14 @@ MAZMORRA_TIPO = ["cripta", "nido", "piramide", "cueva", "torre_rayo", "volcan", 
 def _columnas(carpeta, ids):
     """Altura (en bloques) de la tierra de cada columna fina global de unas zonas ya generadas: {(cx, cz): alto}."""
     alto = {}
+    archivos = []
     for id_ in ids:
-        d = json.load(open(os.path.join(carpeta, id_ + ".json"), encoding="utf-8"))
+        if os.path.exists(os.path.join(carpeta, id_ + ".json")):
+            archivos.append(id_ + ".json")
+        else:
+            archivos += sorted(f for f in os.listdir(carpeta) if f.startswith(id_ + "__"))
+    for archivo in archivos:
+        d = json.load(open(os.path.join(carpeta, archivo), encoding="utf-8"))
         c = d["cubos"]
         for i in range(0, len(c), 8):
             if c[i + 3] == 3 and (int(c[i + 7]) & 3) == 0:
@@ -1639,6 +1645,43 @@ def _centro(carpeta):
 
 ESPECS = {"gatos": GATOS, "perros": PERROS}
 
+PEDAZO = 216        # bloques: las zonas más grandes que esto se parten en pedazos (un archivo cada uno)
+
+
+def partir(k, d):
+    """Parte una zona grande en pedazos de PEDAZO x PEDAZO bloques: {archivo: datos}. La zona sigue siendo una sola
+    (un nombre, un nivel); el juego carga cada pedazo por separado (juego3d/mundo/mundo_zonas.gd), así unir sus tablas
+    en el hilo principal es corto aunque la zona sea enorme (las del continente central)."""
+    ox, oz, an, la = d["origen"]["x"], d["origen"]["z"], d["ancho"], d["largo"]
+    nx, nz = -(-an // PEDAZO), -(-la // PEDAZO)
+    if nx * nz == 1:
+        return {k + ".json": d}
+    partes = {}
+    def de(x, z):
+        i, j = min(nx - 1, max(0, int((x - ox) // PEDAZO))), min(nz - 1, max(0, int((z - oz) // PEDAZO)))
+        return (i, j)
+    for j in range(nz):
+        for i in range(nx):
+            p = {kk: v for kk, v in d.items() if kk not in ("cubos", "losas", "luces", "objetos", "uniones", "aparicion")}
+            p.update(origen={"x": ox + i * PEDAZO, "z": oz + j * PEDAZO}, ancho=min(PEDAZO, an - i * PEDAZO),
+                     largo=min(PEDAZO, la - j * PEDAZO), cubos=[], losas=[], luces=[], objetos=[], uniones=[], aparicion={})
+            partes[(i, j)] = p
+    c = d["cubos"]
+    for n in range(0, len(c), 8):
+        partes[de(c[n], c[n + 2])]["cubos"].extend(c[n:n + 8])
+    l = d.get("losas", [])
+    for n in range(0, len(l), 9):
+        partes[de(l[n], l[n + 2])]["losas"].extend(l[n:n + 9])
+    for lz in d.get("luces", []):
+        partes[de(lz[0], lz[2])]["luces"].append(lz)
+    for o in d.get("objetos", []):
+        partes[de(o["x"], o["z"])]["objetos"].append(o)
+    for u in d.get("uniones", []):
+        partes[de(u["x"], u["z"])]["uniones"].append(u)
+    for bando, a in d.get("aparicion", {}).items():
+        partes[de(a["x"], a["z"])]["aparicion"][bando] = a
+    return {f"{k}__{i}_{j}.json": p for (i, j), p in partes.items()}
+
 # Isla de los gatos: nombres y bandos nuevos solo en indice.json (sus .json de zona no se tocan)
 RENOMBRES_GATOS = {
     "montana": dict(nombre="Montañas Ronroneo", bando="gatos"), "fort": dict(nombre="Ciudadela del León", bando="gatos"),
@@ -1664,9 +1707,17 @@ def main():
     armar, validar, monstruos, estadisticas = generar(S)
     zonas = armar()
     os.makedirs(salida_dir, exist_ok=True)
+    archivos = {}                   # zona -> [(archivo, datos)] (las grandes van en pedazos)
     for k, d in zonas.items():
-        with open(os.path.join(salida_dir, k + ".json"), "w", encoding="utf-8") as f:
-            json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        for f_ in os.listdir(salida_dir):                    # pedazos viejos de esta zona
+            if f_.startswith(k + "__") and f_.endswith(".json"):
+                os.remove(os.path.join(salida_dir, f_))
+        archivos[k] = list(partir(k, d).items()) if que != "gatos" else [(k + ".json", d)]
+        if que != "gatos" and len(archivos[k]) > 1 and os.path.exists(os.path.join(salida_dir, k + ".json")):
+            os.remove(os.path.join(salida_dir, k + ".json"))
+        for (archivo, p) in archivos[k]:
+            with open(os.path.join(salida_dir, archivo), "w", encoding="utf-8") as f:
+                json.dump(p, f, ensure_ascii=False, separators=(",", ":"))
     n, faltan, perros = validar()
     base = ([d["aparicion"][S["bando"]] for d in zonas.values() if S["bando"] in d["aparicion"]] or [None])[0]
     mons = monstruos()
@@ -1689,12 +1740,29 @@ def main():
         indice.setdefault("aparicion", {"gatos": indice["inicio"]})
         if base:
             indice["aparicion"][S["bando"]] = base
-    indice["zonas"] += [{"id": k, "archivo": k + ".json", "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
-                         "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]} for k, d in zonas.items()]
+        # muñeco de entrenamiento de cada bando (así el juego no abre todas las zonas para buscarlo)
+        if "munecos" not in indice:
+            indice["munecos"] = {}
+            for z_ in ("bosque", "pueblo"):
+                if not os.path.exists(os.path.join(salida_dir, z_ + ".json")):
+                    continue
+                for o in json.load(open(os.path.join(salida_dir, z_ + ".json"), encoding="utf-8")).get("objetos", []):
+                    if o.get("tipo") == "muneco_entrenamiento":
+                        indice["munecos"]["gatos"] = {"x": o["x"], "z": o["z"]}
+        for d in zonas.values():
+            for o in d["objetos"]:
+                if o.get("tipo") == "muneco_entrenamiento":
+                    indice["munecos"][S["bando"]] = {"x": o["x"], "z": o["z"]}
+    for k, d in zonas.items():
+        e = {"id": k, "archivo": archivos[k][0][0], "nombre": d["nombre"], "nivel": d["nivel"], "bando": d["bando"],
+             "origen": d["origen"], "ancho": d["ancho"], "largo": d["largo"]}
+        if len(archivos[k]) > 1:
+            e["partes"] = [{"archivo": a, "origen": p["origen"], "ancho": p["ancho"], "largo": p["largo"]} for a, p in archivos[k]]
+        indice["zonas"].append(e)
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(indice, f, ensure_ascii=False, indent=1)
     print("monstruos:", len(mons))
-    tam = sum(os.path.getsize(os.path.join(salida_dir, k + ".json")) for k in zonas) / 1e6
+    tam = sum(os.path.getsize(os.path.join(salida_dir, a)) for k in zonas for (a, _p) in archivos[k]) / 1e6
     print(f"{que}: {estadisticas()}  archivos {tam:.1f} MB")
     print(f"celdas alcanzables desde la base: {n}; nodos sin llegar: {faltan or 'ninguno'}; puerta del castillo alcanzable: {perros}")
     if faltan or not perros:

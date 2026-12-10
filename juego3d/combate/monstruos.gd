@@ -5,12 +5,8 @@ extends Node3D
 ## Al derrotar uno, el jugador gana su experiencia (Red.progreso).
 ## Por ahora los monstruos son de cada jugador (no se comparten online).
 
-signal botin(id: String, resultado: String)   # objeto que soltó un monstruo y qué pasó con él
+signal botin(id: String, resultado: String)   # material o usable que soltó un monstruo: cuántos entraron ("2") o "lleno"
 
-## Probabilidad de soltar equipo y pesos de rareza (normal, superior, épico, legendario) según el rango.
-const PROB_BOTIN := {"normal": 0.22, "minijefe": 1.0, "jefe": 1.0}
-const PESOS := {"normal": [70, 24, 5, 1], "minijefe": [30, 45, 20, 5], "jefe": [0, 40, 45, 15]}
-const RAREZAS := ["normal", "superior", "epico", "legendario"]
 
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
 const RUTA_INDICE := "res://juego/datos/mundo/indice.json"
@@ -84,37 +80,62 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 	_vuelve_en[idx] = float(d["reaparece"])
 	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
-		Red.progreso.sumar_exp(int(d["exp"]))
+		# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
+		Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
+		if not Red.en_mundo:
+			_soltar_oro_local(d)                 # en línea el oro lo da el servidor (con la experiencia)
 		_soltar_botin(d)
 
 
-## Equipo para la raza del jugador: rareza según el rango del monstruo (las mejores, solo de monstruos de más nivel).
+## Botín (juego/datos/forja.json, herramientas/forja.py): materiales del tramo del monstruo y a veces usables.
+## Ya no se suelta equipo listo: se forja con los materiales.
 func _soltar_botin(d: Dictionary) -> void:
+	var f := Progresion.forja()
 	var rango := str(d.get("rango", "normal"))
-	if randf() > float(PROB_BOTIN.get(rango, 0.2)):
+	var t := Progresion.tramo_de_nivel(int(d.get("nivel", 1)))
+	var pb: Dictionary = f.get("botin", {}).get(rango, f.get("botin", {}).get("normal", {}))
+	var pu: Dictionary = f.get("botin_usables", {}).get(rango, {})
+	var ec: Dictionary = Red.progreso.efectos_cartas()
+	var mas_mat := float(ec["materiales"]) / 100.0       # carta del Ratón ladrón: a veces un material más
+	var mas_poc := 1.0 + float(ec["pociones"]) / 100.0   # carta del Mapache: más pociones
+	var sale := {}
+	if randf() < float(pb.get("comun", 0.0)):
+		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.6 else "b"], 1 if rango == "normal" else 3)
+	if randf() < float(pb.get("comun_extra", 0.0)):
+		_sumar(sale, "mat_%d_%s" % [t, "b" if randf() < 0.6 else "a"], 1 if rango == "normal" else 3)
+	if randf() < float(pb.get("esencia", 0.0)):
+		_sumar(sale, "mat_%d_esencia" % t, 1 if rango != "jefe" else 2)
+	if randf() < float(pb.get("nucleo", 0.0)):
+		_sumar(sale, "mat_%d_nucleo" % t, 1)
+	if mas_mat > 0.0 and randf() < mas_mat:
+		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.5 else "b"], 1)
+	if randf() < float(pu.get("pocion", 0.0)) * mas_poc:
+		_sumar(sale, "pocion_%d" % t, 1 if rango == "normal" else 2)
+	if randf() < float(pu.get("pergamino", 0.0)):
+		_sumar(sale, "pergamino_regreso", 1)
+	# carta del monstruo: la misma probabilidad para todos (también minijefes y jefes)
+	if randf() < float(f.get("prob_carta", 0.0001)) and not Progresion.carta("carta_" + str(d.get("id", ""))).is_empty():
+		_sumar(sale, "carta_" + str(d["id"]), 1)
+	for id in sale:
+		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
+		botin.emit(id, "%d" % entro if entro > 0 else "lleno")
+
+
+static var _reglas_oro := {}
+
+
+## Oro sin conexión, con las mismas reglas que el servidor (juego/datos/mercado.json).
+func _soltar_oro_local(d: Dictionary) -> void:
+	if _reglas_oro.is_empty():
+		var r0 = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mercado.json"))
+		_reglas_oro = r0 if r0 is Dictionary else {"oro": {"normal": {}}}
+	var reglas := _reglas_oro
+	var r: Dictionary = reglas["oro"].get(str(d.get("rango", "normal")), reglas["oro"]["normal"])
+	if randf() >= float(r.get("prob", 0.0)):
 		return
-	var pesos: Array = PESOS.get(rango, PESOS["normal"]).duplicate()
-	var nv := int(d.get("nivel", 1))
-	if nv < 8: pesos[1] = 0
-	if nv < 20: pesos[2] = 0
-	if nv < 35: pesos[3] = 0
-	var total := 0
-	for w in pesos:
-		total += int(w)
-	if total <= 0:
-		return
-	var tiro := randi() % total
-	var rareza := "normal"
-	for i in pesos.size():
-		tiro -= int(pesos[i])
-		if tiro < 0:
-			rareza = RAREZAS[i]
-			break
-	var opciones := []
-	for id in Red.progreso.objetos_de_mi_raza():
-		if str(Progresion.objeto(id)["rareza"]) == rareza:
-			opciones.append(id)
-	if opciones.is_empty():
-		return
-	var id: String = opciones[randi() % opciones.size()]
-	botin.emit(id, Red.progreso.recibir_objeto(id))
+	var n := int(floor(float(r.get("base", 1)) + int(d.get("nivel", 1)) * float(r.get("por_nivel", 0.0))))
+	Red.sumar_oro_local(randi_range(maxi(1, ceili(n / 2.0)), maxi(1, n)))
+
+
+static func _sumar(d: Dictionary, id: String, n: int) -> void:
+	d[id] = int(d.get(id, 0)) + n

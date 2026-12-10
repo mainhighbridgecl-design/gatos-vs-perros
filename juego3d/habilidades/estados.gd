@@ -90,6 +90,10 @@ func tiene(tipo: String) -> bool:
 
 ## Aplica un estado `s` segundos. valor: % (frenado, cegado), daño total (quemado, veneno) o bloques (empujado).
 func aplicar(tipo: String, s: float, valor := 0.0, desde := Vector3.ZERO, quien: Node = null) -> void:
+	if objetivo.has_method("mult_duracion_estado"):         # cartas del jugador: inmunidades y estados más cortos
+		s *= float(objetivo.mult_duracion_estado(tipo))
+	if quien != null and is_instance_valid(quien) and quien.has_method("mult_duracion_que_aplica"):
+		s *= float(quien.mult_duracion_que_aplica(tipo))
 	if s <= 0.0:
 		return
 	if tipo in ["derribado", "empujado"] and objetivo.get("inderribable_hasta") != null and float(objetivo.get("inderribable_hasta")) > _ahora():

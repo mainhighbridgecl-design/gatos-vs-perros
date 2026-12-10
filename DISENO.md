@@ -72,12 +72,28 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
 
 ## Progresión (farmeo)
 - Niveles, puntos de estadísticas a repartir.
-- Loot por rareza: común, raro, épico, legendario (marcos `marco_objeto_*`).
+- Niveles hasta el 80.
+- **Botín y forja** (`herramientas/forja.py` -> `juego/datos/forja.json`): los monstruos no sueltan equipo listo, sueltan
+  materiales de su tramo (8 tramos de 10 niveles) y a veces usables (poción de vida por tramo, pergamino de regreso).
+  Con los materiales cualquier personaje forja desde el menú (pestaña Forja) las 5 piezas de su raza en cada tramo.
+  La rareza (normal, superior, épico, legendario; marcos `marco_objeto_*`) depende de la receta: normal y superior
+  con materiales comunes, épico además con esencias (minijefes y jefes), legendario además con un núcleo (jefes).
+- **Cartas**: cada monstruo (normales, minijefes y jefes) suelta su carta con 0,01%. Se ponen en las ranuras de las
+  piezas (normal 1, superior 1, épico 2, legendario 3), cada una en el slot que dice (o en cualquiera). Las de jefe valen
+  una sola vez en todo el equipo; sacar una carta la rompe. Lista de efectos en `herramientas/forja.py` (CARTAS).
 - **Equipo**: inventario, crafteo, forja, **refinamiento** y **mejora** de equipo.
 - **Energía**: máximo 30, recupera 1 cada 10 min. Croquetas (gatos) / Huesitos (perros).
 
 ## MMO
 - Jugadores reales en el mismo mundo, cuentas con progreso guardado en servidor.
+- **Battleground** (como en Ragnarok Online; `herramientas/battleground.py`): gatos contra perros en arenas aparte,
+  4 modos (captura la bandera, conquista de puntos, deathmatch por equipos, romper el cristal), mínimo 3 por equipo,
+  solo jugadores reales. Se entra a la cola desde el menú (pestaña Batalla). Recompensa: monedas de batalla (gana 10,
+  empate 6, pierde 4) para la tienda: equipo de batalla (fuerte solo contra jugadores) y consumibles.
+- **Oro y mercado**: los monstruos sueltan oro a veces (poco; minijefes y jefes un poco más; las instancias el doble).
+  Mercado entre jugadores (pestaña Mercado): se vende equipo, cartas, usables y materiales por oro; comisión 5%.
+- **Chat**: global, local (cerca), party, gremio y comercio. Party mínima (invitar, aceptar, salir, máx 6, mismo
+  bando) y gremio mínimo (crear, invitar, aceptar, salir, se guarda).
 - **Party** (invitar, compartir EXP y botín).
 - **PvP activo en la mayoría de los mapas** entre facciones; zonas seguras en aldeas.
 - **Torres capturables** y **guerra de territorio semanal**.

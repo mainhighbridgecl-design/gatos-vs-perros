@@ -8,6 +8,7 @@ signal golpe_dado(objetivo: Node, danio: int)
 signal vida_cambiada(actual: int, maximo: int)
 signal derrotado                   # la vida llegó a 0 por un monstruo
 
+const CartasCombate := preload("res://juego3d/combate/cartas_combate.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 ## Con preload (y no el class_name): así funciona aunque la caché de clases de .godot no esté al día.
 const Ataque := preload("res://juego3d/combate/ataque_basico.gd")
@@ -368,6 +369,9 @@ func _direccion_mundo() -> Vector3:
 				- float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 				- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is LineEdit or foco is TextEdit:         # escribiendo (chat, precio del mercado): las letras no mueven
+		teclas = Vector2.ZERO
 	var ent := entrada if teclas == Vector2.ZERO else teclas.normalized()
 	var largo: float = minf(ent.length(), 1.0)
 	if largo < 0.15 or camara == null:
@@ -709,6 +713,7 @@ func _golpear(mejor: Node3D, danio: int, a_distancia := false, critico := false)
 	Son.ef("impacto_critico" if critico else Ataque.sonido_impacto(raza_ataque()), mejor.global_position + Vector3(0, 1, 0))
 	if lanzador:
 		danio = lanzador.al_atacar(mejor, danio)
+	danio = CartasCombate.al_golpear(self, mejor, danio)        # cartas del equipo
 	mejor.recibir_golpe(danio)
 	golpe_dado.emit(mejor, danio)
 
@@ -730,11 +735,14 @@ func vida_max() -> int:
 	return v
 
 
-func recibir_danio(danio: int) -> void:
+func recibir_danio(danio: int, de: Node = null) -> void:
 	if ko:
 		return
 	if vida < 0.0:
 		vida = vida_max()
+	danio = CartasCombate.al_recibir(self, danio, de)          # cartas: esquivar, menos daño, espinas
+	if danio <= 0:
+		return
 	if lanzador:
 		danio = lanzador.al_recibir(danio)
 		if danio <= 0:
@@ -748,6 +756,8 @@ func recibir_danio(danio: int) -> void:
 	if vida <= 0.0:
 		poner_ko(true)
 		derrotado.emit()
+	else:
+		CartasCombate.tras_recibir(self)
 
 
 ## Curación de habilidades (no pasa de la vida máxima).
@@ -781,4 +791,23 @@ func _regenerar(delta: float) -> void:
 func regenera_vida() -> float:
 	var nivel := progreso.nivel if progreso != null else 1
 	var r := REGENERA_BASE + REGENERA_POR_NIVEL * nivel
+	if progreso != null:
+		r *= float(progreso.efectos_cartas()["regeneracion"])      # carta del Dragón Esmeralda Anciano
 	return r * (REGENERA_EN_COMBATE if _sin_danio < REGENERA_TRAS else 1.0)
+
+
+## Estados sobre este jugador (estados.gd): 0 = inmune (cartas), si no multiplica la duración.
+func mult_duracion_estado(tipo: String) -> float:
+	if progreso == null:
+		return 1.0
+	var ef: Dictionary = progreso.efectos_cartas()
+	if ef["inmune"].has(tipo):
+		return 0.0
+	return float(ef["duracion"].get(tipo, 1.0))
+
+
+## Estados que aplica este jugador (quemaduras al doble con la carta del Dragón de Fuego Anciano).
+func mult_duracion_que_aplica(tipo: String) -> float:
+	if tipo == "quemado" and progreso != null and bool(progreso.efectos_cartas()["quemado_doble"]):
+		return 2.0
+	return 1.0

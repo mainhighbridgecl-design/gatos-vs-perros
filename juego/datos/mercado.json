@@ -1,0 +1,23 @@
+{
+ "oro": {
+  "normal": {
+   "prob": 0.25,
+   "base": 1,
+   "por_nivel": 0.1
+  },
+  "minijefe": {
+   "prob": 1.0,
+   "base": 5,
+   "por_nivel": 0.25
+  },
+  "jefe": {
+   "prob": 1.0,
+   "base": 15,
+   "por_nivel": 0.5
+  },
+  "mult_mazmorra": 2.0
+ },
+ "comision": 0.05,
+ "max_publicaciones": 10,
+ "precio_max": 9999999
+}

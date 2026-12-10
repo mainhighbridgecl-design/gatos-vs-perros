@@ -117,9 +117,11 @@ func _process(delta: float) -> void:
 
 func _proceso_vista(delta: float) -> void:
 	var sentido := _girando
-	if Input.is_physical_key_pressed(KEY_Q):
+	var foco := get_viewport().gui_get_focus_owner()
+	var escribiendo := foco is LineEdit or foco is TextEdit   # chat o precio del mercado: Q y E son letras
+	if Input.is_physical_key_pressed(KEY_Q) and not escribiendo:
 		sentido += 1
-	if Input.is_physical_key_pressed(KEY_E):
+	if Input.is_physical_key_pressed(KEY_E) and not escribiendo:
 		sentido -= 1
 	if vista != VISTA_NORMAL and objetivo != null:
 		if sentido != 0:

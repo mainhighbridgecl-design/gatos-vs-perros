@@ -1,0 +1,2779 @@
+{
+ "min_equipo": 3,
+ "max_equipo": 10,
+ "duracion": 600,
+ "preparacion": 10,
+ "reaparece": 5,
+ "recompensa": {
+  "gana": 10,
+  "empate": 6,
+  "pierde": 4
+ },
+ "modos": {
+  "bandera": {
+   "nombre": "Captura la bandera",
+   "zona": "a_bandera",
+   "bases": {
+    "gatos": {
+     "x": 73.5,
+     "y": 9,
+     "z": 1090.5
+    },
+    "perros": {
+     "x": 196.5,
+     "y": 9,
+     "z": 1090.5
+    }
+   },
+   "banderas": {
+    "gatos": {
+     "x": 82.5,
+     "y": 9,
+     "z": 1090.5
+    },
+    "perros": {
+     "x": 187.5,
+     "y": 9,
+     "z": 1090.5
+    }
+   },
+   "radio": 2.5,
+   "capturas": 3,
+   "vuelve_sola": 30,
+   "texto": "Roba la bandera del otro equipo y llévala a la tuya. Gana el primero en 3 capturas."
+  },
+  "puntos": {
+   "nombre": "Conquista de puntos",
+   "zona": "a_puntos",
+   "bases": {
+    "gatos": {
+     "x": 313.5,
+     "y": 9,
+     "z": 1117.5
+    },
+    "perros": {
+     "x": 418.5,
+     "y": 9,
+     "z": 1117.5
+    }
+   },
+   "puntos": [
+    {
+     "x": 367.5,
+     "y": 9,
+     "z": 1075.5,
+     "id": "norte",
+     "nombre": "Altar del Norte"
+    },
+    {
+     "x": 367.5,
+     "y": 9,
+     "z": 1117.5,
+     "id": "centro",
+     "nombre": "Altar del Centro"
+    },
+    {
+     "x": 367.5,
+     "y": 9,
+     "z": 1159.5,
+     "id": "sur",
+     "nombre": "Altar del Sur"
+    }
+   ],
+   "radio": 6.0,
+   "captura": 5,
+   "cada": 2,
+   "meta": 150,
+   "texto": "Párate en los altares para tomarlos (solo tu equipo). Cada altar tuyo suma puntos. Gana el primero en 150."
+  },
+  "muerte": {
+   "nombre": "Deathmatch por equipos",
+   "zona": "a_muerte",
+   "bases": {
+    "gatos": {
+     "x": 553.5,
+     "y": 9,
+     "z": 1105.5
+    },
+    "perros": {
+     "x": 634.5,
+     "y": 9,
+     "z": 1105.5
+    }
+   },
+   "meta": 30,
+   "texto": "Derrota a los del otro bando. Gana el primer equipo en 30 derrotas."
+  },
+  "cristal": {
+   "nombre": "Romper el cristal",
+   "zona": "a_cristal",
+   "bases": {
+    "gatos": {
+     "x": 790.5,
+     "y": 9,
+     "z": 1087.5
+    },
+    "perros": {
+     "x": 925.5,
+     "y": 9,
+     "z": 1087.5
+    }
+   },
+   "cristales": {
+    "gatos": {
+     "x": 805.5,
+     "y": 9,
+     "z": 1087.5
+    },
+    "perros": {
+     "x": 910.5,
+     "y": 9,
+     "z": 1087.5
+    }
+   },
+   "vida": 8000,
+   "alcance": 3.5,
+   "texto": "Defiende tu cristal y rompe el del otro equipo con tu ataque básico. Gana quien lo rompa primero."
+  }
+ },
+ "orden": [
+  "bandera",
+  "puntos",
+  "muerte",
+  "cristal"
+ ],
+ "piezas": [
+  {
+   "id": "bg1_casco_pesado",
+   "nombre": "Yelmo de cadete",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_armadura_pesado",
+   "nombre": "Coraza de cadete",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 30,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_pantalones_pesado",
+   "nombre": "Grebas de cadete",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 25,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_zapatos_pesado",
+   "nombre": "Botas de placas de cadete",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "agilidad": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_casco_mago",
+   "nombre": "Capucha de cadete",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_armadura_mago",
+   "nombre": "Túnica de cadete",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 30,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_pantalones_mago",
+   "nombre": "Falda arcana de cadete",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 25,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_zapatos_mago",
+   "nombre": "Sandalias de cadete",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "agilidad": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_casco_ligero",
+   "nombre": "Gorro de cuero de cadete",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_armadura_ligero",
+   "nombre": "Chaleco de cadete",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 30,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_pantalones_ligero",
+   "nombre": "Calzas de cadete",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 25,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_zapatos_ligero",
+   "nombre": "Botas ligeras de cadete",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "agilidad": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_casco_monje",
+   "nombre": "Cinta de cadete",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "defensa": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_armadura_monje",
+   "nombre": "Gi de cadete",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 30,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_pantalones_monje",
+   "nombre": "Pantalón de gi de cadete",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "vida": 2,
+    "resistencia": 2
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 25,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_zapatos_monje",
+   "nombre": "Zapatillas de cadete",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "agilidad": 4
+   },
+   "pvp": {
+    "reduccion": 2
+   },
+   "texto_pvp": "−2% de daño recibido de jugadores",
+   "precio": 20,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_mandoble",
+   "nombre": "Mandoble de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_baston",
+   "nombre": "Bastón de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "habilidad": 6
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_arco",
+   "nombre": "Arco de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 2,
+    "agilidad": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_dagas",
+   "nombre": "Dagas de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 2,
+    "critico": 2,
+    "agilidad": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_punos",
+   "nombre": "Vendas de combate de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 2,
+    "agilidad": 4
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_garrote",
+   "nombre": "Garrote de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "agilidad": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_maza_escudo",
+   "nombre": "Maza y escudo de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "defensa": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_totem",
+   "nombre": "Tótem de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "habilidad": 4,
+    "vida": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_baculo",
+   "nombre": "Báculo de calavera de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "habilidad": 4,
+    "critico": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_ballesta",
+   "nombre": "Ballesta de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_hachas",
+   "nombre": "Hachas de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_lanza_escudo",
+   "nombre": "Lanza y escudo de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "defensa": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg1_arma_piolet",
+   "nombre": "Piolet de cadete",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 10,
+   "bonos": {
+    "fuerza": 4,
+    "agilidad": 2
+   },
+   "pvp": {
+    "danio": 4
+   },
+   "texto_pvp": "+4% de daño contra jugadores",
+   "precio": 35,
+   "batalla": 1
+  },
+  {
+   "id": "bg2_casco_pesado",
+   "nombre": "Yelmo de veterano",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_armadura_pesado",
+   "nombre": "Coraza de veterano",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_pantalones_pesado",
+   "nombre": "Grebas de veterano",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 50,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_zapatos_pesado",
+   "nombre": "Botas de placas de veterano",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "agilidad": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_casco_mago",
+   "nombre": "Capucha de veterano",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_armadura_mago",
+   "nombre": "Túnica de veterano",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_pantalones_mago",
+   "nombre": "Falda arcana de veterano",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 50,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_zapatos_mago",
+   "nombre": "Sandalias de veterano",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "agilidad": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_casco_ligero",
+   "nombre": "Gorro de cuero de veterano",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_armadura_ligero",
+   "nombre": "Chaleco de veterano",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_pantalones_ligero",
+   "nombre": "Calzas de veterano",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 50,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_zapatos_ligero",
+   "nombre": "Botas ligeras de veterano",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "agilidad": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_casco_monje",
+   "nombre": "Cinta de veterano",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "defensa": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_armadura_monje",
+   "nombre": "Gi de veterano",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 6,
+    "defensa": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_pantalones_monje",
+   "nombre": "Pantalón de gi de veterano",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "vida": 3,
+    "resistencia": 3
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 50,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_zapatos_monje",
+   "nombre": "Zapatillas de veterano",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "agilidad": 6
+   },
+   "pvp": {
+    "reduccion": 4
+   },
+   "texto_pvp": "−4% de daño recibido de jugadores",
+   "precio": 40,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_mandoble",
+   "nombre": "Mandoble de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_baston",
+   "nombre": "Bastón de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "habilidad": 8
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_arco",
+   "nombre": "Arco de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 3,
+    "critico": 3,
+    "agilidad": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_dagas",
+   "nombre": "Dagas de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 3,
+    "critico": 3,
+    "agilidad": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_punos",
+   "nombre": "Vendas de combate de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 3,
+    "agilidad": 6
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_garrote",
+   "nombre": "Garrote de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "agilidad": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_maza_escudo",
+   "nombre": "Maza y escudo de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "defensa": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_totem",
+   "nombre": "Tótem de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "habilidad": 6,
+    "vida": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_baculo",
+   "nombre": "Báculo de calavera de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "habilidad": 6,
+    "critico": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_ballesta",
+   "nombre": "Ballesta de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_hachas",
+   "nombre": "Hachas de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "critico": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_lanza_escudo",
+   "nombre": "Lanza y escudo de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "defensa": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg2_arma_piolet",
+   "nombre": "Piolet de veterano",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 30,
+   "bonos": {
+    "fuerza": 6,
+    "agilidad": 3
+   },
+   "pvp": {
+    "danio": 8
+   },
+   "texto_pvp": "+8% de daño contra jugadores",
+   "precio": 70,
+   "batalla": 2
+  },
+  {
+   "id": "bg3_casco_pesado",
+   "nombre": "Yelmo de campeón",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_armadura_pesado",
+   "nombre": "Coraza de campeón",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 7,
+    "defensa": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 90,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_pantalones_pesado",
+   "nombre": "Grebas de campeón",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "resistencia": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 75,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_zapatos_pesado",
+   "nombre": "Botas de placas de campeón",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "agilidad": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_casco_mago",
+   "nombre": "Capucha de campeón",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_armadura_mago",
+   "nombre": "Túnica de campeón",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 7,
+    "defensa": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 90,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_pantalones_mago",
+   "nombre": "Falda arcana de campeón",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "resistencia": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 75,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_zapatos_mago",
+   "nombre": "Sandalias de campeón",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "agilidad": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_casco_ligero",
+   "nombre": "Gorro de cuero de campeón",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_armadura_ligero",
+   "nombre": "Chaleco de campeón",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 7,
+    "defensa": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 90,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_pantalones_ligero",
+   "nombre": "Calzas de campeón",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "resistencia": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 75,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_zapatos_ligero",
+   "nombre": "Botas ligeras de campeón",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "agilidad": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_casco_monje",
+   "nombre": "Cinta de campeón",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "defensa": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_armadura_monje",
+   "nombre": "Gi de campeón",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 7,
+    "defensa": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 90,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_pantalones_monje",
+   "nombre": "Pantalón de gi de campeón",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "vida": 4,
+    "resistencia": 4
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 75,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_zapatos_monje",
+   "nombre": "Zapatillas de campeón",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "agilidad": 7
+   },
+   "pvp": {
+    "reduccion": 6
+   },
+   "texto_pvp": "−6% de daño recibido de jugadores",
+   "precio": 60,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_mandoble",
+   "nombre": "Mandoble de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "critico": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_baston",
+   "nombre": "Bastón de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "habilidad": 11
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_arco",
+   "nombre": "Arco de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 4,
+    "agilidad": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_dagas",
+   "nombre": "Dagas de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 4,
+    "critico": 4,
+    "agilidad": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_punos",
+   "nombre": "Vendas de combate de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 4,
+    "agilidad": 7
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_garrote",
+   "nombre": "Garrote de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "agilidad": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_maza_escudo",
+   "nombre": "Maza y escudo de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "defensa": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_totem",
+   "nombre": "Tótem de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "habilidad": 7,
+    "vida": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_baculo",
+   "nombre": "Báculo de calavera de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "habilidad": 7,
+    "critico": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_ballesta",
+   "nombre": "Ballesta de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "critico": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_hachas",
+   "nombre": "Hachas de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "critico": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_lanza_escudo",
+   "nombre": "Lanza y escudo de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "defensa": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg3_arma_piolet",
+   "nombre": "Piolet de campeón",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 50,
+   "bonos": {
+    "fuerza": 7,
+    "agilidad": 4
+   },
+   "pvp": {
+    "danio": 12
+   },
+   "texto_pvp": "+12% de daño contra jugadores",
+   "precio": 105,
+   "batalla": 3
+  },
+  {
+   "id": "bg4_casco_pesado",
+   "nombre": "Yelmo de leyenda",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_armadura_pesado",
+   "nombre": "Coraza de leyenda",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 9,
+    "defensa": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 120,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_pantalones_pesado",
+   "nombre": "Grebas de leyenda",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 100,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_zapatos_pesado",
+   "nombre": "Botas de placas de leyenda",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "pesado",
+   "razas": [
+    "maine_coon",
+    "mastin_tibetano",
+    "pastor_aleman",
+    "rottweiler"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "agilidad": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_casco_mago",
+   "nombre": "Capucha de leyenda",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_armadura_mago",
+   "nombre": "Túnica de leyenda",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 9,
+    "defensa": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 120,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_pantalones_mago",
+   "nombre": "Falda arcana de leyenda",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 100,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_zapatos_mago",
+   "nombre": "Sandalias de leyenda",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "mago",
+   "razas": [
+    "angora",
+    "esfinge",
+    "golden_retriever",
+    "labrador"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "agilidad": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_casco_ligero",
+   "nombre": "Gorro de cuero de leyenda",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_armadura_ligero",
+   "nombre": "Chaleco de leyenda",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 9,
+    "defensa": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 120,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_pantalones_ligero",
+   "nombre": "Calzas de leyenda",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 100,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_zapatos_ligero",
+   "nombre": "Botas ligeras de leyenda",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "ligero",
+   "razas": [
+    "beagle",
+    "gato_negro",
+    "gato_rubio",
+    "husky_siberiano",
+    "mau_egipcio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "agilidad": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_casco_monje",
+   "nombre": "Cinta de leyenda",
+   "slot": "casco",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "defensa": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_armadura_monje",
+   "nombre": "Gi de leyenda",
+   "slot": "armadura",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 9,
+    "defensa": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 120,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_pantalones_monje",
+   "nombre": "Pantalón de gi de leyenda",
+   "slot": "pantalones",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "vida": 5,
+    "resistencia": 5
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 100,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_zapatos_monje",
+   "nombre": "Zapatillas de leyenda",
+   "slot": "zapatos",
+   "rareza": "epico",
+   "estilo": "monje",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "agilidad": 9
+   },
+   "pvp": {
+    "reduccion": 8
+   },
+   "texto_pvp": "−8% de daño recibido de jugadores",
+   "precio": 80,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_mandoble",
+   "nombre": "Mandoble de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "maine_coon"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "critico": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_baston",
+   "nombre": "Bastón de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "angora",
+    "esfinge"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "habilidad": 14
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_arco",
+   "nombre": "Arco de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mau_egipcio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 5,
+    "critico": 5,
+    "agilidad": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_dagas",
+   "nombre": "Dagas de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_negro"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 5,
+    "critico": 5,
+    "agilidad": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_punos",
+   "nombre": "Vendas de combate de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "siames"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 5,
+    "agilidad": 9
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_garrote",
+   "nombre": "Garrote de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "gato_rubio"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "agilidad": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_maza_escudo",
+   "nombre": "Maza y escudo de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "mastin_tibetano"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "defensa": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_totem",
+   "nombre": "Tótem de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "golden_retriever"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "habilidad": 9,
+    "vida": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_baculo",
+   "nombre": "Báculo de calavera de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "labrador"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "habilidad": 9,
+    "critico": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_ballesta",
+   "nombre": "Ballesta de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "beagle"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "critico": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_hachas",
+   "nombre": "Hachas de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "rottweiler"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "critico": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_lanza_escudo",
+   "nombre": "Lanza y escudo de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "pastor_aleman"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "defensa": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  },
+  {
+   "id": "bg4_arma_piolet",
+   "nombre": "Piolet de leyenda",
+   "slot": "arma",
+   "rareza": "epico",
+   "estilo": "",
+   "razas": [
+    "husky_siberiano"
+   ],
+   "nivel": 70,
+   "bonos": {
+    "fuerza": 9,
+    "agilidad": 5
+   },
+   "pvp": {
+    "danio": 16
+   },
+   "texto_pvp": "+16% de daño contra jugadores",
+   "precio": 140,
+   "batalla": 4
+  }
+ ],
+ "usables": [
+  {
+   "id": "pocion_bg_1",
+   "tipo": "usable",
+   "efecto": "curar",
+   "valor": 0.3,
+   "espera": 10.0,
+   "tramo": 0,
+   "nombre": "Poción de batalla",
+   "texto": "Cura el 30% de tu vida (también en el PvP).",
+   "color": "#ff7a5a",
+   "precio": 2
+  },
+  {
+   "id": "pocion_bg_2",
+   "tipo": "usable",
+   "efecto": "curar",
+   "valor": 0.45,
+   "espera": 10.0,
+   "tramo": 0,
+   "nombre": "Poción de batalla grande",
+   "texto": "Cura el 45% de tu vida (también en el PvP).",
+   "color": "#ff5a4a",
+   "precio": 4
+  },
+  {
+   "id": "pocion_bg_3",
+   "tipo": "usable",
+   "efecto": "curar",
+   "valor": 0.6,
+   "espera": 10.0,
+   "tramo": 0,
+   "nombre": "Elixir de batalla",
+   "texto": "Cura el 60% de tu vida (también en el PvP).",
+   "color": "#ff3a6a",
+   "precio": 7
+  }
+ ],
+ "vende": [
+  {
+   "id": "pergamino_regreso",
+   "precio": 3
+  }
+ ]
+}

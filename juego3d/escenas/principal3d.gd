@@ -8,6 +8,8 @@ extends Node3D
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
+const Battleground := preload("res://juego3d/battleground/battleground.gd")
+const PanelMercado := preload("res://juego/hud/panel_progreso.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
 const Bots := preload("res://juego3d/bots/bots.gd")
 const Son := preload("res://juego3d/audio/son.gd")
@@ -67,6 +69,7 @@ func poner_bots(si: bool) -> void:
 
 
 func _ready() -> void:
+	add_to_group("usar_cosa")               # el panel (bolsa de la forja) usa pociones y pergaminos por aquí
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
 	var inicio: Vector2i = mundo.inicio
@@ -76,7 +79,7 @@ func _ready() -> void:
 		nombre = Red.nombre
 		raza = str(Red.personaje.get("raza", raza))
 		var p: Dictionary = Red.personaje
-		if p.has("x") and p.get("x") != null:
+		if p.has("x") and p.get("x") != null and not Bases.fuera_de_casa(str(p.get("bando", "gatos")), float(p["x"]), float(p["z"])):
 			inicio = Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 		else:
 			var b := Bases.base(str(p.get("bando", "gatos")))
@@ -97,7 +100,7 @@ func _ready() -> void:
 	Red.exp_ganada.connect(_al_ganar_exp)
 	Red.progreso_servidor.connect(_al_corregir_progreso)
 
-	var celda_muneco := Bases.muneco()
+	var celda_muneco := Bases.muneco(str(Red.personaje.get("bando", "gatos")))
 	mundo.preparar(celda_muneco)
 	muneco.mundo = mundo
 	muneco.colocar(celda_muneco)
@@ -155,7 +158,14 @@ func _ready() -> void:
 	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
-	hud.poner_monedas(0)
+	Red.oro = int(Red.personaje.get("oro", Red.oro))
+	hud.poner_monedas(Red.oro)                         # el panel de monedas muestra el oro
+	Red.oro_cambio.connect(func(o: int, ganado: int) -> void:
+		hud.poner_monedas(o)
+		if ganado > 0:
+			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35))
+		_guardar_local())
+	Red.mercado_aviso.connect(_al_aviso_mercado)
 	hud.poner_dia(true)
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
@@ -184,6 +194,13 @@ func _ready() -> void:
 		t.timeout.connect(_guardar_local)
 		add_child(t)
 		_guardar_local()
+	var bg := Battleground.new()                       # Battleground: arena, marcador y vuelta al mundo
+	bg.name = "Battleground"
+	bg.jugador = jugador
+	bg.mundo = mundo
+	bg.hud = hud
+	bg.aviso_region = aviso_region
+	add_child(bg)
 	if online:
 		var s := Sincronia.new()
 		s.name = "Sincronia"
@@ -234,15 +251,88 @@ func _al_subir_nivel(n: int) -> void:
 const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "Épico", "legendario": "Legendario"}
 
 
+## Material o usable que soltó un monstruo (resultado: cuántos entraron, o "lleno" si ya tenía el máximo).
 func _al_recibir_botin(id: String, resultado: String) -> void:
-	var o := Progresion.objeto(id)
-	match str(o.get("rareza", "")):
-		"legendario": Son.ef("botin_legendario")
-		"epico": Son.ef("botin_epico")
+	var c := Progresion.cosa(id)
+	if str(c.get("tipo", "")) == "carta":
+		Son.ef("botin_legendario")
+		aviso_region.mostrar("¡%s!" % c.get("nombre", id), str(c.get("texto", "")))
+	match str(c.get("clase", "")):
+		"nucleo": Son.ef("botin_legendario")
+		"esencia": Son.ef("botin_epico")
 		_: Son.ef("botin_recoger")
-	var que: String = {"equipado": "¡Te lo pusiste!", "guardado": "Guardado en el inventario", "lleno": "Inventario lleno"}[resultado]
-	aviso_region.mostrar(str(o.get("nombre", id)), "%s · %s" % [NOMBRE_RAREZA.get(str(o.get("rareza", "")), ""), que])
+	var color := Color(str(c.get("color", "#ffffff")))
+	if resultado == "lleno":
+		hud.avisar_botin("%s: ya tienes el máximo" % c.get("nombre", id), Color(0.8, 0.8, 0.8))
+	else:
+		hud.avisar_botin("+%s %s" % [resultado, c.get("nombre", id)], color.lerp(Color.WHITE, 0.35))
 	_guardar_local()
+
+
+# ------------------------------------------------------------------ usables (juego/datos/forja.json)
+
+var _espera_pocion := 0.0              # Time.get_ticks_msec() hasta el que no se puede tomar otra poción
+var _volviendo := false
+
+
+func usar_cosa(id: String) -> void:
+	var c := Progresion.cosa(id)
+	if c.is_empty() or Red.progreso == null or not is_instance_valid(jugador) or jugador.ko:
+		return
+	match str(c.get("efecto", "")):
+		"curar":
+			if Time.get_ticks_msec() < _espera_pocion:
+				hud.avisar_botin("Espera %d s para otra poción" % ceili((_espera_pocion - Time.get_ticks_msec()) / 1000.0), Color(0.85, 0.85, 0.85))
+				return
+			# en la arena manda la vida del PvP (la lleva el servidor): no se mira la de los monstruos
+			if not Red.en_batalla and (jugador.vida < 0.0 or jugador.vida >= jugador.vida_max()):
+				hud.avisar_botin("Ya tienes la vida llena", Color(0.85, 0.85, 0.85))
+				return
+			if Red.progreso.cuantos(id) <= 0:
+				return
+			if Red.en_mundo:
+				Red.usar(id)                     # antes de descontarla: el servidor la ve en la bolsa y cura el PvP
+			Red.progreso.usar(id)
+			_espera_pocion = Time.get_ticks_msec() + int(float(c.get("espera", 10.0)) * 1000.0)
+			var mas := 1.0 + float(Red.progreso.efectos_cartas()["cura_pociones"]) / 100.0   # carta de la Rata de las ruinas
+			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)) * mas)))
+			Son.ef("botin_recoger")
+			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6))
+			_guardar_local()
+		"regreso":
+			if Red.en_batalla:
+				hud.avisar_botin("No se puede usar en la batalla", Color(0.85, 0.85, 0.85))
+				return
+			if _volviendo or Red.progreso.usar(id).is_empty():
+				return
+			_volviendo = true
+			_guardar_local()
+			aviso_region.mostrar("Volviendo a la base…", "Pergamino de regreso")
+			await get_tree().create_timer(float(c.get("espera", 3.0))).timeout
+			_volviendo = false
+			if not is_instance_valid(jugador) or jugador.ko:
+				return
+			var b := Bases.base(str(Red.personaje.get("bando", "gatos")))
+			var cb := Vector2i(floori(b.x), floori(b.z))
+			mundo.preparar(cb)
+			jugador.colocar(mundo.centro_celda(cb))
+			Son.ef("reaparecer")
+
+
+## Aviso del mercado: el servidor manda qué pasó y con qué cosa; aquí se arma el texto con su nombre.
+func _al_aviso_mercado(d: Dictionary) -> void:
+	var cosa := str(d.get("cosa", ""))
+	var n := int(d.get("n", 1))
+	var nombre := PanelMercado.nombre_cosa(cosa)
+	if n > 1:
+		nombre = "%d x %s" % [n, nombre]
+	var texto := str(d.get("texto", ""))
+	match str(d.get("accion", "")):
+		"vendiste": texto = "Vendiste %s por %d de oro" % [nombre, int(d.get("oro", 0))]
+		"compraste": texto = "Compraste %s" % nombre
+	hud.avisar_botin(texto, Color(1.0, 0.85, 0.35))
+	if str(d.get("accion", "")) == "vendiste":
+		Son.ef("moneda")
 
 
 ## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.
@@ -296,7 +386,8 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	push_warning("El servidor corrigió el progreso: " + motivo)
+	if motivo != "compra" and motivo != "mercado":   # compras del Battleground y del mercado también llegan por aquí
+		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()
 

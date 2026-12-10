@@ -2,15 +2,88 @@ extends RefCounted
 ## Dibujos comunes del mapa del HUD (mapa.gd): pin, flecha y el frente de la cámara.
 
 ## Foto isométrica del mundo real (herramientas/foto_mapa.gd) y su proyección (plano_mundo.json).
+## El mundo completo es muy grande para una sola imagen en el celular: la foto va en BALDOSAS
+## (arte/hud/plano/b_<columna>_<fila>.webp, se cargan solo las que se ven y se guardan las últimas) y una FOTO CHICA
+## entera (plano_chico.webp) para el mapa alejado. Las baldosas que son solo mar no existen (se pinta el color del mar).
+## Con una proyección vieja (sin "baldosa") se usa la imagen única plano_mundo.webp.
 ## Se carga en tiempo de ejecución (no con preload): si la foto aún no está importada el script igual compila.
 const RUTA_PLANO := "res://arte/hud/plano_mundo.webp"
+const CARPETA_BALDOSAS := "res://arte/hud/plano/"
+const MAR := Color(0.2, 0.35, 0.62)
+const MAX_BALDOSAS := 20             # cuántas baldosas quedan cargadas (las últimas usadas; 1024² c/u)
+const ZOOM_CHICA := 0.5              # con menos zoom que esto (pantalla / foto) se usa la foto chica (1/3)
 static var _plano: Texture2D = null
+static var _chica: Texture2D = null
+static var _baldosas := {}           # Vector2i -> Texture2D (o null si es solo mar)
+static var _uso: Array = []          # orden de uso (la última al final)
 
 
 static func plano() -> Texture2D:
 	if _plano == null and ResourceLoader.exists(RUTA_PLANO):
 		_plano = load(RUTA_PLANO) as Texture2D
 	return _plano
+
+
+## Color del mar de la foto (para el fondo del recuadro del mapa).
+static func color_mar() -> Color:
+	return _proy().get("mar", MAR)
+
+
+## Tamaño de la foto completa en píxeles.
+static func tam_foto() -> Vector2:
+	var q := _proy()
+	if q.has("tam"):
+		return q["tam"]
+	var f := plano()
+	return Vector2(f.get_size()) if f != null else Vector2.ONE
+
+
+## Dibuja en `ci` el pedazo `src` de la foto (en píxeles de la foto) dentro del recuadro `dest` de la pantalla.
+static func dibujar_foto(ci: CanvasItem, dest: Rect2, src: Rect2) -> void:
+	var q := _proy()
+	if not q.has("baldosa"):
+		var f := plano()
+		if f != null:
+			ci.draw_texture_rect_region(f, dest, src)
+		return
+	ci.draw_rect(dest, q.get("mar", MAR))
+	var escala := dest.size / src.size
+	if escala.x < ZOOM_CHICA:
+		if _chica == null and ResourceLoader.exists(CARPETA_BALDOSAS + "plano_chico.webp"):
+			_chica = load(CARPETA_BALDOSAS + "plano_chico.webp") as Texture2D
+		if _chica != null:
+			var k := Vector2(_chica.get_size()) / (q["tam"] as Vector2)
+			ci.draw_texture_rect_region(_chica, dest, Rect2(src.position * k, src.size * k))
+			return
+	var b: int = q["baldosa"]
+	var i0 := Vector2i((src.position / b).floor())
+	var i1 := Vector2i((src.end / b).ceil())
+	for iy in range(maxi(0, i0.y), i1.y):
+		for ix in range(maxi(0, i0.x), i1.x):
+			var t := _baldosa(Vector2i(ix, iy))
+			if t == null:
+				continue
+			var caja := Rect2(Vector2(ix, iy) * b, Vector2(b, b)).intersection(src)
+			if caja.size.x <= 0.0 or caja.size.y <= 0.0:
+				continue
+			ci.draw_texture_rect_region(t, Rect2(dest.position + (caja.position - src.position) * escala, caja.size * escala),
+					Rect2(caja.position - Vector2(ix, iy) * b, caja.size))
+
+
+static func _baldosa(i: Vector2i) -> Texture2D:
+	if not _baldosas.has(i):
+		var ruta := CARPETA_BALDOSAS + "b_%d_%d.webp" % [i.x, i.y]
+		_baldosas[i] = load(ruta) as Texture2D if ResourceLoader.exists(ruta) else null
+		if _baldosas.size() > MAX_BALDOSAS:
+			for vieja in _uso.duplicate():
+				if _baldosas.size() <= MAX_BALDOSAS:
+					break
+				if vieja != i:
+					_baldosas.erase(vieja)
+					_uso.erase(vieja)
+	_uso.erase(i)
+	_uso.append(i)
+	return _baldosas[i]
 
 const PROYECCION := "res://arte/hud/plano_mundo.json"
 const ALTO_SUELO := 14.0             # altura del suelo que se supone donde no se sabe
@@ -24,7 +97,13 @@ static func _proy() -> Dictionary:
 		var der := Vector3(d["derecha"][0], d["derecha"][1], d["derecha"][2])
 		var arr := Vector3(d["arriba"][0], d["arriba"][1], d["arriba"][2])
 		_p = {"k": float(d["pixeles"]), "r0": float(d["min_derecha"]), "u0": float(d["max_arriba"]),
-				"der": der, "arr": arr, "atras": der.cross(arr), "celdas": Vector2(d["celdas"][0], d["celdas"][1])}
+				"der": der, "arr": arr, "atras": der.cross(arr), "celdas": Vector2(d["celdas"][0], d["celdas"][1]),
+				"origen": Vector2(d.get("origen", [0, 0])[0], d.get("origen", [0, 0])[1])}
+		if d.has("baldosa"):
+			_p["baldosa"] = int(d["baldosa"])
+			_p["tam"] = Vector2(float(d["ancho"]), float(d["alto"]))
+			if d.has("mar"):
+				_p["mar"] = Color(float(d["mar"][0]), float(d["mar"][1]), float(d["mar"][2]))
 	return _p
 
 
@@ -79,6 +158,11 @@ static func celda_de_pixel(px: Vector2, mundo: Node = null) -> Vector2:
 
 static func celdas() -> Vector2:
 	return _proy()["celdas"]
+
+
+## Rectángulo del mundo (en celdas) que cubre la foto: con el continente central empieza en z negativa.
+static func mundo_rect() -> Rect2:
+	return Rect2(_proy()["origen"], _proy()["celdas"])
 const DORADO := Color8(236, 190, 72)
 const CREMA := Color8(244, 232, 205)
 const ROJO_PIN := Color8(235, 70, 60)
