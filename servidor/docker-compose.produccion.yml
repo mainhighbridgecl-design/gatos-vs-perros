@@ -1,0 +1,47 @@
+# Servidor de Gatos vs Perros EN INTERNET (Contabo u otro VPS): Nakama 3.30 + PostgreSQL 16.
+# Lo instala herramientas: servidor/instalar_vps.sh  (crea servidor/.env con claves al azar).
+# Diferencias con el de desarrollo: claves propias (no las de prueba), se reinicia solo si el VPS
+# se reinicia, la base de datos no queda expuesta y la consola web solo responde desde el mismo VPS
+# (se abre con un túnel SSH, ver LEEME.md).
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_PASSWORD: ${CLAVE_DB}
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nakama"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  nakama:
+    image: registry.heroiclabs.com/heroiclabs/nakama:3.30.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - "/bin/sh"
+      - "-ec"
+      - >
+        /nakama/nakama migrate up --database.address postgres:${CLAVE_DB}@postgres:5432/nakama &&
+        exec /nakama/nakama --name gvp --database.address postgres:${CLAVE_DB}@postgres:5432/nakama
+        --logger.level WARN --session.token_expiry_sec 7200
+        --socket.server_key ${CLAVE_SERVIDOR}
+        --session.encryption_key ${CLAVE_SESION} --session.refresh_encryption_key ${CLAVE_REFRESCO}
+        --runtime.http_key ${CLAVE_HTTP}
+        --console.username ${CONSOLA_USUARIO} --console.password ${CONSOLA_CLAVE}
+        --console.signing_key ${CLAVE_CONSOLA}
+    volumes:
+      - ./modulos:/nakama/data/modules
+      - ../juego/datos:/nakama/data/modules/datos:ro
+    ports:
+      - "7350:7350"              # el juego se conecta aquí (abierto a internet)
+      - "127.0.0.1:7351:7351"    # consola web: solo desde el VPS (túnel SSH)
+
+volumes:
+  datos_postgres:
