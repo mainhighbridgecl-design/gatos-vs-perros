@@ -16,8 +16,19 @@
 	handle {
 		root * /srv/web
 		encode gzip
-		@ocultos path /Caddyfile
+
+		# Nada de esto se sirve al publico
+		@ocultos path /Caddyfile /generar_sitemap.sh /*.bak /*.sh
 		respond @ocultos 404
+
+		# Imagenes, css y js: cache larga (cambia el nombre del archivo al actualizar)
+		@estaticos path *.png *.jpg *.jpeg *.webp *.svg *.ico *.css *.js
+		header @estaticos Cache-Control "public, max-age=2592000"
+
+		# El html se revalida siempre, asi los cambios se ven al tiro
+		@html path *.html / /novedades /privacidad /terminos /borrar-cuenta
+		header @html Cache-Control "no-cache"
+
 		try_files {path} {path}.html
 		file_server
 	}

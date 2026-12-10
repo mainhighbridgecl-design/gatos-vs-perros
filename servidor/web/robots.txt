@@ -1,0 +1,8 @@
+# Feral Wars
+User-agent: *
+Allow: /
+Disallow: /v2/
+Disallow: /ws
+Disallow: /Caddyfile
+
+Sitemap: https://feralwar.duckdns.org/sitemap.xml
