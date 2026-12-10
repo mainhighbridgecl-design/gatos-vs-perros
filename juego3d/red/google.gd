@@ -8,8 +8,8 @@ extends RefCounted
 ## CLIENT_SECRET de abajo. Google dice que en las apps de escritorio esa "clave secreta" no es secreta (va en el
 ## juego); lo que protege es PKCE y que la vuelta solo puede ir a 127.0.0.1 del mismo equipo.
 
-const CLIENT_ID := ""          # termina en .apps.googleusercontent.com
-const CLIENT_SECRET := ""      # empieza con GOCSPX-
+const CLIENT_ID := "748431967572-t00g0evv60m8l78q1plbbn7b0r4i4b3q.apps.googleusercontent.com"          # termina en .apps.googleusercontent.com
+const CLIENT_SECRET := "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"      # empieza con GOCSPX-
 const ESPERA_MAX := 300.0      # segundos para terminar en el navegador
 const PAGINA_LISTO := """<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Gatos vs Perros</title><body style="font-family:sans-serif;background:#335fa0;color:#fff;text-align:center;padding-top:20vh">
