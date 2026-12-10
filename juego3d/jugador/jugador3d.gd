@@ -53,6 +53,10 @@ var _paso := 0
 var _enfriamiento := 0.0
 var _t_ataque := 0.0              # tiempo que queda de la animación de ataque
 var _dur_ataque := 0.0
+# --- aviso de ataque (avance 13 de Infinall) ---
+var _mat_arma: ShaderMaterial = null    # material del arma equipada (brillo_extra)
+var _brillo_arma_base := 0.6            # valor en reposo (razas.gd lo pone en 0.6)
+var _brillo_arma := 0.6
 var _impacto: Node3D = null       # objetivo que recibe el golpe al pasar a ataque2
 var _danio_pendiente := 0
 var _critico_pendiente := false
@@ -137,6 +141,7 @@ func poner_equipo(rarezas: Dictionary) -> void:
 	rarezas_equipo = rarezas.duplicate()
 	_modelos = Razas.cargar_modelos_equipo(raza, modelo, rarezas)
 	poner_calidad_visual(_calidad_visual)
+	_buscar_mat_arma()
 	if _efectos != null:
 		_efectos.queue_free()
 		_efectos = null
@@ -162,6 +167,92 @@ func poner_equipo(rarezas: Dictionary) -> void:
 		_efectos.add_child(luz)
 	if epi > 0:
 		_efectos.add_child(_particulas([Color8(214, 130, 255), Color8(255, 196, 255), Color8(170, 90, 255)], 6 + epi * 4, 0.045))
+
+
+## Guarda el material del arma equipada (uno solo, compartido entre los cuadros) para animar su brillo.
+## Sin arma (zarpazo) no hay nodo Arma: el aviso del arma no corre y el destello de habilidad sigue igual.
+func _buscar_mat_arma() -> void:
+	_mat_arma = null
+	for raiz in _modelos:
+		if not is_instance_valid(raiz):
+			continue
+		var arma := raiz.get_node_or_null("Arma")
+		if arma == null:
+			continue
+		for mi in arma.find_children("*", "MeshInstance3D", true, false):
+			var m := (mi as MeshInstance3D).material_override as ShaderMaterial
+			if m != null:
+				_mat_arma = m
+				var b = m.get_shader_parameter("brillo_extra")
+				_brillo_arma_base = float(b) if b != null else 0.6
+				_brillo_arma = _brillo_arma_base
+				return
+
+
+## El arma se carga durante la preparación del ataque básico, pica en el golpe y luego baja.
+func _aviso_arma(delta: float) -> void:
+	if _mat_arma == null:
+		return
+	var objetivo := _brillo_arma_base
+	if _t_ataque > 0.0 and _dur_ataque > 0.0 and _calidad_visual < 3:
+		var p := clampf(1.0 - _t_ataque / _dur_ataque, 0.0, 1.0)
+		var pico := 2.0 if _calidad_visual == 0 else (1.6 if _calidad_visual == 1 else 1.1)
+		if p < PREPARACION:
+			var t := p / maxf(PREPARACION, 0.001)
+			objetivo = lerpf(_brillo_arma_base, pico, t * t)
+		elif p < PREPARACION + 0.12:
+			objetivo = pico
+		else:
+			var t2 := clampf((p - PREPARACION - 0.12) / maxf(1.0 - PREPARACION - 0.12, 0.001), 0.0, 1.0)
+			objetivo = lerpf(pico, _brillo_arma_base, t2)
+	_brillo_arma = lerpf(_brillo_arma, objetivo, clampf(delta * 18.0, 0.0, 1.0))
+	_mat_arma.set_shader_parameter("brillo_extra", _brillo_arma)
+
+
+## Destello breve del color de la habilidad al lanzarla (golpe_arma.empezar lo llama).
+func destello_habilidad(color: Color = Color(1.0, 0.9, 0.6), fuerte := false) -> void:
+	if _calidad_visual >= 3:
+		return
+	var escala := 1.6 if fuerte else 1.0
+	var flash := MeshInstance3D.new()
+	var esfera := SphereMesh.new()
+	esfera.radius = 0.5
+	esfera.height = 1.0
+	esfera.radial_segments = 10
+	esfera.rings = 6
+	flash.mesh = esfera
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(color.r, color.g, color.b, 0.6)
+	flash.material_override = m
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flash.position = Vector3(0, 1.0, 0)
+	flash.scale = Vector3.ONE * 0.3 * escala
+	modelo.add_child(flash)
+	var luz: OmniLight3D = null
+	if _calidad_visual < 2:
+		luz = OmniLight3D.new()
+		luz.light_color = color
+		luz.light_energy = 3.5 * escala
+		luz.omni_range = 4.0 * escala
+		luz.position = Vector3(0, 1.0, 0)
+		luz.shadow_enabled = false
+		modelo.add_child(luz)
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(flash, "scale", Vector3.ONE * 1.6 * escala, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(m, "albedo_color:a", 0.0, 0.28)
+	if luz != null:
+		tw.tween_property(luz, "light_energy", 0.0, 0.28)
+	tw.chain().tween_callback(func() -> void:
+		if is_instance_valid(flash):
+			flash.queue_free()
+		if luz != null and is_instance_valid(luz):
+			luz.queue_free()
+	)
 
 
 ## Cubitos que suben alrededor del personaje y se apagan (estilo del juego: partículas cuadradas).
@@ -227,6 +318,7 @@ func colocar(punto: Vector3) -> void:
 func _physics_process(delta: float) -> void:
 	_enfriamiento = maxf(0.0, _enfriamiento - delta)
 	_avanzar_ataque(delta)
+	_aviso_arma(delta)
 	_regenerar(delta)
 	if control_externo:
 		_animar(delta)
