@@ -86,7 +86,7 @@
   },
   {
    "id": "p_fort",
-   "archivo": "p_fort.json",
+   "archivo": "p_fort__0_0.json",
    "nombre": "Fortaleza del Huargo",
    "nivel": "Nv 40–50",
    "bando": "perros",
@@ -95,11 +95,40 @@
     "z": 0
    },
    "ancho": 198,
-   "largo": 648
+   "largo": 648,
+   "partes": [
+    {
+     "archivo": "p_fort__0_0.json",
+     "origen": {
+      "x": 1728,
+      "z": 0
+     },
+     "ancho": 198,
+     "largo": 216
+    },
+    {
+     "archivo": "p_fort__0_1.json",
+     "origen": {
+      "x": 1728,
+      "z": 216
+     },
+     "ancho": 198,
+     "largo": 216
+    },
+    {
+     "archivo": "p_fort__0_2.json",
+     "origen": {
+      "x": 1728,
+      "z": 432
+     },
+     "ancho": 198,
+     "largo": 216
+    }
+   ]
   },
   {
    "id": "p_picos",
-   "archivo": "p_picos.json",
+   "archivo": "p_picos__0_0.json",
    "nombre": "Picos del Aullido",
    "nivel": "Nv 30–40",
    "bando": "perros",
@@ -108,7 +137,27 @@
     "z": 0
    },
    "ancho": 216,
-   "largo": 234
+   "largo": 234,
+   "partes": [
+    {
+     "archivo": "p_picos__0_0.json",
+     "origen": {
+      "x": 1926,
+      "z": 0
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "p_picos__0_1.json",
+     "origen": {
+      "x": 1926,
+      "z": 216
+     },
+     "ancho": 216,
+     "largo": 18
+    }
+   ]
   },
   {
    "id": "p_cienaga",
@@ -138,7 +187,7 @@
   },
   {
    "id": "p_villa",
-   "archivo": "p_villa.json",
+   "archivo": "p_villa__0_0.json",
    "nombre": "Villa Cola Feliz",
    "nivel": "Nv 5–15",
    "bando": "perros",
@@ -147,11 +196,49 @@
     "z": 0
    },
    "ancho": 234,
-   "largo": 342
+   "largo": 342,
+   "partes": [
+    {
+     "archivo": "p_villa__0_0.json",
+     "origen": {
+      "x": 2142,
+      "z": 0
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "p_villa__1_0.json",
+     "origen": {
+      "x": 2358,
+      "z": 0
+     },
+     "ancho": 18,
+     "largo": 216
+    },
+    {
+     "archivo": "p_villa__0_1.json",
+     "origen": {
+      "x": 2142,
+      "z": 216
+     },
+     "ancho": 216,
+     "largo": 126
+    },
+    {
+     "archivo": "p_villa__1_1.json",
+     "origen": {
+      "x": 2358,
+      "z": 216
+     },
+     "ancho": 18,
+     "largo": 126
+    }
+   ]
   },
   {
    "id": "p_prado",
-   "archivo": "p_prado.json",
+   "archivo": "p_prado__0_0.json",
    "nombre": "Prados del Hueso",
    "nivel": "Nv 1–10",
    "bando": "perros",
@@ -160,11 +247,49 @@
     "z": 342
    },
    "ancho": 234,
-   "largo": 306
+   "largo": 306,
+   "partes": [
+    {
+     "archivo": "p_prado__0_0.json",
+     "origen": {
+      "x": 2142,
+      "z": 342
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "p_prado__1_0.json",
+     "origen": {
+      "x": 2358,
+      "z": 342
+     },
+     "ancho": 18,
+     "largo": 216
+    },
+    {
+     "archivo": "p_prado__0_1.json",
+     "origen": {
+      "x": 2142,
+      "z": 558
+     },
+     "ancho": 216,
+     "largo": 90
+    },
+    {
+     "archivo": "p_prado__1_1.json",
+     "origen": {
+      "x": 2358,
+      "z": 558
+     },
+     "ancho": 18,
+     "largo": 90
+    }
+   ]
   },
   {
    "id": "c_glaciar",
-   "archivo": "c_glaciar.json",
+   "archivo": "c_glaciar__0_0.json",
    "nombre": "Glaciar Bigote Blanco",
    "nivel": "Nv 60–70",
    "bando": "neutral",
@@ -173,11 +298,49 @@
     "z": -126
    },
    "ancho": 342,
-   "largo": 270
+   "largo": 270,
+   "partes": [
+    {
+     "archivo": "c_glaciar__0_0.json",
+     "origen": {
+      "x": 738,
+      "z": -126
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_glaciar__1_0.json",
+     "origen": {
+      "x": 954,
+      "z": -126
+     },
+     "ancho": 126,
+     "largo": 216
+    },
+    {
+     "archivo": "c_glaciar__0_1.json",
+     "origen": {
+      "x": 738,
+      "z": 90
+     },
+     "ancho": 216,
+     "largo": 54
+    },
+    {
+     "archivo": "c_glaciar__1_1.json",
+     "origen": {
+      "x": 954,
+      "z": 90
+     },
+     "ancho": 126,
+     "largo": 54
+    }
+   ]
   },
   {
    "id": "c_sombra",
-   "archivo": "c_sombra.json",
+   "archivo": "c_sombra__0_0.json",
    "nombre": "Valle de las Sombras",
    "nivel": "Nv 70–80",
    "bando": "neutral",
@@ -186,11 +349,31 @@
     "z": -126
    },
    "ancho": 216,
-   "largo": 270
+   "largo": 270,
+   "partes": [
+    {
+     "archivo": "c_sombra__0_0.json",
+     "origen": {
+      "x": 1080,
+      "z": -126
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_sombra__0_1.json",
+     "origen": {
+      "x": 1080,
+      "z": 90
+     },
+     "ancho": 216,
+     "largo": 54
+    }
+   ]
   },
   {
    "id": "c_tormenta",
-   "archivo": "c_tormenta.json",
+   "archivo": "c_tormenta__0_0.json",
    "nombre": "Cumbres de la Tormenta",
    "nivel": "Nv 60–70",
    "bando": "neutral",
@@ -199,11 +382,67 @@
     "z": -126
    },
    "ancho": 342,
-   "largo": 522
+   "largo": 522,
+   "partes": [
+    {
+     "archivo": "c_tormenta__0_0.json",
+     "origen": {
+      "x": 1296,
+      "z": -126
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_tormenta__1_0.json",
+     "origen": {
+      "x": 1512,
+      "z": -126
+     },
+     "ancho": 126,
+     "largo": 216
+    },
+    {
+     "archivo": "c_tormenta__0_1.json",
+     "origen": {
+      "x": 1296,
+      "z": 90
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_tormenta__1_1.json",
+     "origen": {
+      "x": 1512,
+      "z": 90
+     },
+     "ancho": 126,
+     "largo": 216
+    },
+    {
+     "archivo": "c_tormenta__0_2.json",
+     "origen": {
+      "x": 1296,
+      "z": 306
+     },
+     "ancho": 216,
+     "largo": 90
+    },
+    {
+     "archivo": "c_tormenta__1_2.json",
+     "origen": {
+      "x": 1512,
+      "z": 306
+     },
+     "ancho": 126,
+     "largo": 90
+    }
+   ]
   },
   {
    "id": "c_selva",
-   "archivo": "c_selva.json",
+   "archivo": "c_selva__0_0.json",
    "nombre": "Selva Esmeralda",
    "nivel": "Nv 55–65",
    "bando": "neutral",
@@ -212,11 +451,67 @@
     "z": 144
    },
    "ancho": 288,
-   "largo": 630
+   "largo": 630,
+   "partes": [
+    {
+     "archivo": "c_selva__0_0.json",
+     "origen": {
+      "x": 738,
+      "z": 144
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_selva__1_0.json",
+     "origen": {
+      "x": 954,
+      "z": 144
+     },
+     "ancho": 72,
+     "largo": 216
+    },
+    {
+     "archivo": "c_selva__0_1.json",
+     "origen": {
+      "x": 738,
+      "z": 360
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_selva__1_1.json",
+     "origen": {
+      "x": 954,
+      "z": 360
+     },
+     "ancho": 72,
+     "largo": 216
+    },
+    {
+     "archivo": "c_selva__0_2.json",
+     "origen": {
+      "x": 738,
+      "z": 576
+     },
+     "ancho": 216,
+     "largo": 198
+    },
+    {
+     "archivo": "c_selva__1_2.json",
+     "origen": {
+      "x": 954,
+      "z": 576
+     },
+     "ancho": 72,
+     "largo": 198
+    }
+   ]
   },
   {
    "id": "c_ruinas",
-   "archivo": "c_ruinas.json",
+   "archivo": "c_ruinas__0_0.json",
    "nombre": "Ruinas del Primer Rey",
    "nivel": "Nv 50–60",
    "bando": "neutral",
@@ -225,11 +520,49 @@
     "z": 144
    },
    "ancho": 270,
-   "largo": 252
+   "largo": 252,
+   "partes": [
+    {
+     "archivo": "c_ruinas__0_0.json",
+     "origen": {
+      "x": 1026,
+      "z": 144
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_ruinas__1_0.json",
+     "origen": {
+      "x": 1242,
+      "z": 144
+     },
+     "ancho": 54,
+     "largo": 216
+    },
+    {
+     "archivo": "c_ruinas__0_1.json",
+     "origen": {
+      "x": 1026,
+      "z": 360
+     },
+     "ancho": 216,
+     "largo": 36
+    },
+    {
+     "archivo": "c_ruinas__1_1.json",
+     "origen": {
+      "x": 1242,
+      "z": 360
+     },
+     "ancho": 54,
+     "largo": 36
+    }
+   ]
   },
   {
    "id": "c_volcan",
-   "archivo": "c_volcan.json",
+   "archivo": "c_volcan__0_0.json",
    "nombre": "Volcán Carbón",
    "nivel": "Nv 70–80",
    "bando": "neutral",
@@ -238,11 +571,49 @@
     "z": 396
    },
    "ancho": 270,
-   "largo": 378
+   "largo": 378,
+   "partes": [
+    {
+     "archivo": "c_volcan__0_0.json",
+     "origen": {
+      "x": 1026,
+      "z": 396
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_volcan__1_0.json",
+     "origen": {
+      "x": 1242,
+      "z": 396
+     },
+     "ancho": 54,
+     "largo": 216
+    },
+    {
+     "archivo": "c_volcan__0_1.json",
+     "origen": {
+      "x": 1026,
+      "z": 612
+     },
+     "ancho": 216,
+     "largo": 162
+    },
+    {
+     "archivo": "c_volcan__1_1.json",
+     "origen": {
+      "x": 1242,
+      "z": 612
+     },
+     "ancho": 54,
+     "largo": 162
+    }
+   ]
   },
   {
    "id": "c_desierto",
-   "archivo": "c_desierto.json",
+   "archivo": "c_desierto__0_0.json",
    "nombre": "Desierto de los Arenales",
    "nivel": "Nv 55–65",
    "bando": "neutral",
@@ -251,11 +622,49 @@
     "z": 396
    },
    "ancho": 342,
-   "largo": 378
+   "largo": 378,
+   "partes": [
+    {
+     "archivo": "c_desierto__0_0.json",
+     "origen": {
+      "x": 1296,
+      "z": 396
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_desierto__1_0.json",
+     "origen": {
+      "x": 1512,
+      "z": 396
+     },
+     "ancho": 126,
+     "largo": 216
+    },
+    {
+     "archivo": "c_desierto__0_1.json",
+     "origen": {
+      "x": 1296,
+      "z": 612
+     },
+     "ancho": 216,
+     "largo": 162
+    },
+    {
+     "archivo": "c_desierto__1_1.json",
+     "origen": {
+      "x": 1512,
+      "z": 612
+     },
+     "ancho": 126,
+     "largo": 162
+    }
+   ]
   },
   {
    "id": "c_paso_oeste",
-   "archivo": "c_paso_oeste.json",
+   "archivo": "c_paso_oeste__0_0.json",
    "nombre": "Paso del Oeste",
    "nivel": "Nv 50–55",
    "bando": "neutral",
@@ -264,11 +673,103 @@
     "z": -126
    },
    "ancho": 297,
-   "largo": 900
+   "largo": 900,
+   "partes": [
+    {
+     "archivo": "c_paso_oeste__0_0.json",
+     "origen": {
+      "x": 441,
+      "z": -126
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__1_0.json",
+     "origen": {
+      "x": 657,
+      "z": -126
+     },
+     "ancho": 81,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__0_1.json",
+     "origen": {
+      "x": 441,
+      "z": 90
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__1_1.json",
+     "origen": {
+      "x": 657,
+      "z": 90
+     },
+     "ancho": 81,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__0_2.json",
+     "origen": {
+      "x": 441,
+      "z": 306
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__1_2.json",
+     "origen": {
+      "x": 657,
+      "z": 306
+     },
+     "ancho": 81,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__0_3.json",
+     "origen": {
+      "x": 441,
+      "z": 522
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__1_3.json",
+     "origen": {
+      "x": 657,
+      "z": 522
+     },
+     "ancho": 81,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_oeste__0_4.json",
+     "origen": {
+      "x": 441,
+      "z": 738
+     },
+     "ancho": 216,
+     "largo": 36
+    },
+    {
+     "archivo": "c_paso_oeste__1_4.json",
+     "origen": {
+      "x": 657,
+      "z": 738
+     },
+     "ancho": 81,
+     "largo": 36
+    }
+   ]
   },
   {
    "id": "c_paso_este",
-   "archivo": "c_paso_este.json",
+   "archivo": "c_paso_este__0_0.json",
    "nombre": "Paso del Este",
    "nivel": "Nv 50–55",
    "bando": "neutral",
@@ -277,7 +778,99 @@
     "z": -126
    },
    "ancho": 261,
-   "largo": 900
+   "largo": 900,
+   "partes": [
+    {
+     "archivo": "c_paso_este__0_0.json",
+     "origen": {
+      "x": 1638,
+      "z": -126
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__1_0.json",
+     "origen": {
+      "x": 1854,
+      "z": -126
+     },
+     "ancho": 45,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__0_1.json",
+     "origen": {
+      "x": 1638,
+      "z": 90
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__1_1.json",
+     "origen": {
+      "x": 1854,
+      "z": 90
+     },
+     "ancho": 45,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__0_2.json",
+     "origen": {
+      "x": 1638,
+      "z": 306
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__1_2.json",
+     "origen": {
+      "x": 1854,
+      "z": 306
+     },
+     "ancho": 45,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__0_3.json",
+     "origen": {
+      "x": 1638,
+      "z": 522
+     },
+     "ancho": 216,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__1_3.json",
+     "origen": {
+      "x": 1854,
+      "z": 522
+     },
+     "ancho": 45,
+     "largo": 216
+    },
+    {
+     "archivo": "c_paso_este__0_4.json",
+     "origen": {
+      "x": 1638,
+      "z": 738
+     },
+     "ancho": 216,
+     "largo": 36
+    },
+    {
+     "archivo": "c_paso_este__1_4.json",
+     "origen": {
+      "x": 1854,
+      "z": 738
+     },
+     "ancho": 45,
+     "largo": 36
+    }
+   ]
   }
  ],
  "monstruos": [
@@ -7127,6 +7720,16 @@
    "x": 2278,
    "z": 466,
    "y": 15
+  }
+ },
+ "munecos": {
+  "gatos": {
+   "x": 208,
+   "z": 502
+  },
+  "perros": {
+   "x": 2284,
+   "z": 466
   }
  }
 }

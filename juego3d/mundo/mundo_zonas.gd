@@ -6,6 +6,8 @@ const Son := preload("res://juego3d/audio/son.gd")
 ## (<zona>.json) solo cuando un trozo cercano al jugador la necesita; arma y descarga trozos
 ## de TROZO×TROZO bloques alrededor del jugador, cruzando zonas sin pantallas de carga.
 ## Agregar una zona = agregar su archivo y una línea en el índice; este código no cambia.
+## Las zonas grandes (continente central) vienen en PEDAZOS ("partes" en el índice, un archivo cada uno): se cargan y
+## descargan por pedazo; para el nombre, el nivel y la música la zona sigue siendo una sola.
 ##
 ## Cada zona trae "cubos" (lista plana: x, y, z, lado, r, g, b, clase; clase 0 sólido, 1 agua, 2 lava, 3 decoración sin colisión)
 ## y "losas" (x, y, z, ancho, alto, r, g, b, clase): el tope de 1 o 2 bloques de una columna, para desniveles de 1 bloque.
@@ -17,6 +19,10 @@ signal region_cambiada(nombre: String, nivel: String, bando: String)
 const TROZO := 24                    # bloques por lado de cada trozo (múltiplo de 3)
 const RADIO := 2                     # trozos cargados alrededor del jugador (5×5)
 const RADIO_DESCARGA := 3
+## Zonas que se leen por adelantado en otro hilo (a esta distancia en trozos, más allá de RADIO_DESCARGA): leer una
+## zona grande del continente central tarda medio segundo en PC y más en el celular; hecho en el hilo principal
+## congelaba el juego al cruzar de zona. El hilo solo arma tablas propias; el principal las junta con merge().
+const PRECARGA := 4
 const TROZOS_POR_CUADRO := 1
 const ALTO_MURO := 10.0              # muro invisible sobre el agua y la lava
 const ENERGIA_LUZ := 10.0
@@ -25,6 +31,7 @@ const ALCANCE_LUZ := 3.0             # multiplica el "alcance" de cada luz
 @export_file("*.json") var ruta_indice := "res://juego/datos/mundo/indice.json"
 
 var zonas: Array = []                # [{id, archivo, nombre, nivel, bando, rect: Rect2i}]
+var _partes: Array = []              # lo que se carga: [{id, archivo, rect}] (una por zona, o sus pedazos)
 var inicio := Vector2i.ZERO
 var pos_muneco := Vector2i.ZERO
 var objetivo: Node3D = null
@@ -43,6 +50,9 @@ var _bloqueadas := {}                # Vector2i -> true (celdas ocupadas por obj
 var _trozos := {}                    # Vector2i -> Node3D
 var _pendientes: Array[Vector2i] = []
 var _material: ShaderMaterial = null
+var _tareas := {}                     # id de zona -> id de tarea del WorkerThreadPool (leyendo en otro hilo)
+var _listas := {}                     # id de zona -> tablas ya armadas por el hilo (falta juntarlas)
+var _mutex := Mutex.new()
 var _material_agua: ShaderMaterial = null
 
 
@@ -53,6 +63,13 @@ func _ready() -> void:
 		var zz: Dictionary = z.duplicate()
 		zz["rect"] = Rect2i(int(z["origen"]["x"]), int(z["origen"]["z"]), int(z["ancho"]), int(z["largo"]))
 		zonas.append(zz)
+		var partes: Array = z.get("partes", [])
+		if partes.is_empty():
+			_partes.append({"id": str(z["id"]), "archivo": str(z["archivo"]), "rect": zz["rect"]})
+		for i in partes.size():
+			var p: Dictionary = partes[i]
+			_partes.append({"id": "%s#%d" % [z["id"], i], "archivo": str(p["archivo"]),
+				"rect": Rect2i(int(p["origen"]["x"]), int(p["origen"]["z"]), int(p["ancho"]), int(p["largo"]))})
 	inicio = Vector2i(int(d["inicio"]["x"]), int(d["inicio"]["z"]))
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://juego3d/materiales/cubo_mundo.gdshader")
@@ -75,6 +92,7 @@ func _process(_delta: float) -> void:
 	if objetivo == null:
 		return
 	var c := celda_de(objetivo.global_position)
+	_precargar(_trozo_de(c))
 	_actualizar_cola(_trozo_de(c))
 	var n := 0
 	while n < TROZOS_POR_CUADRO and not _pendientes.is_empty():
@@ -149,49 +167,149 @@ func trozos_cargados() -> int:
 # ------------------------------------------------------------------ zonas
 
 func _asegurar_zonas(r: Rect2i) -> void:
-	for z in zonas:
+	for z in _partes:
 		if (z["rect"] as Rect2i).intersects(r) and not _zonas_cargadas.has(z["id"]):
 			_cargar_zona(z)
 
 
+## Empieza a leer en otro hilo las zonas que están a PRECARGA trozos más allá de las cargadas, y junta las que
+## ya terminaron (en el hilo principal: merge() de tablas, rápido).
+func _precargar(centro: Vector2i) -> void:
+	var cerca := Rect2i((centro - Vector2i.ONE * (RADIO_DESCARGA + PRECARGA)) * TROZO,
+			Vector2i.ONE * (2 * (RADIO_DESCARGA + PRECARGA) + 1) * TROZO)
+	for z in _partes:
+		var id: String = z["id"]
+		if (z["rect"] as Rect2i).intersects(cerca) and not _zonas_cargadas.has(id) and not _tareas.has(id):
+			_tareas[id] = WorkerThreadPool.add_task(_leer_en_hilo.bind(z), false, "zona " + id)
+	for id in _tareas.keys():
+		if WorkerThreadPool.is_task_completed(_tareas[id]):
+			WorkerThreadPool.wait_for_task_completion(_tareas[id])
+			_tareas.erase(id)
+			_mutex.lock()
+			var tablas = _listas.get(id)
+			_listas.erase(id)
+			_mutex.unlock()
+			if tablas != null and not _zonas_cargadas.has(id):
+				_juntar_zona(_zona_por_id(id), tablas)
+
+
+## ¿Está cargado el pedazo de zona de esa celda? (fuera de las zonas no hay nada que cargar)
+func celda_cargada(c: Vector2i) -> bool:
+	for z in _partes:
+		if (z["rect"] as Rect2i).has_point(c):
+			return _zonas_cargadas.has(z["id"])
+	return true
+
+
+func _zona_por_id(id: String) -> Dictionary:
+	for z in _partes:
+		if z["id"] == id:
+			return z
+	return {}
+
+
+func _leer_en_hilo(z: Dictionary) -> void:
+	var tablas := _leer_zona(z)
+	_mutex.lock()
+	_listas[z["id"]] = tablas
+	_mutex.unlock()
+
+
 func _cargar_zona(z: Dictionary) -> void:
+	var id: String = z["id"]
+	if _tareas.has(id):                # ya la está leyendo otro hilo: se espera ese
+		WorkerThreadPool.wait_for_task_completion(_tareas[id])
+		_tareas.erase(id)
+		_mutex.lock()
+		var tablas = _listas.get(id)
+		_listas.erase(id)
+		_mutex.unlock()
+		if tablas != null:
+			_juntar_zona(z, tablas)
+			return
+	_juntar_zona(z, _leer_zona(z))
+
+
+## Lee el archivo de una zona y arma sus tablas propias (sin tocar las del mundo: se puede correr en otro hilo).
+func _leer_zona(z: Dictionary) -> Dictionary:
 	var d: Dictionary = JSON.parse_string(FileAccess.open(_carpeta.path_join(str(z["archivo"])), FileAccess.READ).get_as_text())
 	var cubos: Array = d["cubos"]
-	var claves := []
+	var ocupado := {}
+	var columnas := {}
+	var lados := {}
+	var cubos_t := {}
+	var losa_en := {}
+	var losas_t := {}
+	var luces_t := {}
+	var bloqueadas := {}
+	var muneco = null
 	for i in range(0, cubos.size(), 8):
 		if (int(cubos[i + 7]) & 3) == 3:
 			# adorno (flor, piedrita, fruto): puede tener medidas con decimales, no tapa caras ni cuenta como suelo
-			_en(_cubos_por_trozo, _trozo_de(Vector2i(floori(float(cubos[i])), floori(float(cubos[i + 2])))), z["id"]).append(cubos.slice(i, i + 8))
+			_lista(cubos_t, _trozo_de(Vector2i(floori(float(cubos[i])), floori(float(cubos[i + 2]))))).append(cubos.slice(i, i + 8))
 			continue
 		var x := int(cubos[i]); var y := int(cubos[i + 1]); var zc := int(cubos[i + 2]); var s := int(cubos[i + 3])
-		var k := Vector4i(x, y, zc, s)
-		_ocupado[k] = int(cubos[i + 7]) & 3
-		_lados[s] = true
+		ocupado[Vector4i(x, y, zc, s)] = int(cubos[i + 7]) & 3
+		lados[s] = true
 		var kc := Vector3i(x, zc, s)
-		if not _columnas.has(kc):
-			_columnas[kc] = []
-		_columnas[kc].append(y)
-		var t := _trozo_de(Vector2i(x, zc))
-		_en(_cubos_por_trozo, t, z["id"]).append(cubos.slice(i, i + 8))
-		claves.append(k)
-	for kc in _columnas:
-		_columnas[kc].sort()
+		if not columnas.has(kc):
+			columnas[kc] = []
+		columnas[kc].append(y)
+		_lista(cubos_t, _trozo_de(Vector2i(x, zc))).append(cubos.slice(i, i + 8))
+	for kc in columnas:
+		columnas[kc].sort()
 	# losas: x, y, z, ancho, alto, r, g, b, clase (+ color de arriba): la parte de arriba de la columna, de 1 o 2 bloques
 	var losas: Array = d.get("losas", [])
-	var celdas_losa := []
 	for i in range(0, losas.size(), 9):
 		var o := Vector2i(int(losas[i]), int(losas[i + 2]))
-		_losa_en[o] = [int(losas[i + 1]), int(losas[i + 4]), int(losas[i + 8]) & 3]
-		celdas_losa.append(o)
-		_en(_losas_por_trozo, _trozo_de(o), z["id"]).append(losas.slice(i, i + 9))
+		losa_en[o] = [int(losas[i + 1]), int(losas[i + 4]), int(losas[i + 8]) & 3]
+		_lista(losas_t, _trozo_de(o)).append(losas.slice(i, i + 9))
 	for l in d.get("luces", []):
-		var t := _trozo_de(Vector2i(floori(float(l[0])), floori(float(l[2]))))
-		_en(_luces_por_trozo, t, z["id"]).append(l)
+		_lista(luces_t, _trozo_de(Vector2i(floori(float(l[0])), floori(float(l[2]))))).append(l)
 	for o in d.get("objetos", []):
-		_bloqueadas[Vector2i(int(o["x"]), int(o["z"]))] = true
+		bloqueadas[Vector2i(int(o["x"]), int(o["z"]))] = true
 		if str(o["tipo"]) == "muneco_entrenamiento":
-			pos_muneco = Vector2i(int(o["x"]), int(o["z"]))
-	_zonas_cargadas[z["id"]] = {"claves": claves, "rect": z["rect"], "losas": celdas_losa}
+			muneco = Vector2i(int(o["x"]), int(o["z"]))
+	return {"ocupado": ocupado, "columnas": columnas, "lados": lados, "cubos": cubos_t, "losa_en": losa_en,
+		"losas": losas_t, "luces": luces_t, "bloqueadas": bloqueadas, "muneco": muneco,
+		"claves": ocupado.keys(), "celdas_losa": losa_en.keys()}
+
+
+static func _lista(mapa: Dictionary, t: Vector2i) -> Array:
+	if not mapa.has(t):
+		mapa[t] = []
+	return mapa[t]
+
+
+## Junta las tablas de una zona con las del mundo (hilo principal).
+func _juntar_zona(z: Dictionary, tb: Dictionary) -> void:
+	var id: String = z["id"]
+	var ocupado: Dictionary = tb["ocupado"]
+	var columnas: Dictionary = tb["columnas"]
+	_ocupado.merge(ocupado, true)
+	var antes := _columnas.size()
+	_columnas.merge(columnas, false)
+	if _columnas.size() != antes + columnas.size():
+		# alguna columna ya era de otra zona (no pasa con zonas sin solaparse): se suman sus cubos
+		for kc in columnas:
+			if _columnas[kc] != columnas[kc]:
+				for y in columnas[kc]:
+					if not (_columnas[kc] as Array).has(y):
+						_columnas[kc].append(y)
+				_columnas[kc].sort()
+	_lados.merge(tb["lados"])
+	_losa_en.merge(tb["losa_en"], true)
+	_bloqueadas.merge(tb["bloqueadas"])
+	if tb["muneco"] != null:
+		pos_muneco = tb["muneco"]
+	for par in [[_cubos_por_trozo, tb["cubos"]], [_losas_por_trozo, tb["losas"]], [_luces_por_trozo, tb["luces"]]]:
+		var mapa: Dictionary = par[0]
+		var propias: Dictionary = par[1]
+		for t in propias:
+			if not mapa.has(t):
+				mapa[t] = {}
+			mapa[t][id] = propias[t]
+	_zonas_cargadas[id] = {"claves": tb["claves"], "rect": z["rect"], "losas": tb["celdas_losa"]}
 
 
 func _en(mapa: Dictionary, t: Vector2i, id) -> Array:
@@ -210,7 +328,9 @@ func _juntar(mapa: Dictionary, t: Vector2i) -> Array:
 
 
 func _descargar_zonas_lejanas(centro: Vector2i) -> void:
-	var cerca := Rect2i((centro - Vector2i.ONE * (RADIO_DESCARGA + 1)) * TROZO, Vector2i.ONE * (2 * RADIO_DESCARGA + 3) * TROZO)
+	# más allá de lo que se precarga (si no, se descargaría lo que se acaba de leer por adelantado)
+	var lejos := RADIO_DESCARGA + PRECARGA + 2
+	var cerca := Rect2i((centro - Vector2i.ONE * lejos) * TROZO, Vector2i.ONE * (2 * lejos + 1) * TROZO)
 	for id in _zonas_cargadas.keys():
 		var info: Dictionary = _zonas_cargadas[id]
 		var r: Rect2i = info["rect"]

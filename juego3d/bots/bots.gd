@@ -207,10 +207,7 @@ func punto_de_aparicion(rects: Array) -> Vector3:
 
 ## ¿Está cargada la zona de esa celda? (fuera de las zonas no hay nada que cargar)
 func cargada(c: Vector2i) -> bool:
-	for z in mundo.zonas:
-		if (z["rect"] as Rect2i).has_point(c):
-			return mundo._zonas_cargadas.has(z["id"])
-	return true
+	return mundo.celda_cargada(c)
 
 
 func agua(c: Vector2i) -> bool:
