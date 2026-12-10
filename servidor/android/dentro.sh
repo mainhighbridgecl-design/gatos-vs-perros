@@ -73,6 +73,11 @@ if [ -n "$VERSION_CODE" ]; then
   sed -i "s/^version\/code=.*/version\/code=$VERSION_CODE/" "$P/export_presets.cfg"
 fi
 rm -rf "$P/android"
+# Android pide las texturas también en ETC2/ASTC: solo en esta copia (el proyecto del grupo no cambia ni se
+# reimporta en los PC)
+if ! grep -q "import_etc2_astc" "$P/project.godot"; then
+  sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' "$P/project.godot"
+fi
 
 echo "== Importando (la primera vez tarda)"
 "$GODOT" --headless --path "$P" --import >/trabajo/importar.log 2>&1 || true
