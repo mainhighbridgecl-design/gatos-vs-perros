@@ -17,6 +17,22 @@ cualquier personaje forja desde el menú las piezas de su raza para cada tramo d
 - Las piezas salen de juego/datos/equipo.json (de otro dueño: este script solo lo lee): mismo slot, estilo, razas y
   modelo 3D según la rareza; los bonos se escalan por tramo y rareza.
 - Usables: poción de vida por tramo (cura un % de la vida máxima, más por tramo) y pergamino de regreso (a la base).
+- Cartas: una por monstruo (todos con la misma probabilidad, PROB_CARTA). Se ponen en las ranuras de las piezas
+  (según la rareza: RANURAS) que digan en "pieza" ("cualquiera" = en cualquier slot). Las de jefe valen una sola vez
+  en todo el equipo; sacar una carta de una pieza la rompe. Efectos (claves de "efectos"):
+    stats {stat: n}          puntos de stat
+    vida, mana, velocidad, vel_ataque, poder, danio, recibido, critico_danio   % (recibido es negativo)
+    salto                    bloques
+    materiales, pociones, exp, cura_pociones   % de botín, de experiencia y de curación de pociones
+    proc {estado, prob, dur, valor}   al golpear: estado al objetivo (valor: % o fracción del poder para daño)
+    rayo {prob, saltos, factor}       al golpear: rayo a otros cercanos (factor del golpe)
+    robo_vida, contra_control, noche, espinas, esquivar   fracciones
+    invisible {prob, dur}    al recibir un golpe
+    escudo {umbral, pct, espera}   al bajar del umbral de vida: escudo de pct de la vida máxima
+    inmune [estados]         no le entran esos estados
+    duracion {estado: mult}  los estados sobre ti duran mult
+    regeneracion             multiplica la regeneración de vida
+    quemado_doble            tus quemaduras duran el doble
 """
 import json
 import math
@@ -70,6 +86,71 @@ BOTIN_USABLES = {
 POCION_CURA = [0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60]     # fracción de la vida máxima
 POCION_ESPERA = 10.0                                                 # segundos entre pociones
 PILA_MAX = 999
+
+PROB_CARTA = 0.0001                          # 0,01% por derrota, igual para todos (también minijefes y jefes)
+RANURAS = {"normal": 1, "superior": 1, "epico": 2, "legendario": 3}
+
+# monstruo -> (pieza, efectos, texto)
+CARTAS = {
+    "raton_ladron": ("cualquiera", {"materiales": 5}, "+5% de materiales al derrotar monstruos"),
+    "ardilla_bellotera": ("cualquiera", {"exp": 5}, "+5% de experiencia de monstruos"),
+    "cuervo": ("casco", {"stats": {"critico": 2}}, "+2 Crítico"),
+    "erizo": ("armadura", {"espinas": 0.05}, "Devuelve el 5% del daño cuerpo a cuerpo recibido"),
+    "rata_granero": ("zapatos", {"velocidad": 3}, "+3% de velocidad de movimiento"),
+    "buho": ("casco", {"stats": {"habilidad": 4}, "mana": 5}, "+4 Habilidad y +5% de maná máximo"),
+    "mapache": ("cualquiera", {"pociones": 10}, "+10% de probabilidad de que caigan pociones"),
+    "gallo_bravo": ("arma", {"vel_ataque": 6}, "+6% de velocidad de ataque"),
+    "cangrejo": ("armadura", {"stats": {"defensa": 4}}, "+4 Defensa"),
+    "sapo": ("arma", {"proc": {"estado": "veneno", "prob": 0.05, "dur": 4.0, "valor": 0.3}}, "5% de envenenar al golpear"),
+    "gaviota": ("zapatos", {"stats": {"agilidad": 4}}, "+4 Agilidad"),
+    "pulga_gigante": ("arma", {"proc": {"estado": "pulgas", "prob": 0.06, "dur": 3.0, "valor": 20}},
+                      "6% de llenar de pulgas: el enemigo ataca un 20% más lento durante 3 s"),
+    "pulpo": ("arma", {"proc": {"estado": "cegado", "prob": 0.08, "dur": 3.0, "valor": 30}},
+              "8% de cegar: el enemigo falla el 30% de sus golpes durante 3 s"),
+    "caracol_barro": ("pantalones", {"duracion": {"frenado": 0.8, "enredado": 0.8}},
+                      "−20% de duración de frenado y enredado sobre ti"),
+    "cocodrilo": ("arma", {"proc": {"estado": "derribado", "prob": 0.06, "dur": 1.0, "valor": 0}}, "6% de derribar durante 1 s"),
+    "cabra_montes": ("zapatos", {"salto": 0.5}, "+0,5 bloques de salto"),
+    "oso_nieves": ("armadura", {"vida": 6}, "+6% de vida máxima"),
+    "escorpion": ("arma", {"proc": {"estado": "veneno", "prob": 0.06, "dur": 4.0, "valor": 0.45}},
+                  "6% de envenenar (más fuerte que el del Sapo)"),
+    "dragon_esmeralda": ("armadura", {"escudo": {"umbral": 0.3, "pct": 0.15, "espera": 60.0}},
+                         "Al bajar del 30% de vida, un escudo que absorbe el 15% de tu vida (cada 60 s)"),
+    "murcielago": ("arma", {"robo_vida": 0.03}, "Robas el 3% del daño que haces como vida"),
+    "salamandra_lava": ("arma", {"proc": {"estado": "quemado", "prob": 0.06, "dur": 3.0, "valor": 0.4}}, "6% de quemar"),
+    "dragon_fuego": ("arma", {"poder": 8}, "+8% de daño de habilidades"),
+    "cangrejo_gigante": ("armadura", {"recibido": -5}, "−5% de daño recibido"),
+    "rata_ruinas": ("cualquiera", {"cura_pociones": 10}, "Las pociones curan un 10% más"),
+    "gaviota_marina": ("arma", {"vel_ataque": 8}, "+8% de velocidad de ataque"),
+    "murcielago_cripta": ("casco", {"noche": 0.08}, "+8% de daño de noche"),
+    "sapo_venenoso": ("arma", {"proc": {"estado": "veneno", "prob": 0.08, "dur": 4.0, "valor": 0.6}}, "8% de envenenar fuerte"),
+    "rata_desierto": ("pantalones", {"stats": {"agilidad": 6}}, "+6 Agilidad"),
+    "escorpion_antiguo": ("armadura", {"inmune": ["veneno"]}, "Inmune al veneno"),
+    "pulga_selva": ("arma", {"proc": {"estado": "pulgas", "prob": 0.08, "dur": 3.0, "valor": 30}},
+                    "8% de pulgas: el enemigo ataca un 30% más lento"),
+    "escorpion_desierto": ("arma", {"stats": {"critico": 6}, "critico_danio": 10},
+                           "+6 Crítico y los críticos hacen un 10% más de daño"),
+    "buho_del_rey": ("casco", {"poder": 10}, "+10% de poder de habilidades (daño y curación)"),
+    "cabra_hielo": ("arma", {"proc": {"estado": "frenado", "prob": 0.06, "dur": 2.0, "valor": 30}},
+                    "6% de frenar al enemigo un 30% durante 2 s"),
+    "caiman": ("arma", {"contra_control": 0.12}, "+12% de daño a enemigos frenados, enredados o derribados"),
+    "gaviota_tormenta": ("zapatos", {"velocidad": 8}, "+8% de velocidad de movimiento"),
+    "lagarto_arena": ("armadura", {"esquivar": 0.08}, "8% de esquivar golpes"),
+    "oso_glacial": ("armadura", {"vida": 10}, "+10% de vida máxima"),
+    "dragon_esmeralda_anciano": ("armadura", {"regeneracion": 2.0}, "Regeneras vida al doble de rápido"),
+    "carnero_rayo": ("arma", {"proc": {"estado": "aturdido", "prob": 0.05, "dur": 1.0, "valor": 0}}, "5% de aturdir durante 1 s"),
+    "murcielago_electrico": ("arma", {"rayo": {"prob": 0.1, "saltos": 2, "factor": 0.5}},
+                             "10% de lanzar un rayo que salta a 2 enemigos cercanos"),
+    "buho_nival": ("arma", {"proc": {"estado": "congelado", "prob": 0.08, "dur": 1.5, "valor": 0}}, "8% de congelar durante 1,5 s"),
+    "salamandra_ignea": ("armadura", {"inmune": ["quemado"]}, "Inmune a quemado"),
+    "murcielago_sombrio": ("arma", {"robo_vida": 0.06}, "Robas el 6% del daño que haces como vida"),
+    "cuervo_sombras": ("casco", {"inmune": ["cegado", "eclipsado"]}, "Inmune a cegado y eclipsado"),
+    "escorpion_magma": ("arma", {"proc": {"estado": "quemado", "prob": 0.08, "dur": 3.0, "valor": 0.7}}, "8% de quemar fuerte"),
+    "mapache_espectral": ("zapatos", {"invisible": {"prob": 0.05, "dur": 2.0}},
+                          "Al recibir un golpe, 5% de volverte invisible durante 2 s"),
+    "dragon_fuego_anciano": ("arma", {"danio": 15, "quemado_doble": True}, "+15% de todo tu daño y tus quemaduras duran el doble"),
+}
+MONSTRUOS = os.path.join(RAIZ, "juego", "datos", "monstruos.json")
 
 
 def romano(n):
@@ -134,6 +215,17 @@ def main():
                                "slot": o["slot"], "rareza": r, "estilo": o.get("estilo", ""), "razas": o["razas"],
                                "nivel": nivel, "tramo": t, "bonos": bonos, "receta": receta})
 
+    mons = {m["id"]: m for m in json.load(open(MONSTRUOS, encoding="utf-8"))["monstruos"]}
+    faltan = sorted(set(mons) - set(CARTAS))
+    assert not faltan, f"monstruos sin carta: {faltan}"
+    cartas = []
+    for mid, m in sorted(mons.items(), key=lambda kv: (kv[1]["nivel"], kv[0])):
+        pieza, efectos, texto = CARTAS[mid]
+        cartas.append({"id": "carta_" + mid, "tipo": "carta", "monstruo": mid, "nombre": "Carta de " + m["nombre"],
+                       "tramo": 1 + (int(m["nivel"]) - 1) // 10, "nivel": m["nivel"], "rango": m.get("rango", "normal"),
+                       "jefe": m.get("rango") == "jefe", "pieza": pieza, "efectos": efectos, "texto": texto,
+                       "color": "#f0b8ff" if m.get("rango") == "jefe" else "#9fd8ff" if m.get("rango") == "minijefe" else "#e8e0c8"})
+
     datos = {
         "tramos": [{"tramo": t, "desde": 10 * (t - 1), "hasta": 10 * t, "nivel": max(1, 10 * (t - 1)),
                     "nombre": TRAMO[t - 1][0].replace("de ", "").capitalize(), "color": COLOR_TRAMO[t - 1]}
@@ -144,10 +236,13 @@ def main():
         "botin": BOTIN,
         "botin_usables": BOTIN_USABLES,
         "pila_max": PILA_MAX,
+        "cartas": cartas,
+        "prob_carta": PROB_CARTA,
+        "ranuras": RANURAS,
     }
     with open(SALIDA, "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False, indent=1)
-    print(f"forja.json: {len(materiales)} materiales, {len(usables)} usables, {len(piezas)} piezas "
+    print(f"forja.json: {len(materiales)} materiales, {len(usables)} usables, {len(cartas)} cartas, {len(piezas)} piezas "
           f"({len(bases)} bases x {TRAMOS} tramos x {len(RAREZAS)} rarezas)")
 
 

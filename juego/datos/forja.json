@@ -20964,5 +20964,862 @@
    "pergamino": 0.5
   }
  },
- "pila_max": 999
+ "pila_max": 999,
+ "cartas": [
+  {
+   "id": "carta_raton_ladron",
+   "tipo": "carta",
+   "monstruo": "raton_ladron",
+   "nombre": "Carta de Ratón ladrón",
+   "tramo": 1,
+   "nivel": 1,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "cualquiera",
+   "efectos": {
+    "materiales": 5
+   },
+   "texto": "+5% de materiales al derrotar monstruos",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_ardilla_bellotera",
+   "tipo": "carta",
+   "monstruo": "ardilla_bellotera",
+   "nombre": "Carta de Ardilla bellotera",
+   "tramo": 1,
+   "nivel": 3,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "cualquiera",
+   "efectos": {
+    "exp": 5
+   },
+   "texto": "+5% de experiencia de monstruos",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cuervo",
+   "tipo": "carta",
+   "monstruo": "cuervo",
+   "nombre": "Carta de Cuervo",
+   "tramo": 1,
+   "nivel": 5,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "stats": {
+     "critico": 2
+    }
+   },
+   "texto": "+2 Crítico",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_erizo",
+   "tipo": "carta",
+   "monstruo": "erizo",
+   "nombre": "Carta de Erizo",
+   "tramo": 1,
+   "nivel": 6,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "espinas": 0.05
+   },
+   "texto": "Devuelve el 5% del daño cuerpo a cuerpo recibido",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_rata_granero",
+   "tipo": "carta",
+   "monstruo": "rata_granero",
+   "nombre": "Carta de Rata de granero",
+   "tramo": 1,
+   "nivel": 8,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "velocidad": 3
+   },
+   "texto": "+3% de velocidad de movimiento",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_buho",
+   "tipo": "carta",
+   "monstruo": "buho",
+   "nombre": "Carta de Búho",
+   "tramo": 1,
+   "nivel": 10,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "stats": {
+     "habilidad": 4
+    },
+    "mana": 5
+   },
+   "texto": "+4 Habilidad y +5% de maná máximo",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_mapache",
+   "tipo": "carta",
+   "monstruo": "mapache",
+   "nombre": "Carta de Mapache",
+   "tramo": 2,
+   "nivel": 12,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "cualquiera",
+   "efectos": {
+    "pociones": 10
+   },
+   "texto": "+10% de probabilidad de que caigan pociones",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cangrejo",
+   "tipo": "carta",
+   "monstruo": "cangrejo",
+   "nombre": "Carta de Cangrejo",
+   "tramo": 2,
+   "nivel": 15,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "stats": {
+     "defensa": 4
+    }
+   },
+   "texto": "+4 Defensa",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_gallo_bravo",
+   "tipo": "carta",
+   "monstruo": "gallo_bravo",
+   "nombre": "Carta de Gallo bravo",
+   "tramo": 2,
+   "nivel": 15,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "vel_ataque": 6
+   },
+   "texto": "+6% de velocidad de ataque",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_gaviota",
+   "tipo": "carta",
+   "monstruo": "gaviota",
+   "nombre": "Carta de Gaviota",
+   "tramo": 2,
+   "nivel": 20,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "stats": {
+     "agilidad": 4
+    }
+   },
+   "texto": "+4 Agilidad",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_sapo",
+   "tipo": "carta",
+   "monstruo": "sapo",
+   "nombre": "Carta de Sapo",
+   "tramo": 2,
+   "nivel": 20,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "veneno",
+     "prob": 0.05,
+     "dur": 4.0,
+     "valor": 0.3
+    }
+   },
+   "texto": "5% de envenenar al golpear",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_pulga_gigante",
+   "tipo": "carta",
+   "monstruo": "pulga_gigante",
+   "nombre": "Carta de Pulga gigante",
+   "tramo": 3,
+   "nivel": 24,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "pulgas",
+     "prob": 0.06,
+     "dur": 3.0,
+     "valor": 20
+    }
+   },
+   "texto": "6% de llenar de pulgas: el enemigo ataca un 20% más lento durante 3 s",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_pulpo",
+   "tipo": "carta",
+   "monstruo": "pulpo",
+   "nombre": "Carta de Pulpo",
+   "tramo": 3,
+   "nivel": 25,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "cegado",
+     "prob": 0.08,
+     "dur": 3.0,
+     "valor": 30
+    }
+   },
+   "texto": "8% de cegar: el enemigo falla el 30% de sus golpes durante 3 s",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_caracol_barro",
+   "tipo": "carta",
+   "monstruo": "caracol_barro",
+   "nombre": "Carta de Caracol de barro",
+   "tramo": 3,
+   "nivel": 27,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "pantalones",
+   "efectos": {
+    "duracion": {
+     "frenado": 0.8,
+     "enredado": 0.8
+    }
+   },
+   "texto": "−20% de duración de frenado y enredado sobre ti",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cabra_montes",
+   "tipo": "carta",
+   "monstruo": "cabra_montes",
+   "nombre": "Carta de Cabra montés",
+   "tramo": 3,
+   "nivel": 30,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "salto": 0.5
+   },
+   "texto": "+0,5 bloques de salto",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cocodrilo",
+   "tipo": "carta",
+   "monstruo": "cocodrilo",
+   "nombre": "Carta de Cocodrilo",
+   "tramo": 3,
+   "nivel": 30,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "derribado",
+     "prob": 0.06,
+     "dur": 1.0,
+     "valor": 0
+    }
+   },
+   "texto": "6% de derribar durante 1 s",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_oso_nieves",
+   "tipo": "carta",
+   "monstruo": "oso_nieves",
+   "nombre": "Carta de Oso de las nieves",
+   "tramo": 4,
+   "nivel": 35,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "vida": 6
+   },
+   "texto": "+6% de vida máxima",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_dragon_esmeralda",
+   "tipo": "carta",
+   "monstruo": "dragon_esmeralda",
+   "nombre": "Carta de Dragón Esmeralda",
+   "tramo": 4,
+   "nivel": 40,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "armadura",
+   "efectos": {
+    "escudo": {
+     "umbral": 0.3,
+     "pct": 0.15,
+     "espera": 60.0
+    }
+   },
+   "texto": "Al bajar del 30% de vida, un escudo que absorbe el 15% de tu vida (cada 60 s)",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_escorpion",
+   "tipo": "carta",
+   "monstruo": "escorpion",
+   "nombre": "Carta de Escorpión",
+   "tramo": 4,
+   "nivel": 40,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "veneno",
+     "prob": 0.06,
+     "dur": 4.0,
+     "valor": 0.45
+    }
+   },
+   "texto": "6% de envenenar (más fuerte que el del Sapo)",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_murcielago",
+   "tipo": "carta",
+   "monstruo": "murcielago",
+   "nombre": "Carta de Murciélago",
+   "tramo": 5,
+   "nivel": 44,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "robo_vida": 0.03
+   },
+   "texto": "Robas el 3% del daño que haces como vida",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_salamandra_lava",
+   "tipo": "carta",
+   "monstruo": "salamandra_lava",
+   "nombre": "Carta de Salamandra de lava",
+   "tramo": 5,
+   "nivel": 47,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "quemado",
+     "prob": 0.06,
+     "dur": 3.0,
+     "valor": 0.4
+    }
+   },
+   "texto": "6% de quemar",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cangrejo_gigante",
+   "tipo": "carta",
+   "monstruo": "cangrejo_gigante",
+   "nombre": "Carta de Cangrejo gigante",
+   "tramo": 5,
+   "nivel": 50,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "recibido": -5
+   },
+   "texto": "−5% de daño recibido",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_dragon_fuego",
+   "tipo": "carta",
+   "monstruo": "dragon_fuego",
+   "nombre": "Carta de Dragón de Fuego",
+   "tramo": 5,
+   "nivel": 50,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "arma",
+   "efectos": {
+    "poder": 8
+   },
+   "texto": "+8% de daño de habilidades",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_rata_ruinas",
+   "tipo": "carta",
+   "monstruo": "rata_ruinas",
+   "nombre": "Carta de Rata de las ruinas",
+   "tramo": 6,
+   "nivel": 51,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "cualquiera",
+   "efectos": {
+    "cura_pociones": 10
+   },
+   "texto": "Las pociones curan un 10% más",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_gaviota_marina",
+   "tipo": "carta",
+   "monstruo": "gaviota_marina",
+   "nombre": "Carta de Gaviota marina",
+   "tramo": 6,
+   "nivel": 52,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "vel_ataque": 8
+   },
+   "texto": "+8% de velocidad de ataque",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_murcielago_cripta",
+   "tipo": "carta",
+   "monstruo": "murcielago_cripta",
+   "nombre": "Carta de Murciélago de la cripta",
+   "tramo": 6,
+   "nivel": 54,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "noche": 0.08
+   },
+   "texto": "+8% de daño de noche",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_rata_desierto",
+   "tipo": "carta",
+   "monstruo": "rata_desierto",
+   "nombre": "Carta de Rata del desierto",
+   "tramo": 6,
+   "nivel": 55,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "pantalones",
+   "efectos": {
+    "stats": {
+     "agilidad": 6
+    }
+   },
+   "texto": "+6 Agilidad",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_sapo_venenoso",
+   "tipo": "carta",
+   "monstruo": "sapo_venenoso",
+   "nombre": "Carta de Sapo venenoso",
+   "tramo": 6,
+   "nivel": 55,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "veneno",
+     "prob": 0.08,
+     "dur": 4.0,
+     "valor": 0.6
+    }
+   },
+   "texto": "8% de envenenar fuerte",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_escorpion_antiguo",
+   "tipo": "carta",
+   "monstruo": "escorpion_antiguo",
+   "nombre": "Carta de Escorpión antiguo",
+   "tramo": 6,
+   "nivel": 57,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "inmune": [
+     "veneno"
+    ]
+   },
+   "texto": "Inmune al veneno",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_pulga_selva",
+   "tipo": "carta",
+   "monstruo": "pulga_selva",
+   "nombre": "Carta de Pulga de la selva",
+   "tramo": 6,
+   "nivel": 58,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "pulgas",
+     "prob": 0.08,
+     "dur": 3.0,
+     "valor": 30
+    }
+   },
+   "texto": "8% de pulgas: el enemigo ataca un 30% más lento",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_escorpion_desierto",
+   "tipo": "carta",
+   "monstruo": "escorpion_desierto",
+   "nombre": "Carta de Escorpión del desierto",
+   "tramo": 6,
+   "nivel": 59,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "stats": {
+     "critico": 6
+    },
+    "critico_danio": 10
+   },
+   "texto": "+6 Crítico y los críticos hacen un 10% más de daño",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_buho_del_rey",
+   "tipo": "carta",
+   "monstruo": "buho_del_rey",
+   "nombre": "Carta de Búho del Rey",
+   "tramo": 6,
+   "nivel": 60,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "poder": 10
+   },
+   "texto": "+10% de poder de habilidades (daño y curación)",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_cabra_hielo",
+   "tipo": "carta",
+   "monstruo": "cabra_hielo",
+   "nombre": "Carta de Cabra de hielo",
+   "tramo": 6,
+   "nivel": 60,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "frenado",
+     "prob": 0.06,
+     "dur": 2.0,
+     "valor": 30
+    }
+   },
+   "texto": "6% de frenar al enemigo un 30% durante 2 s",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_caiman",
+   "tipo": "carta",
+   "monstruo": "caiman",
+   "nombre": "Carta de Caimán de la selva",
+   "tramo": 7,
+   "nivel": 61,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "contra_control": 0.12
+   },
+   "texto": "+12% de daño a enemigos frenados, enredados o derribados",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_gaviota_tormenta",
+   "tipo": "carta",
+   "monstruo": "gaviota_tormenta",
+   "nombre": "Carta de Gaviota de la tormenta",
+   "tramo": 7,
+   "nivel": 61,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "velocidad": 8
+   },
+   "texto": "+8% de velocidad de movimiento",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_lagarto_arena",
+   "tipo": "carta",
+   "monstruo": "lagarto_arena",
+   "nombre": "Carta de Lagarto de arena",
+   "tramo": 7,
+   "nivel": 63,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "esquivar": 0.08
+   },
+   "texto": "8% de esquivar golpes",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_oso_glacial",
+   "tipo": "carta",
+   "monstruo": "oso_glacial",
+   "nombre": "Carta de Oso glacial",
+   "tramo": 7,
+   "nivel": 64,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "vida": 10
+   },
+   "texto": "+10% de vida máxima",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_carnero_rayo",
+   "tipo": "carta",
+   "monstruo": "carnero_rayo",
+   "nombre": "Carta de Carnero del rayo",
+   "tramo": 7,
+   "nivel": 65,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "aturdido",
+     "prob": 0.05,
+     "dur": 1.0,
+     "valor": 0
+    }
+   },
+   "texto": "5% de aturdir durante 1 s",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_dragon_esmeralda_anciano",
+   "tipo": "carta",
+   "monstruo": "dragon_esmeralda_anciano",
+   "nombre": "Carta de Dragón Esmeralda Anciano",
+   "tramo": 7,
+   "nivel": 65,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "armadura",
+   "efectos": {
+    "regeneracion": 2.0
+   },
+   "texto": "Regeneras vida al doble de rápido",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_murcielago_electrico",
+   "tipo": "carta",
+   "monstruo": "murcielago_electrico",
+   "nombre": "Carta de Murciélago eléctrico",
+   "tramo": 7,
+   "nivel": 69,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "rayo": {
+     "prob": 0.1,
+     "saltos": 2,
+     "factor": 0.5
+    }
+   },
+   "texto": "10% de lanzar un rayo que salta a 2 enemigos cercanos",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_buho_nival",
+   "tipo": "carta",
+   "monstruo": "buho_nival",
+   "nombre": "Carta de Búho nival",
+   "tramo": 7,
+   "nivel": 70,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "congelado",
+     "prob": 0.08,
+     "dur": 1.5,
+     "valor": 0
+    }
+   },
+   "texto": "8% de congelar durante 1,5 s",
+   "color": "#f0b8ff"
+  },
+  {
+   "id": "carta_murcielago_sombrio",
+   "tipo": "carta",
+   "monstruo": "murcielago_sombrio",
+   "nombre": "Carta de Murciélago sombrío",
+   "tramo": 8,
+   "nivel": 71,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "robo_vida": 0.06
+   },
+   "texto": "Robas el 6% del daño que haces como vida",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_salamandra_ignea",
+   "tipo": "carta",
+   "monstruo": "salamandra_ignea",
+   "nombre": "Carta de Salamandra ígnea",
+   "tramo": 8,
+   "nivel": 71,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "armadura",
+   "efectos": {
+    "inmune": [
+     "quemado"
+    ]
+   },
+   "texto": "Inmune a quemado",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_cuervo_sombras",
+   "tipo": "carta",
+   "monstruo": "cuervo_sombras",
+   "nombre": "Carta de Cuervo de las sombras",
+   "tramo": 8,
+   "nivel": 74,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "casco",
+   "efectos": {
+    "inmune": [
+     "cegado",
+     "eclipsado"
+    ]
+   },
+   "texto": "Inmune a cegado y eclipsado",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_escorpion_magma",
+   "tipo": "carta",
+   "monstruo": "escorpion_magma",
+   "nombre": "Carta de Escorpión de magma",
+   "tramo": 8,
+   "nivel": 75,
+   "rango": "normal",
+   "jefe": false,
+   "pieza": "arma",
+   "efectos": {
+    "proc": {
+     "estado": "quemado",
+     "prob": 0.08,
+     "dur": 3.0,
+     "valor": 0.7
+    }
+   },
+   "texto": "8% de quemar fuerte",
+   "color": "#e8e0c8"
+  },
+  {
+   "id": "carta_mapache_espectral",
+   "tipo": "carta",
+   "monstruo": "mapache_espectral",
+   "nombre": "Carta de Mapache espectral",
+   "tramo": 8,
+   "nivel": 78,
+   "rango": "minijefe",
+   "jefe": false,
+   "pieza": "zapatos",
+   "efectos": {
+    "invisible": {
+     "prob": 0.05,
+     "dur": 2.0
+    }
+   },
+   "texto": "Al recibir un golpe, 5% de volverte invisible durante 2 s",
+   "color": "#9fd8ff"
+  },
+  {
+   "id": "carta_dragon_fuego_anciano",
+   "tipo": "carta",
+   "monstruo": "dragon_fuego_anciano",
+   "nombre": "Carta de Dragón de Fuego Anciano",
+   "tramo": 8,
+   "nivel": 80,
+   "rango": "jefe",
+   "jefe": true,
+   "pieza": "arma",
+   "efectos": {
+    "danio": 15,
+    "quemado_doble": true
+   },
+   "texto": "+15% de todo tu daño y tus quemaduras duran el doble",
+   "color": "#f0b8ff"
+  }
+ ],
+ "prob_carta": 0.0001,
+ "ranuras": {
+  "normal": 1,
+  "superior": 1,
+  "epico": 2,
+  "legendario": 3
+ }
 }
