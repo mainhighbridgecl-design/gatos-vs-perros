@@ -82,6 +82,8 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
 		# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
 		Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
+		if not Red.en_mundo:
+			_soltar_oro_local(d)                 # en línea el oro lo da el servidor (con la experiencia)
 		_soltar_botin(d)
 
 
@@ -117,6 +119,22 @@ func _soltar_botin(d: Dictionary) -> void:
 	for id in sale:
 		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
 		botin.emit(id, "%d" % entro if entro > 0 else "lleno")
+
+
+static var _reglas_oro := {}
+
+
+## Oro sin conexión, con las mismas reglas que el servidor (juego/datos/mercado.json).
+func _soltar_oro_local(d: Dictionary) -> void:
+	if _reglas_oro.is_empty():
+		var r0 = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mercado.json"))
+		_reglas_oro = r0 if r0 is Dictionary else {"oro": {"normal": {}}}
+	var reglas := _reglas_oro
+	var r: Dictionary = reglas["oro"].get(str(d.get("rango", "normal")), reglas["oro"]["normal"])
+	if randf() >= float(r.get("prob", 0.0)):
+		return
+	var n := int(floor(float(r.get("base", 1)) + int(d.get("nivel", 1)) * float(r.get("por_nivel", 0.0))))
+	Red.sumar_oro_local(randi_range(maxi(1, ceili(n / 2.0)), maxi(1, n)))
 
 
 static func _sumar(d: Dictionary, id: String, n: int) -> void:
