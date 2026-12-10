@@ -89,6 +89,7 @@ func _armar_boton_ojo() -> void:
 	b.offset_top = 372.0 if tactil() else 262.0
 	b.offset_bottom = b.offset_top + 96.0
 	b.presionado.connect(func() -> void: primera_persona.emit())
+	b.visible = false                       # una sola vista (detrás del personaje): el botón del ojo no se muestra
 	$Raiz.add_child(b)
 	boton_ojo = b
 

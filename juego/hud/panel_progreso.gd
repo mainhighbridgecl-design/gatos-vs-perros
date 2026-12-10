@@ -17,6 +17,9 @@ const BotsH := preload("res://juego3d/bots/bots.gd")
 ##                (monedas de batalla): equipo de batalla (fuerte contra jugadores) y consumibles.
 ##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (5 slots x 4 rarezas); la receta de la
 ##                tocada (tienes / pide) con Forjar; abajo la bolsa: materiales del tramo y usables con Usar.
+##                Tocar un material (en la receta o en la bolsa) abre "Dónde conseguirlo": qué monstruos lo sueltan,
+##                con qué probabilidad por derrota y en qué zonas viven; "Marcar" pone el marcador del mapa en el
+##                punto de aparición más cercano de ese monstruo.
 ## Solo muestra y llama a la API de Progresion (juego3d/progresion/progresion.gd); las reglas están allá.
 ## Arte de arte/hud: panel_grande, panel_chico, iconos habilidad_* / pasiva_*, slots, marcos y barras.
 ## Todo está medido en la pantalla de diseño (1920x1080) con blancos grandes para el dedo.
@@ -63,6 +66,8 @@ var _tramo := 0                     # tramo mostrado en la forja (0 = el del niv
 var _sel_forja := ""                # pieza elegida en la forja
 var _forjado := ""                  # la última pieza forjada (para ofrecer Equipar)
 var _ranura := -1                   # ranura de carta tocada en la ficha del objeto (-1 ninguna)
+var _donde := ""                    # forja: material del que se muestra "Dónde conseguirlo" ("" = cerrado)
+var _donde_pagina := 0
 var _carta_elegida := ""            # carta de la bolsa tocada para ponerla (se ve su efecto antes de Poner)
 var _seleccion := ""                # id de la habilidad mostrada en la ficha
 var _contenido: Control
@@ -1396,6 +1401,8 @@ func _armar_forja() -> void:
 	_ficha_receta(Vector2(790, 84), Vector2(_contenido.size.x - 790, 584))
 	# --- abajo: bolsa
 	_bolsa(Vector2(0, 684), Vector2(_contenido.size.x, _contenido.size.y - 684))
+	if _donde != "":
+		_ventana_donde()
 
 
 func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
@@ -1431,9 +1438,9 @@ func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
 		var c := Progresion.cosa(str(m))
 		var tiene := progreso.cuantos(str(m))
 		var pide := int(receta[m])
-		var ln := _etiqueta(str(c.get("nombre", m)), 24, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
-		ln.position = Vector2(30, y)
-		caja.add_child(ln)
+		var bm := _boton_material(str(m), str(c.get("nombre", m)), 24, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+		bm.position = Vector2(22, y - 4)
+		caja.add_child(bm)
 		var lc := _etiqueta("%d / %d" % [tiene, pide], 24, VERDE if tiene >= pide else ROJO)
 		lc.position = Vector2(tam.x - 190, y)
 		lc.size = Vector2(150, 32)
@@ -1570,6 +1577,226 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 		caja.add_child(bp)
 
 
+## Nombre de un material que se puede tocar (subrayado): abre "Dónde conseguirlo".
+func _boton_material(id: String, nombre: String, tam: int, color: Color) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.text = nombre + "  ⓘ"
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", tam)
+	for estado in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(estado, color if estado == "font_color" else color.lightened(0.3))
+	b.size = Vector2(380, 40)
+	b.name = "Material_" + id
+	b.tooltip_text = "Dónde conseguirlo"
+	b.pressed.connect(func() -> void:
+		_donde = id
+		_donde_pagina = 0
+		_redibujar())
+	return b
+
+
+static var _monstruos_cache := []
+static var _zonas_cache := {}
+static var _puntos_cache := {}
+
+
+static func _datos_monstruos() -> void:
+	if not _monstruos_cache.is_empty():
+		return
+	var dm = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/monstruos.json"))
+	_monstruos_cache = dm.get("monstruos", []) if dm is Dictionary else []
+	var di = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
+	if di is Dictionary:
+		for z in di.get("zonas", []):
+			_zonas_cache[str(z["id"])] = str(z["nombre"])
+		for pt in di.get("monstruos", []):
+			if not _puntos_cache.has(str(pt["tipo"])):
+				_puntos_cache[str(pt["tipo"])] = []
+			_puntos_cache[str(pt["tipo"])].append(Vector2(float(pt["x"]), float(pt["z"])))
+
+
+## Qué monstruos sueltan un material y con qué probabilidad por derrota (las mismas reglas que el botín:
+## juego3d/combate/monstruos.gd y forja.json). [{id, nombre, nivel, rango, prob, zonas: [nombres]}], de más a menos.
+static func donde_conseguir(id: String) -> Array:
+	_datos_monstruos()
+	var c := Progresion.cosa(id)
+	if c.is_empty() or str(c.get("tipo", "")) != "material":
+		return []
+	var t := int(c.get("tramo", 0))
+	var clase := str(c.get("clase", "comun"))
+	var botin: Dictionary = Progresion.forja().get("botin", {})
+	var r := []
+	for m in _monstruos_cache:
+		if Progresion.tramo_de_nivel(int(m.get("nivel", 1))) != t or (m.get("zonas", []) as Array).is_empty():
+			continue
+		var b: Dictionary = botin.get(str(m.get("rango", "normal")), botin.get("normal", {}))
+		var com := float(b.get("comun", 0.0))
+		var extra := float(b.get("comun_extra", 0.0))
+		var prob := 0.0
+		if id.ends_with("_a"):               # el común sale 60% "a"; el extra, 40% "a"
+			prob = 1.0 - (1.0 - com * 0.6) * (1.0 - extra * 0.4)
+		elif id.ends_with("_b"):
+			prob = 1.0 - (1.0 - com * 0.4) * (1.0 - extra * 0.6)
+		elif clase == "esencia":
+			prob = float(b.get("esencia", 0.0))
+		elif clase == "nucleo":
+			prob = float(b.get("nucleo", 0.0))
+		if prob <= 0.0:
+			continue
+		var zonas := []
+		for z in m.get("zonas", []):
+			var nz: String = _zonas_cache.get(str(z), str(z))
+			if not nz in zonas:
+				zonas.append(nz)
+		r.append({"id": str(m["id"]), "nombre": str(m.get("nombre", m["id"])), "nivel": int(m.get("nivel", 1)),
+			"rango": str(m.get("rango", "normal")), "prob": prob, "zonas": zonas})
+	r.sort_custom(func(a, b): return a["prob"] > b["prob"] if a["prob"] != b["prob"] else a["nivel"] < b["nivel"])
+	return r
+
+
+static func _texto_prob(p: float) -> String:
+	if p >= 0.995:
+		return "100%"
+	if p >= 0.1:
+		return "%d%%" % int(round(p * 100))
+	if p >= 0.01:
+		return "%.1f%%" % (p * 100)
+	return "%.2f%%" % (p * 100)
+
+
+const NOMBRE_RANGO := {"normal": "", "minijefe": " · Minijefe", "jefe": " · Jefe"}
+const DONDE_POR_PAGINA := 5
+
+
+## Ventana "Dónde conseguirlo" sobre la forja.
+func _ventana_donde() -> void:
+	var c := Progresion.cosa(_donde)
+	var lista := donde_conseguir(_donde)
+	var fondo := Panel.new()
+	fondo.name = "VentanaDonde"
+	var est := _estilo(1.5).duplicate()
+	if est is StyleBoxFlat:
+		(est as StyleBoxFlat).bg_color.a = 1.0          # opaca: que no se lea lo de atrás
+	fondo.add_theme_stylebox_override("panel", est)
+	fondo.position = Vector2(150, 60)
+	fondo.size = Vector2(1260, 720)
+	fondo.mouse_filter = MOUSE_FILTER_STOP
+	var tapa := ColorRect.new()                  # capa sólida detrás: que no se lea la forja de abajo
+	tapa.color = Color(0.11, 0.08, 0.12)
+	tapa.position = fondo.position + Vector2(6, 6)
+	tapa.size = fondo.size - Vector2(12, 12)
+	tapa.mouse_filter = MOUSE_FILTER_STOP
+	_contenido.add_child(tapa)
+	_contenido.add_child(fondo)
+	var t := _etiqueta("Dónde conseguir: %s" % c.get("nombre", _donde), 30, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+	t.position = Vector2(30, 18)
+	fondo.add_child(t)
+	var st := _etiqueta("Probabilidad de que caiga al derrotar a cada monstruo (los minijefes y jefes sueltan más de uno).", 19, GRIS)
+	st.position = Vector2(30, 64)
+	fondo.add_child(st)
+	var bc := _boton("Cerrar", 24)
+	bc.position = Vector2(fondo.size.x - 200, 16)
+	bc.size = Vector2(180, 64)
+	bc.name = "CerrarDonde"
+	bc.pressed.connect(func() -> void:
+		_donde = ""
+		_redibujar())
+	fondo.add_child(bc)
+	if lista.is_empty():
+		var l := _etiqueta("Ningún monstruo lo suelta por ahora.", 24, GRIS)
+		l.position = Vector2(30, 120)
+		fondo.add_child(l)
+		return
+	var paginas := ceili(lista.size() / float(DONDE_POR_PAGINA))
+	_donde_pagina = clampi(_donde_pagina, 0, paginas - 1)
+	var y := 108.0
+	for i in range(_donde_pagina * DONDE_POR_PAGINA, mini(lista.size(), (_donde_pagina + 1) * DONDE_POR_PAGINA)):
+		var m: Dictionary = lista[i]
+		var fila := Panel.new()
+		fila.add_theme_stylebox_override("panel", _estilo(0.9))
+		fila.position = Vector2(24, y)
+		fila.size = Vector2(fondo.size.x - 48, 104)
+		fila.mouse_filter = MOUSE_FILTER_IGNORE
+		fondo.add_child(fila)
+		var n := _etiqueta("%s  ·  Nv %d%s" % [m["nombre"], m["nivel"], NOMBRE_RANGO.get(m["rango"], "")], 26,
+			DORADO if m["rango"] != "normal" else CREMA)
+		n.position = Vector2(20, 10)
+		fila.add_child(n)
+		var z := _etiqueta("Vive en: " + ", ".join(m["zonas"]), 20, GRIS)
+		z.position = Vector2(20, 56)
+		z.clip_text = true
+		fila.add_child(z)
+		z.size = Vector2(fila.size.x - 470, 32)
+		var lp := _etiqueta(_texto_prob(float(m["prob"])), 34, VERDE if float(m["prob"]) >= 0.3 else CREMA)
+		lp.position = Vector2(fila.size.x - 430, 26)
+		lp.size = Vector2(170, 50)
+		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		fila.add_child(lp)
+		var bm := _boton("Marcar", 22)
+		bm.position = Vector2(fila.size.x - 220, 20)
+		bm.size = Vector2(196, 64)
+		bm.name = "Marcar_" + str(m["id"])
+		var mid := str(m["id"])
+		bm.disabled = not _puntos_cache.has(mid)
+		bm.pressed.connect(func() -> void: _marcar_monstruo(mid, str(m["nombre"])))
+		fila.add_child(bm)
+		y += 112.0
+	if paginas > 1:
+		var pag := Control.new()
+		fondo.add_child(pag)
+		var a := _boton("◀", 24)
+		a.position = Vector2(fondo.size.x / 2 - 120, fondo.size.y - 74)
+		a.size = Vector2(64, 58)
+		a.disabled = _donde_pagina <= 0
+		a.pressed.connect(func() -> void:
+			_donde_pagina -= 1
+			_redibujar())
+		fondo.add_child(a)
+		var lp := _etiqueta("%d / %d" % [_donde_pagina + 1, paginas], 22, CREMA)
+		lp.position = Vector2(fondo.size.x / 2 - 50, fondo.size.y - 62)
+		lp.size = Vector2(100, 34)
+		lp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fondo.add_child(lp)
+		var b := _boton("▶", 24)
+		b.position = Vector2(fondo.size.x / 2 + 56, fondo.size.y - 74)
+		b.size = Vector2(64, 58)
+		b.disabled = _donde_pagina >= paginas - 1
+		b.pressed.connect(func() -> void:
+			_donde_pagina += 1
+			_redibujar())
+		fondo.add_child(b)
+
+
+## Pone el marcador del mapa en el punto de aparición de ese monstruo más cercano al jugador y cierra el panel.
+func _marcar_monstruo(id: String, nombre: String) -> void:
+	var hud := get_parent()
+	while hud != null and not hud.has_method("poner_marcador"):
+		hud = hud.get_parent()
+	if hud == null:
+		return
+	var yo := Vector2.ZERO
+	var j = hud.get("_jugador_mapa")
+	if j != null and is_instance_valid(j):
+		yo = Vector2(j.global_position.x, j.global_position.z)
+	var mejor := Vector2.ZERO
+	var dist := INF
+	for p in _puntos_cache.get(id, []):
+		var d: float = (p as Vector2).distance_squared_to(yo)
+		if d < dist:
+			dist = d
+			mejor = p
+	if dist == INF:
+		return
+	hud.poner_marcador(Vector2(floorf(mejor.x), floorf(mejor.y)))
+	if hud.has_method("avisar_botin"):
+		hud.avisar_botin("Marcado en el mapa: %s (%d bloques)" % [nombre, int(sqrt(dist))], Color(1.0, 0.85, 0.35))
+	Son.ef("ui_confirmar")
+	_donde = ""
+	cerrar_panel()
+
+
 ## Bolsa: los 4 materiales del tramo mostrado y los usables que tiene (con Usar).
 func _bolsa(pos: Vector2, tam: Vector2) -> void:
 	var t := _etiqueta("Bolsa", 24, DORADO)
@@ -1594,6 +1821,19 @@ func _bolsa(pos: Vector2, tam: Vector2) -> void:
 		caja.mouse_filter = MOUSE_FILTER_IGNORE
 		caja.name = "Bolsa_" + id
 		_contenido.add_child(caja)
+		if str(c.get("tipo", "")) == "material":           # tocar el material: dónde conseguirlo
+			var toque := Button.new()
+			toque.flat = true
+			toque.focus_mode = Control.FOCUS_NONE
+			toque.position = Vector2.ZERO
+			toque.size = Vector2(170, 90)
+			toque.name = "Donde_" + id
+			toque.tooltip_text = "Dónde conseguirlo"
+			toque.pressed.connect(func() -> void:
+				_donde = id
+				_donde_pagina = 0
+				_redibujar())
+			caja.add_child(toque)
 		var ln := _etiqueta(str(c["nombre"]), 16, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
 		ln.position = Vector2(8, 6)
 		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
