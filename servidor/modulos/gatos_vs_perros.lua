@@ -21,7 +21,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
                          (eq = {slot: rareza} de lo que lleva puesto, para que los demás vean su equipo)
                          OP_GOLPE   {atacante, objetivo, danio, vida}
                          OP_KO      {atacante, objetivo}
-                         OP_REAPARECER {objetivo}         el cliente lo pone en la base de su bando
+                         OP_REAPARECER {objetivo, x, y, z} en la base de su bando (gatos: Bosque de los Bigotes,
+                                                          perros: Prados del Hueso; "aparicion" de indice.json)
     servidor -> uno      OP_PROGRESO_SERVIDOR {progreso, motivo}  si rechazó lo que mandó: vuelve a lo válido
                          OP_EXP     {cantidad, nivel, exp}  experiencia ganada por un KO en PvP
     servidor -> otros    OP_HABILIDAD_VISTA {lanzador, id, x, z, dx, dz, px, pz}  para dibujar el efecto
@@ -139,18 +140,39 @@ for _, m in ipairs(leer_json("datos/monstruos.json").monstruos or {}) do
   end
   MONSTRUOS[m.id] = { zonas = zonas, exp = m.exp or 0 }
 end
-for _, z in ipairs(leer_json("datos/mundo/indice.json").zonas or {}) do
+-- bases de cada bando (gatos: Bosque de los Bigotes; perros: Prados del Hueso, en su isla)
+local INDICE = leer_json("datos/mundo/indice.json")
+local BASES = {}
+for bando, p in pairs(INDICE.aparicion or {}) do
+  BASES[bando] = { x = p.x + 0.5, y = p.y or 0, z = p.z + 0.5 }
+end
+for _, z in ipairs(INDICE.zonas or {}) do
   local o = z.origen or { x = 0, z = 0 }
-  table.insert(ZONAS, { id = z.id, x0 = o.x, z0 = o.z, x1 = o.x + (z.ancho or 0), z1 = o.z + (z.largo or 0) })
+  table.insert(ZONAS, { id = z.id, bando = z.bando, x0 = o.x, z0 = o.z, x1 = o.x + (z.ancho or 0), z1 = o.z + (z.largo or 0) })
 end
 
-local function zona_de(x, z)
+local function zona_en(x, z)
   for _, zn in ipairs(ZONAS) do
     if x >= zn.x0 and x < zn.x1 and z >= zn.z0 and z < zn.z1 then
-      return zn.id
+      return zn
     end
   end
   return nil
+end
+
+local function zona_de(x, z)
+  local zn = zona_en(x, z)
+  return zn and zn.id or nil
+end
+
+-- Un perro guardado en la isla de los gatos (la base perruna vieja estaba en su Fortaleza) entra en su base nueva.
+-- Lo mismo hace el cliente (juego3d/red/bases.gd fuera_de_casa).
+local function fuera_de_casa(bando, x, z)
+  if bando ~= "perros" or not x or not z then
+    return false
+  end
+  local zn = zona_en(x, z)
+  return zn ~= nil and zn.bando == "gatos"
 end
 
 local function raza_corta(raza)
@@ -691,9 +713,13 @@ function M.match_join(_, _, _, state, presences)
     local p = leer_personaje(pr.user_id)
     if p then
       local progreso = progreso_guardado(p)
+      local x, y, z = p.x, p.y, p.z
+      if fuera_de_casa(p.bando, x, z) and BASES[p.bando] then
+        x, y, z = BASES[p.bando].x, BASES[p.bando].y, BASES[p.bando].z
+      end
       state.jugadores[pr.user_id] = {
         presencia = pr, nombre = pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
-        x = p.x, y = p.y, z = p.z, a = 0, m = false,
+        x = x, y = y, z = z, a = 0, m = false,
         vida = VIDA_MAX, ko = 0, enfriamiento = 0,
       }
     end
@@ -792,7 +818,11 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       j.ko = j.ko - 1
       if j.ko == 0 then
         j.vida = VIDA_MAX
-        dispatcher.broadcast_message(OP_REAPARECER, nk.json_encode({ objetivo = id }))
+        local b = BASES[j.bando] or BASES.gatos
+        if b then                               -- reaparece en la base de su bando (el cliente se pone ahí)
+          j.x, j.y, j.z = b.x, b.y, b.z
+        end
+        dispatcher.broadcast_message(OP_REAPARECER, nk.json_encode({ objetivo = id, x = j.x, y = j.y, z = j.z }))
       end
     end
   end

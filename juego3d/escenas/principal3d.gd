@@ -76,7 +76,7 @@ func _ready() -> void:
 		nombre = Red.nombre
 		raza = str(Red.personaje.get("raza", raza))
 		var p: Dictionary = Red.personaje
-		if p.has("x") and p.get("x") != null:
+		if p.has("x") and p.get("x") != null and not Bases.fuera_de_casa(str(p.get("bando", "gatos")), float(p["x"]), float(p["z"])):
 			inicio = Vector2i(floori(float(p["x"])), floori(float(p["z"])))
 		else:
 			var b := Bases.base(str(p.get("bando", "gatos")))
@@ -97,7 +97,7 @@ func _ready() -> void:
 	Red.exp_ganada.connect(_al_ganar_exp)
 	Red.progreso_servidor.connect(_al_corregir_progreso)
 
-	var celda_muneco := Bases.muneco()
+	var celda_muneco := Bases.muneco(str(Red.personaje.get("bando", "gatos")))
 	mundo.preparar(celda_muneco)
 	muneco.mundo = mundo
 	muneco.colocar(celda_muneco)
