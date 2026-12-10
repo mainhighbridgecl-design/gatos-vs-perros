@@ -230,4 +230,41 @@
     }
   }
 
+  /* ---------- 8. Fallback: si falta una imagen, dibujar un emblema ---------- */
+  var GATO = "M9 8l6 5h18l6-5v19a13 13 0 0 1-13 13h-4A13 13 0 0 1 9 27z";
+  var PERRO = "M9 5l6 4h18l6-4v21a14 14 0 0 1-14 14h-2A14 14 0 0 1 9 26zM9 19l-4 8h5zM39 19l4 8h-5z";
+
+  function emblema(img) {
+    if (!img || img.dataset.fallback === "1") return;
+    img.dataset.fallback = "1";
+
+    var caja = document.createElement("span");
+    var bando = "";
+    var padre = img.closest(".raza");
+    if (padre) bando = padre.classList.contains("perros") ? "perros" : "gatos";
+
+    caja.className = "emblema " + (bando || "marca") + " " + (img.className || "");
+    caja.setAttribute("role", "img");
+    caja.setAttribute("aria-label", img.alt || "Feral Wars");
+
+    var d = bando === "perros" ? PERRO : GATO;
+    var tam = padre ? 58 : 34;
+    var svg =
+      '<svg viewBox="0 0 48 48" width="' + tam + '" height="' + tam + '" aria-hidden="true" focusable="false">' +
+      '<path d="' + d + '" fill="rgba(255,255,255,.9)"/>' +
+      '<circle cx="19" cy="24" r="2.4" fill="#17121b"/><circle cx="29" cy="24" r="2.4" fill="#17121b"/>' +
+      "</svg>";
+    caja.innerHTML = svg + (padre ? "<b>" + (img.alt || "") + "</b>" : "");
+
+    if (img.parentNode) img.parentNode.replaceChild(caja, img);
+  }
+
+  Array.prototype.forEach.call(
+    document.querySelectorAll('img[src^="/img/razas/"], .hero-icono, .marca-img'),
+    function (img) {
+      img.addEventListener("error", function () { emblema(img); });
+      if (img.complete && img.naturalWidth === 0) emblema(img);
+    }
+  );
+
 })();
