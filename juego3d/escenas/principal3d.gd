@@ -67,6 +67,7 @@ func poner_bots(si: bool) -> void:
 
 
 func _ready() -> void:
+	add_to_group("usar_cosa")               # el panel (bolsa de la forja) usa pociones y pergaminos por aquí
 	var nombre := "Mishi"
 	var raza := "gato_maine_coon"
 	var inicio: Vector2i = mundo.inicio
@@ -234,15 +235,61 @@ func _al_subir_nivel(n: int) -> void:
 const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "Épico", "legendario": "Legendario"}
 
 
+## Material o usable que soltó un monstruo (resultado: cuántos entraron, o "lleno" si ya tenía el máximo).
 func _al_recibir_botin(id: String, resultado: String) -> void:
-	var o := Progresion.objeto(id)
-	match str(o.get("rareza", "")):
-		"legendario": Son.ef("botin_legendario")
-		"epico": Son.ef("botin_epico")
+	var c := Progresion.cosa(id)
+	match str(c.get("clase", "")):
+		"nucleo": Son.ef("botin_legendario")
+		"esencia": Son.ef("botin_epico")
 		_: Son.ef("botin_recoger")
-	var que: String = {"equipado": "¡Te lo pusiste!", "guardado": "Guardado en el inventario", "lleno": "Inventario lleno"}[resultado]
-	aviso_region.mostrar(str(o.get("nombre", id)), "%s · %s" % [NOMBRE_RAREZA.get(str(o.get("rareza", "")), ""), que])
+	var color := Color(str(c.get("color", "#ffffff")))
+	if resultado == "lleno":
+		hud.avisar_botin("%s: ya tienes el máximo" % c.get("nombre", id), Color(0.8, 0.8, 0.8))
+	else:
+		hud.avisar_botin("+%s %s" % [resultado, c.get("nombre", id)], color.lerp(Color.WHITE, 0.35))
 	_guardar_local()
+
+
+# ------------------------------------------------------------------ usables (juego/datos/forja.json)
+
+var _espera_pocion := 0.0              # Time.get_ticks_msec() hasta el que no se puede tomar otra poción
+var _volviendo := false
+
+
+func usar_cosa(id: String) -> void:
+	var c := Progresion.cosa(id)
+	if c.is_empty() or Red.progreso == null or not is_instance_valid(jugador) or jugador.ko:
+		return
+	match str(c.get("efecto", "")):
+		"curar":
+			if Time.get_ticks_msec() < _espera_pocion:
+				hud.avisar_botin("Espera %d s para otra poción" % ceili((_espera_pocion - Time.get_ticks_msec()) / 1000.0), Color(0.85, 0.85, 0.85))
+				return
+			if jugador.vida < 0.0 or jugador.vida >= jugador.vida_max():
+				hud.avisar_botin("Ya tienes la vida llena", Color(0.85, 0.85, 0.85))
+				return
+			if Red.progreso.usar(id).is_empty():
+				return
+			_espera_pocion = Time.get_ticks_msec() + int(float(c.get("espera", 10.0)) * 1000.0)
+			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)))))
+			Son.ef("botin_recoger")
+			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6))
+			_guardar_local()
+		"regreso":
+			if _volviendo or Red.progreso.usar(id).is_empty():
+				return
+			_volviendo = true
+			_guardar_local()
+			aviso_region.mostrar("Volviendo a la base…", "Pergamino de regreso")
+			await get_tree().create_timer(float(c.get("espera", 3.0))).timeout
+			_volviendo = false
+			if not is_instance_valid(jugador) or jugador.ko:
+				return
+			var b := Bases.base(str(Red.personaje.get("bando", "gatos")))
+			var cb := Vector2i(floori(b.x), floori(b.z))
+			mundo.preparar(cb)
+			jugador.colocar(mundo.centro_celda(cb))
+			Son.ef("reaparecer")
 
 
 ## Perdió contra un monstruo: queda KO un momento y vuelve a la base de su bando con la vida llena.

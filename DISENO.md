@@ -72,7 +72,12 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
 
 ## Progresión (farmeo)
 - Niveles, puntos de estadísticas a repartir.
-- Loot por rareza: común, raro, épico, legendario (marcos `marco_objeto_*`).
+- Niveles hasta el 80.
+- **Botín y forja** (`herramientas/forja.py` -> `juego/datos/forja.json`): los monstruos no sueltan equipo listo, sueltan
+  materiales de su tramo (8 tramos de 10 niveles) y a veces usables (poción de vida por tramo, pergamino de regreso).
+  Con los materiales cualquier personaje forja desde el menú (pestaña Forja) las 5 piezas de su raza en cada tramo.
+  La rareza (normal, superior, épico, legendario; marcos `marco_objeto_*`) depende de la receta: normal y superior
+  con materiales comunes, épico además con esencias (minijefes y jefes), legendario además con un núcleo (jefes).
 - **Equipo**: inventario, crafteo, forja, **refinamiento** y **mejora** de equipo.
 - **Energía**: máximo 30, recupera 1 cada 10 min. Croquetas (gatos) / Huesitos (perros).
 

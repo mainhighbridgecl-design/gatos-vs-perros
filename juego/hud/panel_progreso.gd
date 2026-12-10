@@ -11,6 +11,8 @@ const BotsH := preload("res://juego3d/bots/bots.gd")
 ##                y, abajo, la ficha de la habilidad tocada: textos, Desbloquear / Mejorar y slots para equiparla.
 ##   EQUIPO:      el personaje en 3D con lo puesto y sus 5 slots alrededor (marco según rareza), el inventario
 ##                en grilla y la ficha del objeto tocado: rareza, nivel, bonos, comparación y Equipar / Quitar / Tirar.
+##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (5 slots x 4 rarezas); la receta de la
+##                tocada (tienes / pide) con Forjar; abajo la bolsa: materiales del tramo y usables con Usar.
 ## Solo muestra y llama a la API de Progresion (juego3d/progresion/progresion.gd); las reglas están allá.
 ## Arte de arte/hud: panel_grande, panel_chico, iconos habilidad_* / pasiva_*, slots, marcos y barras.
 ## Todo está medido en la pantalla de diseño (1920x1080) con blancos grandes para el dedo.
@@ -43,7 +45,10 @@ var raza_clase := ""
 var raza_juego := ""               # "gato_maine_coon" (para el modelo 3D con el equipo)
 var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
-var _pestana := 0                   # 0 stats, 1 habilidades
+var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja
+var _tramo := 0                     # tramo mostrado en la forja (0 = el del nivel del jugador)
+var _sel_forja := ""                # pieza elegida en la forja
+var _forjado := ""                  # la última pieza forjada (para ofrecer Equipar)
 var _seleccion := ""                # id de la habilidad mostrada en la ficha
 var _contenido: Control
 var _botones_pestana: Array[Button] = []
@@ -81,13 +86,20 @@ func _ready() -> void:
 	panel.name = "Panel"
 	add_child(panel)
 
-	for i in 4:
-		var b := _boton(["Stats", "Habilidades", "Equipo", "Opciones"][i], 34)
-		b.position = Vector2(40 + i * 330, 28)
-		b.size = Vector2(310, 88)
+	# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja (en pantalla la forja va antes
+	# de opciones; los índices se mantienen para quien abre una pestaña por número)
+	var orden := [0, 1, 2, 4, 3]
+	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja"]
+	_botones_pestana.resize(5)
+	for k in orden.size():
+		var i: int = orden[k]
+		var b := _boton(nombres[i], 32)
+		b.position = Vector2(40 + k * 266, 28)
+		b.size = Vector2(250, 88)
+		b.name = "Pestana_" + nombres[i]
 		b.pressed.connect(_elegir_pestana.bind(i))
 		panel.add_child(b)
-		_botones_pestana.append(b)
+		_botones_pestana[i] = b
 	var cerrar := _boton("Cerrar", 30)
 	cerrar.position = Vector2(TAM.x - 240, 28)
 	cerrar.size = Vector2(200, 88)
@@ -146,6 +158,8 @@ func _redibujar() -> void:
 		_armar_habilidades()
 	elif _pestana == 2:
 		_armar_equipo()
+	elif _pestana == 4:
+		_armar_forja()
 	else:
 		_armar_opciones()
 
@@ -878,6 +892,215 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 			var ll := _etiqueta("Inventario lleno", 22, ROJO)
 			ll.position = Vector2(der + 240, 46)
 			caja.add_child(ll)
+
+
+# ------------------------------------------------------------------ pestaña FORJA
+
+const ORDEN_SLOTS := ["casco", "armadura", "pantalones", "zapatos", "arma"]
+const ORDEN_RAREZAS := ["normal", "superior", "epico", "legendario"]
+
+
+func _armar_forja() -> void:
+	var p := progreso
+	var tramos: Array = Progresion.forja().get("tramos", [])
+	if tramos.is_empty():
+		var l := _etiqueta("No hay datos de forja.", 28, GRIS)
+		_contenido.add_child(l)
+		return
+	if _tramo <= 0:
+		_tramo = Progresion.tramo_de_nivel(p.nivel)
+	# --- arriba: tramos
+	for i in tramos.size():
+		var tr: Dictionary = tramos[i]
+		var t := int(tr["tramo"])
+		var b := _boton("%s %d–%d" % [tr["nombre"], int(tr["desde"]), int(tr["hasta"])], 19)
+		b.position = Vector2(i * 194, 0)
+		b.size = Vector2(186, 66)
+		b.name = "Tramo_%d" % t
+		var activo := t == _tramo
+		b.add_theme_stylebox_override("normal", _estilo(1.35 if activo else 0.8))
+		b.add_theme_color_override("font_color", Color(str(tr["color"])).lerp(Color.WHITE, 0.3) if activo else GRIS)
+		b.pressed.connect(func() -> void:
+			_tramo = t
+			_sel_forja = ""
+			_forjado = ""
+			_redibujar())
+		_contenido.add_child(b)
+	# --- izquierda: piezas de la raza en el tramo (filas: slot; columnas: rareza)
+	var piezas := {}
+	for o in p.piezas_forjables(_tramo):
+		piezas["%s/%s" % [o["slot"], o["rareza"]]] = o
+	for c in ORDEN_RAREZAS.size():
+		var lr := _etiqueta(NOMBRE_RAREZA[ORDEN_RAREZAS[c]], 20, COLOR_RAREZA[ORDEN_RAREZAS[c]])
+		lr.position = Vector2(160 + c * 150, 84)
+		lr.size = Vector2(140, 28)
+		lr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_contenido.add_child(lr)
+	for f in ORDEN_SLOTS.size():
+		var slot: String = ORDEN_SLOTS[f]
+		var ls := _etiqueta(NOMBRE_SLOT[slot], 22, CREMA)
+		ls.position = Vector2(0, 118 + f * 110)
+		ls.size = Vector2(150, 100)
+		ls.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_contenido.add_child(ls)
+		for c in ORDEN_RAREZAS.size():
+			var o: Dictionary = piezas.get("%s/%s" % [slot, ORDEN_RAREZAS[c]], {})
+			if o.is_empty():
+				continue
+			var id := str(o["id"])
+			var b := _casilla(id, Vector2(140, 100))
+			b.position = Vector2(160 + c * 150, 118 + f * 110)
+			b.name = "Forja_%s_%s" % [slot, ORDEN_RAREZAS[c]]
+			var se_puede := p.motivo_no_forjar(id) == ""
+			if not se_puede:
+				b.modulate = Color(0.72, 0.72, 0.76)
+			else:
+				var ok := _etiqueta("✓", 26, VERDE)
+				ok.position = Vector2(108, 64)
+				b.add_child(ok)
+			if id == _sel_forja:
+				var borde := _Borde.new()
+				borde.position = Vector2(-5, -5)
+				borde.size = Vector2(150, 110)
+				borde.mouse_filter = MOUSE_FILTER_IGNORE
+				b.add_child(borde)
+			b.pressed.connect(func() -> void:
+				_sel_forja = id
+				_forjado = ""
+				_redibujar())
+			_contenido.add_child(b)
+	# --- derecha: receta
+	_ficha_receta(Vector2(790, 84), Vector2(_contenido.size.x - 790, 584))
+	# --- abajo: bolsa
+	_bolsa(Vector2(0, 684), Vector2(_contenido.size.x, _contenido.size.y - 684))
+
+
+func _ficha_receta(pos: Vector2, tam: Vector2) -> void:
+	var caja := Panel.new()
+	caja.add_theme_stylebox_override("panel", _estilo(1.1))
+	caja.position = pos
+	caja.size = tam
+	caja.mouse_filter = MOUSE_FILTER_IGNORE
+	caja.name = "FichaReceta"
+	_contenido.add_child(caja)
+	var o := Progresion.objeto(_sel_forja)
+	if o.is_empty():
+		var l := _etiqueta("Toca una pieza para ver qué materiales pide.\n\nLos monstruos de cada tramo sueltan sus\nmateriales; las esencias y los núcleos, sobre\ntodo los minijefes y jefes.", 24, GRIS)
+		l.position = Vector2(30, 30)
+		caja.add_child(l)
+		return
+	var rareza := str(o.get("rareza", "normal"))
+	var n := _etiqueta(str(o["nombre"]), 32, COLOR_RAREZA[rareza])
+	n.position = Vector2(30, 16)
+	caja.add_child(n)
+	var d := _etiqueta("%s · %s · pide nivel %d" % [NOMBRE_RAREZA[rareza], NOMBRE_SLOT.get(str(o["slot"]), ""), int(o.get("nivel", 1))], 22, GRIS)
+	d.position = Vector2(30, 58)
+	caja.add_child(d)
+	var lb := _etiqueta(_texto_bonos(o.get("bonos", {})), 24, CREMA)
+	lb.position = Vector2(30, 92)
+	caja.add_child(lb)
+	var tit := _etiqueta("Materiales", 24, DORADO)
+	tit.position = Vector2(30, 140)
+	caja.add_child(tit)
+	var receta: Dictionary = o.get("receta", {})
+	var y := 178.0
+	for m in receta:
+		var c := Progresion.cosa(str(m))
+		var tiene := progreso.cuantos(str(m))
+		var pide := int(receta[m])
+		var ln := _etiqueta(str(c.get("nombre", m)), 24, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+		ln.position = Vector2(30, y)
+		caja.add_child(ln)
+		var lc := _etiqueta("%d / %d" % [tiene, pide], 24, VERDE if tiene >= pide else ROJO)
+		lc.position = Vector2(tam.x - 190, y)
+		lc.size = Vector2(150, 32)
+		lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		caja.add_child(lc)
+		y += 40.0
+	var motivo := progreso.motivo_no_forjar(_sel_forja)
+	if _forjado == _sel_forja:
+		var lf := _etiqueta("¡Forjado! Quedó en tu inventario.", 24, VERDE)
+		lf.position = Vector2(30, tam.y - 130)
+		caja.add_child(lf)
+		if progreso.motivo_no_equipar(_forjado) == "" and _forjado in progreso.inventario:
+			var be := _boton("Equipar", 28)
+			be.position = Vector2(30, tam.y - 96)
+			be.size = Vector2(220, 76)
+			be.name = "BotonEquiparForjado"
+			be.add_theme_color_override("font_color", DORADO)
+			var id := _forjado
+			be.pressed.connect(func() -> void:
+				progreso.equipar_objeto(id)
+				_forjado = ""
+				_redibujar())
+			caja.add_child(be)
+	var bf := _boton("Forjar", 32)
+	bf.position = Vector2(tam.x - 270, tam.y - 100)
+	bf.size = Vector2(240, 82)
+	bf.name = "BotonForjar"
+	bf.disabled = motivo != ""
+	bf.add_theme_color_override("font_color", DORADO)
+	bf.pressed.connect(func() -> void:
+		var id := _sel_forja
+		if progreso.forjar(id):
+			Son.ef("botin_legendario" if str(o.get("rareza")) == "legendario" else "botin_epico" if str(o.get("rareza")) == "epico" else "botin_recoger")
+			_forjado = id
+			_redibujar())
+	caja.add_child(bf)
+	if motivo != "" and _forjado != _sel_forja:
+		var lm := _etiqueta(motivo, 22, ROJO)
+		lm.position = Vector2(30, tam.y - 70)
+		caja.add_child(lm)
+
+
+## Bolsa: los 4 materiales del tramo mostrado y los usables que tiene (con Usar).
+func _bolsa(pos: Vector2, tam: Vector2) -> void:
+	var t := _etiqueta("Bolsa", 24, DORADO)
+	t.position = pos + Vector2(0, 46)
+	_contenido.add_child(t)
+	var cosas := []
+	for c in Progresion.forja().get("materiales", []):
+		if int(c["tramo"]) == _tramo:
+			cosas.append(c)
+	for c in Progresion.forja().get("usables", []):
+		if progreso.cuantos(str(c["id"])) > 0:
+			cosas.append(c)
+	var x := pos.x + 100
+	for c in cosas:
+		if x + 170 > pos.x + tam.x:
+			break
+		var id := str(c["id"])
+		var caja := Panel.new()
+		caja.add_theme_stylebox_override("panel", _estilo(0.95))
+		caja.position = Vector2(x, pos.y)
+		caja.size = Vector2(170, tam.y)
+		caja.mouse_filter = MOUSE_FILTER_IGNORE
+		caja.name = "Bolsa_" + id
+		_contenido.add_child(caja)
+		var ln := _etiqueta(str(c["nombre"]), 16, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
+		ln.position = Vector2(8, 6)
+		ln.size = Vector2(154, 48)
+		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caja.add_child(ln)
+		var lc := _etiqueta("x%d" % progreso.cuantos(id), 24, CREMA if progreso.cuantos(id) > 0 else GRIS)
+		lc.position = Vector2(8, 54)
+		lc.size = Vector2(154, 32)
+		lc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caja.add_child(lc)
+		if str(c.get("tipo", "")) == "usable":
+			var bu := _boton("Usar", 20)
+			bu.position = Vector2(30, tam.y - 50)
+			bu.size = Vector2(110, 44)
+			bu.name = "Usar_" + id
+			bu.pressed.connect(func() -> void:
+				get_tree().call_group("usar_cosa", "usar_cosa", id)
+				if str(c.get("efecto", "")) == "regreso":
+					cerrar_panel()
+				else:
+					_redibujar())
+			caja.add_child(bu)
+		x += 180
 
 
 static func _texto_bonos(b: Dictionary) -> String:
