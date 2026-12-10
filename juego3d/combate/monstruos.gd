@@ -5,12 +5,8 @@ extends Node3D
 ## Al derrotar uno, el jugador gana su experiencia (Red.progreso).
 ## Por ahora los monstruos son de cada jugador (no se comparten online).
 
-signal botin(id: String, resultado: String)   # objeto que soltó un monstruo y qué pasó con él
+signal botin(id: String, resultado: String)   # material o usable que soltó un monstruo: cuántos entraron ("2") o "lleno"
 
-## Probabilidad de soltar equipo y pesos de rareza (normal, superior, épico, legendario) según el rango.
-const PROB_BOTIN := {"normal": 0.22, "minijefe": 1.0, "jefe": 1.0}
-const PESOS := {"normal": [70, 24, 5, 1], "minijefe": [30, 45, 20, 5], "jefe": [0, 40, 45, 15]}
-const RAREZAS := ["normal", "superior", "epico", "legendario"]
 
 const Monstruo := preload("res://juego3d/combate/monstruo3d.gd")
 const RUTA_INDICE := "res://juego/datos/mundo/indice.json"
@@ -88,33 +84,31 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 		_soltar_botin(d)
 
 
-## Equipo para la raza del jugador: rareza según el rango del monstruo (las mejores, solo de monstruos de más nivel).
+## Botín (juego/datos/forja.json, herramientas/forja.py): materiales del tramo del monstruo y a veces usables.
+## Ya no se suelta equipo listo: se forja con los materiales.
 func _soltar_botin(d: Dictionary) -> void:
+	var f := Progresion.forja()
 	var rango := str(d.get("rango", "normal"))
-	if randf() > float(PROB_BOTIN.get(rango, 0.2)):
-		return
-	var pesos: Array = PESOS.get(rango, PESOS["normal"]).duplicate()
-	var nv := int(d.get("nivel", 1))
-	if nv < 8: pesos[1] = 0
-	if nv < 20: pesos[2] = 0
-	if nv < 35: pesos[3] = 0
-	var total := 0
-	for w in pesos:
-		total += int(w)
-	if total <= 0:
-		return
-	var tiro := randi() % total
-	var rareza := "normal"
-	for i in pesos.size():
-		tiro -= int(pesos[i])
-		if tiro < 0:
-			rareza = RAREZAS[i]
-			break
-	var opciones := []
-	for id in Red.progreso.objetos_de_mi_raza():
-		if str(Progresion.objeto(id)["rareza"]) == rareza:
-			opciones.append(id)
-	if opciones.is_empty():
-		return
-	var id: String = opciones[randi() % opciones.size()]
-	botin.emit(id, Red.progreso.recibir_objeto(id))
+	var t := Progresion.tramo_de_nivel(int(d.get("nivel", 1)))
+	var pb: Dictionary = f.get("botin", {}).get(rango, f.get("botin", {}).get("normal", {}))
+	var pu: Dictionary = f.get("botin_usables", {}).get(rango, {})
+	var sale := {}
+	if randf() < float(pb.get("comun", 0.0)):
+		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.6 else "b"], 1 if rango == "normal" else 3)
+	if randf() < float(pb.get("comun_extra", 0.0)):
+		_sumar(sale, "mat_%d_%s" % [t, "b" if randf() < 0.6 else "a"], 1 if rango == "normal" else 3)
+	if randf() < float(pb.get("esencia", 0.0)):
+		_sumar(sale, "mat_%d_esencia" % t, 1 if rango != "jefe" else 2)
+	if randf() < float(pb.get("nucleo", 0.0)):
+		_sumar(sale, "mat_%d_nucleo" % t, 1)
+	if randf() < float(pu.get("pocion", 0.0)):
+		_sumar(sale, "pocion_%d" % t, 1 if rango == "normal" else 2)
+	if randf() < float(pu.get("pergamino", 0.0)):
+		_sumar(sale, "pergamino_regreso", 1)
+	for id in sale:
+		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
+		botin.emit(id, "%d" % entro if entro > 0 else "lleno")
+
+
+static func _sumar(d: Dictionary, id: String, n: int) -> void:
+	d[id] = int(d.get(id, 0)) + n

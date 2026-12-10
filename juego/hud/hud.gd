@@ -475,6 +475,36 @@ func poner_monedas(cantidad: int) -> void:
 	texto_monedas.text = _miles(cantidad)
 
 
+## Aviso chico de botín a la izquierda, bajo los paneles de energía y monedas: las líneas se apilan y se desvanecen.
+const BOTIN_LINEAS := 5
+var _botin: VBoxContainer = null
+
+
+func avisar_botin(texto: String, color: Color) -> void:
+	if _botin == null:
+		_botin = VBoxContainer.new()
+		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_botin.position = Vector2(28, 318)          # bajo energía y monedas
+		_botin.add_theme_constant_override("separation", 2)
+		$Raiz.add_child(_botin)
+	var l := Label.new()
+	l.text = texto
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.05))
+	l.add_theme_constant_override("outline_size", 6)
+	_botin.add_child(l)
+	while _botin.get_child_count() > BOTIN_LINEAS:
+		var vieja := _botin.get_child(0)
+		_botin.remove_child(vieja)
+		vieja.queue_free()
+	var tw := l.create_tween()
+	tw.tween_interval(3.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(l.queue_free)
+
+
 func poner_dia(es_de_dia: bool) -> void:
 	icono_dia_noche.texture = TEX_DIA if es_de_dia else TEX_NOCHE
 	texto_dia_noche.text = "Día" if es_de_dia else "Noche"
