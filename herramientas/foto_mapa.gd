@@ -1,21 +1,29 @@
 extends SceneTree
 ## Saca la FOTO DEL MAPA: el mundo real entero (los mismos cubos, árboles, agua y luz del juego) visto con la cámara
-## isométrica del juego (giro 45°, inclinación 35,26°), por tomas que se juntan en arte/hud/plano_mundo.webp.
-## Guarda también arte/hud/plano_mundo.json con la proyección, para pasar de un punto del mundo a un píxel:
+## isométrica del juego (giro 45°, inclinación 35,26°), en BALDOSAS de 1024 píxeles:
+##   arte/hud/plano/b_<columna>_<fila>.webp   (las que son solo mar no se guardan)
+##   arte/hud/plano/plano_chico.webp          (la foto entera a 1/3, para el mapa alejado)
+##   arte/hud/plano_mundo.json                (la proyección, para pasar de un punto del mundo a un píxel)
 ##   píxel = ((P · derecha) - min_derecha, max_arriba - (P · arriba)) * pixeles     (P = punto del mundo)
-## La usan el mapa completo (tecla M) y el minimapa (juego/hud/mapa.gd).
+## La usan el mapa completo (tecla M) y el minimapa (juego/hud/mapa.gd, juego/hud/mapa_dibujo.gd).
+## El mundo completo (isla de los gatos, continente central, isla de los perros) va de z negativa a x ~2400: en una sola
+## imagen serían ~80 megapíxeles (no entra en la memoria de un celular); por eso van baldosas.
 ##
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/foto_mapa.gd
 ##
-## (Necesita ventana para dibujar: en un servidor sin pantalla, con xvfb-run.) Volver a correrlo cuando cambie el mundo.
+## (Necesita ventana para dibujar: en un servidor sin pantalla, con xvfb-run.) Por cada toma arma solo los trozos que
+## se ven en ella y suelta los demás (el mundo entero armado no entra en memoria). Volver a correrlo cuando cambie el mundo.
 
 const PIXELES := 5.0                # píxeles por unidad del mundo
-const TOMA := 384                   # píxeles por lado de cada toma
+const TOMA := 1024                  # píxeles por lado de cada toma = de cada baldosa
+const CHICA := 3                    # la foto chica es la entera dividida por esto
 const GIRO := 45.0
 const INCLINACION := 35.264
-const SALIDA := "res://arte/hud/plano_mundo.webp"
+const CARPETA := "res://arte/hud/plano/"
 const DATOS := "res://arte/hud/plano_mundo.json"
 const FONDO := Color(0.2, 0.35, 0.62)
+const ALTO_MIN := -2.0
+const ALTO_MAX := 60.0
 
 
 func _initialize() -> void:
@@ -28,6 +36,10 @@ func _correr() -> void:
 	var pr := Progresion.nueva("gato_maine_coon")
 	red.personaje = {"bando": "gatos", "raza": "gato_maine_coon", "nivel": 1, "progreso": pr.a_diccionario()}
 	red.nombre = "Mapa"
+	var cfg := ConfigFile.new()
+	cfg.load("user://ajustes.cfg")
+	cfg.set_value("juego", "bots", false)
+	cfg.save("user://ajustes.cfg")
 	change_scene_to_file("res://juego3d/escenas/principal3d.tscn")
 	await create_timer(2.0).timeout
 	var esc := current_scene
@@ -44,23 +56,20 @@ func _correr() -> void:
 			n.process_mode = Node.PROCESS_MODE_DISABLED
 	var sol := esc.get_node_or_null("Sol") as DirectionalLight3D
 	if sol:
-		sol.directional_shadow_max_distance = 160.0
-	# el mundo entero cargado (sin descargar nada)
+		sol.directional_shadow_max_distance = 260.0
 	mundo.objetivo = null
+	mundo.process_mode = Node.PROCESS_MODE_DISABLED       # los trozos los armamos y soltamos nosotros
+	# caja del mundo (puede empezar en z negativa: el continente central)
 	var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
-	var ancho := 0
-	var largo := 0
+	var x0 := INF
+	var z0 := INF
+	var x1 := -INF
+	var z1 := -INF
 	for z in ind["zonas"]:
-		ancho = maxi(ancho, int(z["origen"]["x"]) + int(z["ancho"]))
-		largo = maxi(largo, int(z["origen"]["z"]) + int(z["largo"]))
-	var trozo: int = mundo.TROZO
-	var n_t := 0
-	for tz in ceili(float(largo) / trozo):
-		for tx in ceili(float(ancho) / trozo):
-			mundo._armar_trozo(Vector2i(tx, tz))
-			n_t += 1
-		await process_frame
-	print("[foto] trozos armados: %d" % n_t)
+		x0 = minf(x0, float(z["origen"]["x"]))
+		z0 = minf(z0, float(z["origen"]["z"]))
+		x1 = maxf(x1, float(z["origen"]["x"]) + float(z["ancho"]))
+		z1 = maxf(z1, float(z["origen"]["z"]) + float(z["largo"]))
 	# cámara isométrica del juego, ortográfica, sin niebla
 	var vp := SubViewport.new()
 	vp.size = Vector2i(TOMA, TOMA)
@@ -71,7 +80,7 @@ func _correr() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = TOMA / PIXELES
 	cam.near = 0.5
-	cam.far = 400.0
+	cam.far = 600.0
 	cam.rotation = Vector3(deg_to_rad(-INCLINACION), deg_to_rad(GIRO), 0.0)
 	var amb := esc.get_node("Ambiente") as WorldEnvironment
 	if amb and amb.environment:
@@ -85,14 +94,14 @@ func _correr() -> void:
 	var der := cam.global_basis.x
 	var arr := cam.global_basis.y
 	var atras := cam.global_basis.z
-	# lo que ocupa el mundo en la pantalla (esquinas de la caja del mundo, de -2 a 60 de alto)
+	# lo que ocupa el mundo en la pantalla (esquinas de la caja del mundo)
 	var min_r := INF
 	var max_r := -INF
 	var min_u := INF
 	var max_u := -INF
-	for x in [0.0, float(ancho)]:
-		for y in [-2.0, 60.0]:
-			for z in [0.0, float(largo)]:
+	for x in [x0, x1]:
+		for y in [ALTO_MIN, ALTO_MAX]:
+			for z in [z0, z1]:
 				var p := Vector3(x, y, z)
 				min_r = minf(min_r, p.dot(der))
 				max_r = maxf(max_r, p.dot(der))
@@ -100,33 +109,104 @@ func _correr() -> void:
 				max_u = maxf(max_u, p.dot(arr))
 	var w := ceili((max_r - min_r) * PIXELES)
 	var h := ceili((max_u - min_u) * PIXELES)
-	var foto := Image.create(w, h, false, Image.FORMAT_RGB8)
-	foto.fill(FONDO)
-	var lado := TOMA / PIXELES
 	var nx := ceili(float(w) / TOMA)
 	var ny := ceili(float(h) / TOMA)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CARPETA))
+	for f in DirAccess.get_files_at(CARPETA):                   # baldosas de una foto anterior
+		if f.begins_with("b_"):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(CARPETA + f))
+	# el color con que de verdad sale el fondo (el entorno lo retoca): una toma vacía, lejos de todo
+	cam.global_position = Vector3(-5000, 300, -5000)
+	for k in 3:
+		await process_frame
+	var vacia := vp.get_texture().get_image()
+	vacia.convert(Image.FORMAT_RGB8)
+	var mar := vacia.get_pixel(TOMA / 2, TOMA / 2)
+	var chica := Image.create(ceili(float(w) / CHICA), ceili(float(h) / CHICA), false, Image.FORMAT_RGB8)
+	chica.fill(mar)
+	var lado := TOMA / PIXELES
+	var guardadas := 0
+	print("[foto] %d x %d píxeles, %d x %d tomas" % [w, h, nx, ny])
 	for iy in ny:
 		for ix in nx:
 			var r := min_r + (ix + 0.5) * lado
 			var u := max_u - (iy + 0.5) * lado
-			# el punto del suelo (y = 14) en el centro de la toma, y la cámara 150 más atrás en la dirección de la vista
+			var necesarios := _trozos_de_toma(r, u, lado, der, arr, atras, mundo.TROZO)
+			var hay := false
+			for t in necesarios:
+				if mundo._trozo_valido(t):
+					hay = true
+					break
+			if not hay:
+				continue                                       # solo mar: ni se toma
+			for t in mundo._trozos.keys():                    # suelta los trozos que ya no se ven
+				if not necesarios.has(t):
+					mundo._trozos[t].queue_free()
+					mundo._trozos.erase(t)
+			for t in necesarios:
+				mundo._armar_trozo(t)
+			# el punto del suelo (y = 14) en el centro de la toma, y la cámara 250 más atrás en la dirección de la vista
 			var b := _b_en_suelo(r, u, der, arr, atras, 14.0)
-			cam.global_position = der * r + arr * u + atras * (b + 150.0)
+			cam.global_position = der * r + arr * u + atras * (b + 250.0)
 			for k in 3:
 				await process_frame
 			var img := vp.get_texture().get_image()
 			img.convert(Image.FORMAT_RGB8)
-			foto.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(ix * TOMA, iy * TOMA))
-		print("[foto] fila %d / %d" % [iy + 1, ny])
-	foto.save_webp(ProjectSettings.globalize_path(SALIDA), true, 0.9)
+			if _solo_mar(img, mar):
+				continue
+			img.save_webp(ProjectSettings.globalize_path(CARPETA + "b_%d_%d.webp" % [ix, iy]), true, 0.85)
+			guardadas += 1
+			var c := img.duplicate() as Image
+			c.resize(TOMA / CHICA, TOMA / CHICA, Image.INTERPOLATE_LANCZOS)
+			chica.blit_rect(c, Rect2i(Vector2i.ZERO, c.get_size()), Vector2i(ix * TOMA / CHICA, iy * TOMA / CHICA))
+		print("[foto] fila %d / %d (baldosas %d)" % [iy + 1, ny, guardadas])
+	chica.save_webp(ProjectSettings.globalize_path(CARPETA + "plano_chico.webp"), true, 0.85)
 	var datos := {"pixeles": PIXELES, "min_derecha": min_r, "max_arriba": max_u,
 		"derecha": [der.x, der.y, der.z], "arriba": [arr.x, arr.y, arr.z], "ancho": w, "alto": h,
-		"celdas": [ancho, largo]}
+		"celdas": [x1 - x0, z1 - z0], "origen": [x0, z0], "baldosa": TOMA, "chica": CHICA,
+		"mar": [snappedf(mar.r, 0.001), snappedf(mar.g, 0.001), snappedf(mar.b, 0.001)]}
 	var f := FileAccess.open(DATOS, FileAccess.WRITE)
 	f.store_string(JSON.stringify(datos, "  "))
 	f.close()
-	print("[foto] listo: %s (%d x %d)" % [SALIDA, w, h])
+	print("[foto] listo: %d baldosas en %s (%d x %d)" % [guardadas, CARPETA, w, h])
 	quit()
+
+
+## Trozos del mundo que se pueden ver en la toma centrada en (r, u): la huella en el suelo de sus esquinas, de la
+## altura más baja a la más alta, con un trozo de margen.
+func _trozos_de_toma(r: float, u: float, lado: float, der: Vector3, arr: Vector3, atras: Vector3, trozo: int) -> Dictionary:
+	var mx := INF
+	var mz := INF
+	var Mx := -INF
+	var Mz := -INF
+	for dr in [-0.5, 0.5]:
+		for du in [-0.5, 0.5]:
+			for y in [ALTO_MIN, ALTO_MAX]:
+				var rr: float = r + dr * lado
+				var uu: float = u + du * lado
+				var b := _b_en_suelo(rr, uu, der, arr, atras, y)
+				var p := der * rr + arr * uu + atras * b
+				mx = minf(mx, p.x)
+				mz = minf(mz, p.z)
+				Mx = maxf(Mx, p.x)
+				Mz = maxf(Mz, p.z)
+	var out := {}
+	for tx in range(floori(mx / trozo) - 1, floori(Mx / trozo) + 2):
+		for tz in range(floori(mz / trozo) - 1, floori(Mz / trozo) + 2):
+			out[Vector2i(tx, tz)] = true
+	return out
+
+
+## ¿La toma es solo el color del mar de fondo? (entonces no se guarda: el juego pinta ese color)
+func _solo_mar(img: Image, mar: Color) -> bool:
+	var c := img.duplicate() as Image
+	c.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+	for y in 32:
+		for x in 32:
+			var p := c.get_pixel(x, y)
+			if absf(p.r - mar.r) + absf(p.g - mar.g) + absf(p.b - mar.b) > 0.04:
+				return false
+	return true
 
 
 ## Coordenada "atrás" del punto del plano y = alto que se ve en (r, u).

@@ -87,9 +87,7 @@ class VistaMini extends Control:
 		var yo := D.a_pixel(jugador.global_position)
 		var medio := Vector2(radio, radio) / z
 		var region := Rect2(yo - medio, medio * 2.0)
-		var foto := D.plano()
-		if foto != null:
-			draw_texture_rect_region(foto, Rect2(c - medio * z, medio * 2.0 * z), region)
+		D.dibujar_foto(self, Rect2(c - medio * z, medio * 2.0 * z), region)
 		draw_arc(c, radio - 1.5, 0, TAU, 64, Color(0.05, 0.04, 0.07), 3.0, true)
 		if mini.marcador != null:
 			var m: Vector2 = mini.marcador
@@ -127,11 +125,12 @@ class MapaCompleto extends Control:
 	func _ready() -> void:
 		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		mouse_filter = MOUSE_FILTER_STOP
-		var foto := D.plano()
-		_foto = Vector2(foto.get_size()) if foto != null else Vector2.ONE
+		_foto = D.tam_foto()
 		var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
 		if ind is Dictionary:
 			for z in ind.get("zonas", []):
+				if str(z["id"]).begins_with("c_paso"):
+					continue                 # los pasos (istmos y puentes) son angostos: su nombre tapaba a los vecinos
 				zonas.append({"nombre": str(z["nombre"]), "nivel": str(z.get("nivel", "")),
 						"rect": Rect2(float(z["origen"]["x"]), float(z["origen"]["z"]), float(z["ancho"]), float(z["largo"]))})
 		var cerrar := _boton("Cerrar")
@@ -262,7 +261,7 @@ class MapaCompleto extends Control:
 					# soltar sin haber arrastrado = poner el marcador
 					if _arrastre and _movido < 12.0 and _area.has_point(e.position):
 						var celda := D.celda_de_pixel(_a_foto(e.position), mundo)
-						if Rect2(Vector2.ZERO, D.celdas()).has_point(celda):
+						if D.mundo_rect().has_point(celda):
 							marcador = celda
 							marcador_cambiado.emit(celda)
 					_arrastre = false
@@ -286,14 +285,12 @@ class MapaCompleto extends Control:
 		draw_string(t, Vector2(200, 66), "Toca para poner un marcador · arrastra para moverte · rueda o pellizco para acercar",
 				HORIZONTAL_ALIGNMENT_LEFT, -1, 24, D.CREMA)
 		draw_rect(_area.grow(4), D.DORADO)
-		draw_rect(_area, Color(0.2, 0.35, 0.62))
+		draw_rect(_area, D.color_mar())
 		# la foto: solo el pedazo que cae en el recuadro
 		var f0 := _a_foto(_area.position).max(Vector2.ZERO)
 		var f1 := _a_foto(_area.end).min(_foto)
 		if f1.x > f0.x and f1.y > f0.y:
-			var foto := D.plano()
-			if foto != null:
-				draw_texture_rect_region(foto, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
+			D.dibujar_foto(self, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
 		# nombres de las zonas
 		for z in zonas:
 			var r: Rect2 = z["rect"]
