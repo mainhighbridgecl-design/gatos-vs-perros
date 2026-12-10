@@ -73,9 +73,11 @@ const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
 const Razas := preload("res://juego3d/jugador/razas.gd")
 
-var servidor := "127.0.0.1"
+# Servidor en internet (Contabo, EE. UU. Este; lo instaló servidor/instalar_vps.sh).
+# Para probar con el servidor de tu PC: godot -- --servidor=127.0.0.1 --clave_servidor=defaultkey
+var servidor := "45.66.139.11"
 var puerto := 7350
-var clave_servidor := "defaultkey"
+var clave_servidor := "25fcb36a8739e0a20554f1dc6b17e81d"
 
 var token := ""
 var usuario_id := ""
