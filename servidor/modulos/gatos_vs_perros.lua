@@ -42,6 +42,25 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
   Al KO, a los 3 s reaparece con la vida llena. Las posiciones se guardan al salir y cada 10 s.
+
+- Battleground (como en Ragnarok Online; reglas en juego/datos/battleground.json, herramientas/battleground.py):
+  gatos contra perros en 4 modos (bandera, puntos, muerte, cristal), mínimo 3 por equipo, solo jugadores reales.
+    cliente -> mundo  OP_BG_COLA {modo}   entra a la cola de ese modo ("" = sale)
+                      OP_BG_COMPRAR {id}  compra en la tienda con monedas de batalla (equipo de batalla o consumible)
+    cliente -> ambas  OP_USAR {id}        usa una poción de la bolsa: también cura la vida del PvP
+    mundo -> uno      OP_BG_COLA_ESTADO {modo, gatos, perros, min}   cada 1 s mientras está en cola
+                      OP_BG_LISTO {match_id, modo}   hay equipos: el cliente sale del mundo y entra a esa partida
+                      OP_BG_MONEDAS {monedas}
+  La partida de Battleground es este mismo manejador con params {bg = modo, gatos = {ids}, perros = {ids}}
+  (etiqueta "bg_<modo>"): solo entran los de la lista, aparecen en la base de su bando en la arena, 10 s sin daño,
+  luego el modo; a los 10 min gana quien va arriba. Al terminar, monedas de batalla a los que están (gana / empate /
+  pierde) y la partida se cierra a los 15 s. La posición del mundo no se toca (se guarda la de antes de entrar).
+    servidor -> uno   OP_BG_INICIO {modo, bando, x, y, z}
+    servidor -> todos OP_BG_ESTADO {modo, prep, queda, puntos, banderas, altares, cristales, vida_cristal}  2 veces/s
+                      OP_BG_AVISO {texto}   (tomó la bandera, capturó, tomó un altar...)
+                      OP_BG_FIN {ganador, puntos, monedas = {id: total}, ganadas = {id: n}}
+    cliente -> bg     OP_BG_CRISTAL {bando}  su ataque básico le pegó al cristal de ese bando
+  Equipo de batalla: bonos normales y "pvp" {danio, reduccion} que solo cuentan entre jugadores (en danar()).
 ]]
 
 local nk = require("nakama")
@@ -62,6 +81,9 @@ local OP_PROGRESO_SERVIDOR, OP_EXP = 14, 15
 local OP_HABILIDAD, OP_HABILIDAD_GOLPE, OP_HABILIDAD_APOYO = 4, 5, 6
 local OP_HABILIDAD_VISTA, OP_REVIVIR = 16, 17
 local OP_EXP_MONSTRUO = 7
+local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
+local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_BG_MONEDAS, OP_BG_AVISO =
+  30, 31, 32, 33, 34, 35, 36
 local MAX_DERROTAS_MINUTO = 25
 
 local TICKS = 10
@@ -148,6 +170,25 @@ for _, c in ipairs(FORJA.cartas or {}) do
   CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {} }
 end
 local RANURAS = FORJA.ranuras or {}
+-- Battleground: equipo de batalla (como el de arriba, con "pvp"), consumibles y tienda
+local BG = leer_json("datos/battleground.json")
+local USABLES = {}                           -- id -> {efecto, valor, espera}
+for _, c in ipairs(FORJA.usables or {}) do USABLES[c.id] = c end
+local TIENDA = {}                            -- id -> precio
+for _, o in ipairs(BG.piezas or {}) do
+  local razas = {}
+  for _, r in ipairs(o.razas or {}) do razas[r] = true end
+  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {},
+                    rareza = o.rareza or "normal", pvp = o.pvp }
+  TIENDA[o.id] = o.precio
+end
+for _, c in ipairs(BG.usables or {}) do
+  COSAS[c.id] = true
+  USABLES[c.id] = c
+  TIENDA[c.id] = c.precio
+end
+for _, v in ipairs(BG.vende or {}) do TIENDA[v.id] = v.precio end
+local BG_MIN, BG_MAX = BG.min_equipo or 3, BG.max_equipo or 10
 
 -- "id|carta_a|carta_b" -> "id", {"carta_a", "carta_b"}
 local function partir_pieza(pieza)
@@ -602,7 +643,27 @@ local function alcance_de(mec)
 end
 
 -- Daño a otro jugador (ataque o habilidad): escudo, KO, experiencia. Lo usan OP_ATACAR y OP_HABILIDAD_GOLPE.
+local bg_ko                                  -- se define con el Battleground (más abajo)
+
+-- Equipo de batalla: % de daño contra jugadores y % de daño recibido de jugadores que se ahorra.
+local function pvp_de(pr)
+  local d, r = 0, 0
+  for _, id in pairs(pr.equipo or {}) do
+    local o = OBJETOS[(partir_pieza(id))]
+    if o and type(o.pvp) == "table" then
+      d = d + (tonumber(o.pvp.danio) or 0)
+      r = r + (tonumber(o.pvp.reduccion) or 0)
+    end
+  end
+  return d, math.min(60, r)
+end
+
 local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, habilidad)
+  if state.bg and (state.bg.fin or state.tick < state.bg.prep_hasta) then
+    return                                    -- Battleground: sin daño en la preparación ni al terminar
+  end
+  local mas, menos = pvp_de(yo.progreso), select(2, pvp_de(otro.progreso))
+  danio = math.max(1, math.floor(danio * (1 + mas / 100) * (1 - menos / 100) + 0.5))
   if otro.escudo and otro.escudo > 0 then
     local usa = math.min(otro.escudo, danio)
     otro.escudo = otro.escudo - usa
@@ -615,9 +676,13 @@ local function danar(dispatcher, state, id_atacante, yo, id_otro, otro, danio, h
   dispatcher.broadcast_message(OP_GOLPE, nk.json_encode({
     atacante = id_atacante, objetivo = id_otro, danio = danio, vida = otro.vida, habilidad = habilidad }))
   if otro.vida <= 0 then
-    otro.ko = TICKS_KO
+    otro.ko = state.bg and (BG.reaparece or 5) * TICKS or TICKS_KO
     otro.m = false
     dispatcher.broadcast_message(OP_KO, nk.json_encode({ atacante = id_atacante, objetivo = id_otro }))
+    if state.bg then
+      bg_ko(dispatcher, state, yo, id_otro, otro)
+      return                                  -- en el Battleground los KO dan puntos, no experiencia
+    end
     local cantidad = EXP_POR_NIVEL_KO * otro.progreso.nivel
     if yo.progreso.nivel < NIVEL_MAX then
       sumar_exp(yo.progreso, cantidad)
@@ -774,42 +839,386 @@ local function apoyo_habilidad(dispatcher, state, id_yo, yo, datos)
   l.hasta = math.min(l.hasta, state.tick + TICKS)            -- un apoyo por lanzamiento y aliado cercano
 end
 
--- ------------------------------------------------------------------ partida del mundo
+
+-- ------------------------------------------------------------------ Battleground
+
+local function otro_bando(b)
+  return b == "gatos" and "perros" or "gatos"
+end
+
+local function d2(x1, z1, x2, z2)
+  local dx, dz = x1 - x2, z1 - z2
+  return dx * dx + dz * dz
+end
+
+local function bg_aviso(dispatcher, texto)
+  dispatcher.broadcast_message(OP_BG_AVISO, nk.json_encode({ texto = texto }))
+end
+
+local NOMBRE_BANDO = { gatos = "los gatos", perros = "los perros" }
+
+-- Termina la partida: monedas de batalla a los que están, se guarda y se avisa a todos.
+local function bg_fin(dispatcher, state, ganador)
+  local bg = state.bg
+  if bg.fin then return end
+  bg.fin = { ganador = ganador, tick = state.tick }
+  local rec = BG.recompensa or { gana = 10, empate = 6, pierde = 4 }
+  local monedas, ganadas, g = {}, {}, {}
+  for id, j in pairs(state.jugadores) do
+    local n = (ganador == nil and rec.empate) or (j.bando == ganador and rec.gana) or rec.pierde
+    j.monedas_bg = (j.monedas_bg or 0) + n
+    monedas[id], ganadas[id] = j.monedas_bg, n
+    table.insert(g, { user_id = id, value = valor_guardable(j) })
+  end
+  guardar_personajes(g)
+  dispatcher.broadcast_message(OP_BG_FIN, nk.json_encode({ ganador = ganador or "", puntos = bg.puntos,
+    monedas = monedas, ganadas = ganadas }))
+end
+
+local function bg_sumar(dispatcher, state, bando, n)
+  local bg = state.bg
+  bg.puntos[bando] = bg.puntos[bando] + n
+  local meta = BG.modos[bg.modo].meta or BG.modos[bg.modo].capturas
+  if meta and bg.puntos[bando] >= meta then
+    bg_fin(dispatcher, state, bando)
+  end
+end
+
+-- La bandera que llevaba (si llevaba) cae al suelo donde está.
+local function bg_soltar(dispatcher, state, id, j)
+  for bando, f in pairs(state.bg.banderas or {}) do
+    if f.estado == "llevada" and f.portador == id then
+      f.estado, f.portador, f.x, f.z, f.desde = "suelo", nil, j.x, j.z, state.tick
+      bg_aviso(dispatcher, j.nombre .. " soltó la bandera de " .. NOMBRE_BANDO[bando])
+    end
+  end
+end
+
+bg_ko = function(dispatcher, state, yo, id_otro, otro)
+  local bg = state.bg
+  if bg.modo == "muerte" then
+    bg_sumar(dispatcher, state, yo.bando, 1)
+  elseif bg.modo == "bandera" then
+    bg_soltar(dispatcher, state, id_otro, otro)
+  end
+end
+
+local function bg_nuevo(params)
+  local modo = params.bg
+  local m = BG.modos[modo]
+  local bg = { modo = modo, lista = {}, puntos = { gatos = 0, perros = 0 }, vacio = {} }
+  for _, b in ipairs({ "gatos", "perros" }) do
+    for _, id in ipairs(params[b] or {}) do bg.lista[id] = b end
+  end
+  if modo == "bandera" then
+    bg.banderas = {}
+    for b, p in pairs(m.banderas) do bg.banderas[b] = { estado = "base", x = p.x, z = p.z } end
+  elseif modo == "puntos" then
+    bg.altares = {}
+    for i, p in ipairs(m.puntos) do bg.altares[i] = { id = p.id, x = p.x, z = p.z, prog = 0 } end
+  elseif modo == "cristal" then
+    bg.cristales = { gatos = m.vida, perros = m.vida }
+  end
+  return bg
+end
+
+-- Reglas del modo, cada tick (después de la preparación).
+local function bg_paso(dispatcher, state, tick)
+  local bg = state.bg
+  local m = BG.modos[bg.modo]
+  if bg.modo == "bandera" then
+    local r2 = m.radio * m.radio
+    for id, j in pairs(state.jugadores) do
+      if j.ko == 0 and j.x then
+        local suya, ajena = bg.banderas[j.bando], bg.banderas[otro_bando(j.bando)]
+        if ajena.estado ~= "llevada" and d2(j.x, j.z, ajena.x, ajena.z) <= r2 then
+          ajena.estado, ajena.portador = "llevada", id
+          bg_aviso(dispatcher, j.nombre .. " tomó la bandera de " .. NOMBRE_BANDO[otro_bando(j.bando)])
+        end
+        if suya.estado == "suelo" and d2(j.x, j.z, suya.x, suya.z) <= r2 then
+          local b = m.banderas[j.bando]
+          suya.estado, suya.x, suya.z = "base", b.x, b.z
+          bg_aviso(dispatcher, j.nombre .. " devolvió su bandera")
+        end
+        local casa = m.banderas[j.bando]
+        if ajena.portador == id and suya.estado == "base" and d2(j.x, j.z, casa.x, casa.z) <= r2 then
+          local b = m.banderas[otro_bando(j.bando)]
+          ajena.estado, ajena.portador, ajena.x, ajena.z = "base", nil, b.x, b.z
+          bg_aviso(dispatcher, "¡" .. j.nombre .. " capturó la bandera!")
+          bg_sumar(dispatcher, state, j.bando, 1)
+        end
+      end
+    end
+    for b, f in pairs(bg.banderas) do
+      if f.estado == "llevada" then
+        local j = state.jugadores[f.portador]
+        if not j then
+          f.estado, f.portador, f.desde = "suelo", nil, tick
+        else
+          f.x, f.z = j.x, j.z
+        end
+      elseif f.estado == "suelo" and tick - (f.desde or tick) >= (m.vuelve_sola or 30) * TICKS then
+        local p = m.banderas[b]
+        f.estado, f.x, f.z = "base", p.x, p.z
+        bg_aviso(dispatcher, "La bandera de " .. NOMBRE_BANDO[b] .. " volvió a su base")
+      end
+    end
+  elseif bg.modo == "puntos" then
+    local r2 = m.radio * m.radio
+    local paso = 1 / ((m.captura or 5) * TICKS)
+    for i, a in ipairs(bg.altares) do
+      local g, p = 0, 0
+      for _, j in pairs(state.jugadores) do
+        if j.ko == 0 and j.x and d2(j.x, j.z, a.x, a.z) <= r2 then
+          if j.bando == "gatos" then g = g + 1 else p = p + 1 end
+        end
+      end
+      if g > 0 and p == 0 then a.prog = math.min(1, a.prog + paso)
+      elseif p > 0 and g == 0 then a.prog = math.max(-1, a.prog - paso) end
+      local antes = a.dueno
+      if a.prog >= 1 then a.dueno = "gatos"
+      elseif a.prog <= -1 then a.dueno = "perros"
+      elseif (a.dueno == "gatos" and a.prog <= 0) or (a.dueno == "perros" and a.prog >= 0) then a.dueno = nil end
+      if a.dueno ~= antes then
+        local nombre = m.puntos[i].nombre
+        bg_aviso(dispatcher, a.dueno and (NOMBRE_BANDO[a.dueno]:gsub("^%l", string.upper) .. " tomaron el " .. nombre)
+          or (nombre .. " quedó libre"))
+      end
+    end
+    if tick % ((m.cada or 2) * TICKS) == 0 then
+      for _, a in ipairs(bg.altares) do
+        if a.dueno and not bg.fin then bg_sumar(dispatcher, state, a.dueno, 1) end
+      end
+    end
+  end
+end
+
+-- Ataque básico al cristal del otro bando (mismo ritmo y daño que el ataque a jugadores).
+local function bg_cristal(dispatcher, state, yo, datos)
+  local bg = state.bg
+  if bg.modo ~= "cristal" or bg.fin or state.tick < bg.prep_hasta or yo.ko > 0 or not yo.x then return end
+  local bando = datos.bando
+  if bando == yo.bando or not bg.cristales[bando] or yo.enfriamiento > 0 then return end
+  local c = BG.modos.cristal.cristales[bando]
+  local alcance = math.max(BG.modos.cristal.alcance or 3.5, (ALCANCE_RAZA[raza_corta(yo.raza)] or 0))
+  if d2(yo.x, yo.z, c.x, c.z) > alcance * alcance then return end
+  yo.enfriamiento = enfriamiento_golpe(yo.progreso)
+  bg.cristales[bando] = math.max(0, bg.cristales[bando] - math.random(DANIO_MIN, DANIO_MAX))
+  if bg.cristales[bando] <= 0 then
+    bg_aviso(dispatcher, "¡Se rompió el cristal de " .. NOMBRE_BANDO[bando] .. "!")
+    bg_fin(dispatcher, state, yo.bando)
+  end
+end
+
+local function bg_enviar_estado(dispatcher, state, tick)
+  local bg = state.bg
+  local m = BG.modos[bg.modo]
+  local fin_juego = bg.prep_hasta + (BG.duracion or 600) * TICKS
+  local e = { modo = bg.modo, puntos = bg.puntos, prep = math.max(0, math.ceil((bg.prep_hasta - tick) / TICKS)),
+              queda = math.max(0, math.ceil((fin_juego - math.max(tick, bg.prep_hasta)) / TICKS)),
+              fin = bg.fin and true or false }
+  if bg.banderas then
+    e.banderas = {}
+    for b, f in pairs(bg.banderas) do
+      e.banderas[b] = { estado = f.estado, x = f.x, z = f.z, portador = f.portador or "" }
+    end
+  end
+  if bg.altares then
+    e.altares = {}
+    for i, a in ipairs(bg.altares) do e.altares[i] = { id = a.id, dueno = a.dueno or "", prog = a.prog } end
+  end
+  if bg.cristales then
+    e.cristales = bg.cristales
+    e.vida_cristal = m.vida
+  end
+  dispatcher.broadcast_message(OP_BG_ESTADO, nk.json_encode(e))
+end
+
+-- Un tick del Battleground: tiempo, equipos vacíos, reglas, estado. Devuelve false cuando hay que cerrar la partida.
+local function bg_tick(dispatcher, state, tick)
+  local bg = state.bg
+  if bg.fin then
+    return tick < bg.fin.tick + 15 * TICKS
+  end
+  if tick >= bg.prep_hasta then
+    -- un equipo sin nadie por 20 s: gana el otro (si no queda nadie, se cierra)
+    local hay = { gatos = 0, perros = 0 }
+    for _, j in pairs(state.jugadores) do hay[j.bando] = hay[j.bando] + 1 end
+    if hay.gatos + hay.perros == 0 and tick > bg.prep_hasta + 20 * TICKS then
+      return false
+    end
+    for _, b in ipairs({ "gatos", "perros" }) do
+      if hay[b] == 0 then
+        bg.vacio[b] = bg.vacio[b] or tick
+        if tick - bg.vacio[b] >= 20 * TICKS then
+          bg_aviso(dispatcher, "No quedan " .. b .. ": gana el otro equipo")
+          bg_fin(dispatcher, state, otro_bando(b))
+          return true
+        end
+      else
+        bg.vacio[b] = nil
+      end
+    end
+    bg_paso(dispatcher, state, tick)
+    if not bg.fin and tick >= bg.prep_hasta + (BG.duracion or 600) * TICKS then
+      local a, b = bg.puntos.gatos, bg.puntos.perros
+      if bg.modo == "cristal" then a, b = bg.cristales.gatos, bg.cristales.perros end
+      bg_fin(dispatcher, state, a > b and "gatos" or (b > a and "perros" or nil))
+    end
+  end
+  if tick % 5 == 0 then
+    bg_enviar_estado(dispatcher, state, tick)
+  end
+  return true
+end
+
+-- Cola del mundo: entrar (o salir con modo "").
+local function cola_salir(state, id)
+  for _, c in pairs(state.colas) do
+    for _, b in ipairs({ "gatos", "perros" }) do
+      for i = #c[b], 1, -1 do
+        if c[b][i] == id then table.remove(c[b], i) end
+      end
+    end
+  end
+end
+
+local function cola_modo(state, id)
+  for modo, c in pairs(state.colas) do
+    for _, b in ipairs({ "gatos", "perros" }) do
+      for _, x in ipairs(c[b]) do
+        if x == id then return modo end
+      end
+    end
+  end
+  return ""
+end
+
+-- Cada segundo: arma partidas con las colas que llegan al mínimo y avisa a los que esperan.
+local function colas_tick(dispatcher, state)
+  for modo, c in pairs(state.colas) do
+    if #c.gatos >= BG_MIN and #c.perros >= BG_MIN then
+      local n = math.min(#c.gatos, #c.perros, BG_MAX)
+      local params = { bg = modo, gatos = {}, perros = {} }
+      for _, b in ipairs({ "gatos", "perros" }) do
+        for i = 1, n do table.insert(params[b], table.remove(c[b], 1)) end
+      end
+      local id = nk.match_create("gatos_vs_perros", params)
+      local avisar = {}
+      for _, b in ipairs({ "gatos", "perros" }) do
+        for _, uid in ipairs(params[b]) do
+          if state.jugadores[uid] then table.insert(avisar, state.jugadores[uid].presencia) end
+        end
+      end
+      if #avisar > 0 then
+        dispatcher.broadcast_message(OP_BG_LISTO, nk.json_encode({ match_id = id, modo = modo }), avisar)
+      end
+    end
+  end
+  for id, j in pairs(state.jugadores) do
+    local modo = cola_modo(state, id)
+    if modo ~= "" or j.avisar_cola then
+      j.avisar_cola = modo ~= ""
+      local c = state.colas[modo]
+      dispatcher.broadcast_message(OP_BG_COLA_ESTADO, nk.json_encode({ modo = modo, gatos = c and #c.gatos or 0,
+        perros = c and #c.perros or 0, min = BG_MIN }), { j.presencia })
+    end
+  end
+end
+
+-- Tienda (en el mundo): equipo de batalla al inventario, consumibles a la bolsa.
+local function comprar(dispatcher, state, id_yo, yo, id)
+  local precio = TIENDA[id]
+  if not precio or (yo.monedas_bg or 0) < precio then return end
+  local o = OBJETOS[id]
+  local pr = yo.progreso
+  if o then
+    if not o.razas[raza_corta(yo.raza)] or #pr.inventario >= INVENTARIO_MAX then return end
+    table.insert(pr.inventario, id)
+  elseif COSAS[id] then
+    pr.bolsa = type(pr.bolsa) == "table" and pr.bolsa or {}
+    if (pr.bolsa[id] or 0) >= PILA_MAX then return end
+    pr.bolsa[id] = (pr.bolsa[id] or 0) + 1
+  else
+    return
+  end
+  yo.monedas_bg = yo.monedas_bg - precio
+  guardar_personajes({ { user_id = id_yo, value = valor_guardable(yo) } })
+  dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = pr, motivo = "compra" }),
+    { yo.presencia })
+  dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = yo.monedas_bg }), { yo.presencia })
+end
+
+-- Poción de la bolsa: cura la vida del PvP (la del cliente contra monstruos la cura el cliente).
+local function usar(state, yo, id)
+  local c = USABLES[id]
+  local pr = yo.progreso
+  if not c or c.efecto ~= "curar" or yo.ko > 0 or type(pr.bolsa) ~= "table" or (pr.bolsa[id] or 0) <= 0 then return end
+  if (yo.pocion_lista or 0) > state.tick then return end
+  yo.pocion_lista = state.tick + math.floor((c.espera or 10) * TICKS)
+  pr.bolsa[id] = pr.bolsa[id] - 1
+  if pr.bolsa[id] <= 0 then pr.bolsa[id] = nil end
+  yo.vida = math.min(VIDA_MAX, yo.vida + VIDA_MAX * (c.valor or 0.3))
+end
+
+-- ------------------------------------------------------------------ partida del mundo (y del Battleground)
 
 local M = {}
 
-function M.match_init(_, _)
-  return { jugadores = {}, tick = 0 }, TICKS, "mundo"
+function M.match_init(_, params)
+  if type(params) == "table" and type(params.bg) == "string" and BG.modos and BG.modos[params.bg] then
+    local st = { jugadores = {}, tick = 0, bg = bg_nuevo(params) }
+    st.bg.prep_hasta = ((BG.preparacion or 10) + 5) * TICKS       -- +5 s para que alcancen a entrar
+    return st, TICKS, "bg_" .. params.bg
+  end
+  local colas = {}
+  for modo, _ in pairs(BG.modos or {}) do colas[modo] = { gatos = {}, perros = {} } end
+  return { jugadores = {}, tick = 0, colas = colas }, TICKS, "mundo"
 end
 
 function M.match_join_attempt(_, _, _, state, presence, _)
   if not leer_personaje(presence.user_id) then
     return state, false, "primero crea tu personaje"
   end
+  if state.bg and (not state.bg.lista[presence.user_id] or state.bg.fin) then
+    return state, false, "no estás en esta batalla"
+  end
   return state, true
 end
 
-function M.match_join(_, _, _, state, presences)
+function M.match_join(_, dispatcher, _, state, presences)
   for _, pr in ipairs(presences) do
     local p = leer_personaje(pr.user_id)
     if p then
       local progreso = progreso_guardado(p)
       local x, y, z = p.x, p.y, p.z
-      if fuera_de_casa(p.bando, x, z) and BASES[p.bando] then
+      local casa = nil
+      if state.bg then                       -- a la base de su bando en la arena; la del mundo se guarda aparte
+        casa = { x = x, y = y, z = z }
+        local b = BG.modos[state.bg.modo].bases[p.bando]
+        x, y, z = b.x, b.y, b.z
+      elseif fuera_de_casa(p.bando, x, z) and BASES[p.bando] then
         x, y, z = BASES[p.bando].x, BASES[p.bando].y, BASES[p.bando].z
       end
       state.jugadores[pr.user_id] = {
         presencia = pr, nombre = pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
         x = x, y = y, z = z, a = 0, m = false,
-        vida = VIDA_MAX, ko = 0, enfriamiento = 0,
+        vida = VIDA_MAX, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
       }
+      if state.bg then
+        dispatcher.broadcast_message(OP_BG_INICIO, nk.json_encode({ modo = state.bg.modo, bando = p.bando,
+          x = x, y = y, z = z }), { pr })
+      end
+      dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = tonumber(p.monedas_bg) or 0 }), { pr })
     end
   end
   return state
 end
 
 valor_guardable = function(j)
-  return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = j.x, y = j.y, z = j.z, progreso = j.progreso }
+  local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
+  return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
+           monedas_bg = j.monedas_bg or 0 }
 end
 
 function M.match_leave(_, _, _, state, presences)
@@ -819,6 +1228,12 @@ function M.match_leave(_, _, _, state, presences)
     if j then
       table.insert(lista, { user_id = pr.user_id, value = valor_guardable(j) })
       state.jugadores[pr.user_id] = nil
+      if state.colas then cola_salir(state, pr.user_id) end
+      if state.bg and state.bg.banderas then
+        for _, f in pairs(state.bg.banderas) do
+          if f.portador == pr.user_id then f.estado, f.portador, f.desde = "suelo", nil, state.tick end
+        end
+      end
     end
   end
   guardar_personajes(lista)
@@ -849,8 +1264,19 @@ function M.match_loop(_, dispatcher, tick, state, messages)
           dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = yo.progreso, motivo = motivo }),
             { yo.presencia })
         end
-      elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" then
+      elseif msg.op_code == OP_EXP_MONSTRUO and type(datos.monstruo) == "string" and not state.bg then
         exp_monstruo(state, yo, datos)
+      elseif msg.op_code == OP_USAR and type(datos.id) == "string" then
+        usar(state, yo, datos.id)
+      elseif msg.op_code == OP_BG_COLA and state.colas and type(datos.modo) == "string" then
+        cola_salir(state, msg.sender.user_id)
+        local c = state.colas[datos.modo]
+        if c then table.insert(c[yo.bando], msg.sender.user_id) end
+        yo.avisar_cola = true
+      elseif msg.op_code == OP_BG_COMPRAR and state.colas and type(datos.id) == "string" then
+        comprar(dispatcher, state, msg.sender.user_id, yo, datos.id)
+      elseif msg.op_code == OP_BG_CRISTAL and state.bg and type(datos.bando) == "string" then
+        bg_cristal(dispatcher, state, yo, datos)
       elseif msg.op_code == OP_HABILIDAD and yo.ko == 0 and type(datos.id) == "string" then
         lanzar_habilidad(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_HABILIDAD_GOLPE and type(datos.id) == "string" then
@@ -900,6 +1326,7 @@ function M.match_loop(_, dispatcher, tick, state, messages)
       if j.ko == 0 then
         j.vida = VIDA_MAX
         local b = BASES[j.bando] or BASES.gatos
+        if state.bg then b = BG.modos[state.bg.modo].bases[j.bando] end
         if b then                               -- reaparece en la base de su bando (el cliente se pone ahí)
           j.x, j.y, j.z = b.x, b.y, b.z
         end
@@ -919,6 +1346,15 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   end
   if #lista > 0 then
     dispatcher.broadcast_message(OP_ESTADO, nk.json_encode(lista))
+  end
+  if state.bg and not bg_tick(dispatcher, state, tick) then
+    local g = {}
+    for id, j in pairs(state.jugadores) do table.insert(g, { user_id = id, value = valor_guardable(j) }) end
+    guardar_personajes(g)
+    return nil                                  -- se cierra la partida del Battleground
+  end
+  if state.colas and tick % TICKS == 0 then
+    colas_tick(dispatcher, state)
   end
   -- guardar posiciones de vez en cuando
   if tick % TICKS_GUARDAR == 0 then
