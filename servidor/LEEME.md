@@ -64,3 +64,25 @@ batalla (`monedas_bg` del personaje) para comprar equipo de batalla y consumible
 | 34 | batalla → todos | `{ganador, puntos, monedas, ganadas}` fin de la partida |
 | 35 | servidor → uno | `{monedas}` monedas de batalla |
 | 36 | batalla → todos | `{texto}` aviso (tomó la bandera, capturó, tomó un altar…) |
+
+## Oro, mercado y chat
+
+El oro (`oro` del personaje) lo da el servidor al validar cada derrota de monstruo (reglas en
+`juego/datos/mercado.json`, `herramientas/mercado.py`). Mercado entre jugadores, uno solo para todos, en la partida del
+mundo: publicaciones guardadas en la colección `mercado` (del sistema); al vendedor le llega el precio menos la
+comisión (al tiro si está en el mundo; si no, queda en `mercado_pendiente` y lo cobra al entrar). Chat por canales;
+party en la memoria de la partida del mundo; gremios guardados en `gremios` (del sistema) y `gremio` del personaje.
+
+| op | sentido | datos |
+|---|---|---|
+| 24 | cliente → mundo | `{}` pedir la lista del mercado |
+| 25 | cliente → mundo | `{de, cosa, n, precio}` publicar (de `inventario` o `bolsa`) |
+| 26 / 27 | cliente → mundo | `{id}` comprar / retirar lo propio |
+| 37 | mundo → uno | `{lista, oro}` |
+| 38 | servidor → uno | `{oro, ganado}` |
+| 39 | mundo → uno | `{texto, accion, cosa, n, oro}` aviso del mercado |
+| 40 | cliente → servidor | `{canal, texto}` canal: global, local, party, gremio, comercio |
+| 41 | cliente → mundo | `{que, nombre}` party_invitar/aceptar/salir, gremio_crear/invitar/aceptar/salir |
+| 42 | servidor → algunos | `{canal, id, nombre, bando, texto}` (canal "sistema": avisos a uno) |
+| 43 | mundo → uno | `{party: {lider, miembros}, gremio: {nombre, lider, miembros}}` |
+| 44 | mundo → uno | `{tipo, de, nombre}` invitación a party o gremio |

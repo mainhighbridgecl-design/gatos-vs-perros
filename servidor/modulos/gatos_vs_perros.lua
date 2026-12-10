@@ -71,6 +71,16 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
     mundo -> uno      OP_MERCADO_LISTA {lista, oro}   OP_ORO {oro, ganado}   OP_MERCADO_AVISO {texto}
   Al vendedor le llega el precio menos la comisión: si está en el mundo, al tiro; si no, queda pendiente
   (colección "mercado_pendiente") y lo cobra al volver a entrar.
+
+- Chat y grupos. OP_CHAT {canal, texto} -> OP_CHAT_MSG {canal, id, nombre, bando, texto} a quien corresponda:
+    global y comercio: todos los de la partida · local: a menos de CHAT_LOCAL bloques · party: su party (en el
+    Battleground: su equipo) · gremio: los de su gremio en la partida · sistema: avisos (solo a uno).
+  Máx CHAT_LARGO letras y un mensaje por CHAT_ESPERA ticks por jugador.
+  OP_SOCIAL_ACCION {que, nombre} (en el mundo): party_invitar / party_aceptar / party_salir (máx PARTY_MAX, mismo
+  bando, en memoria de la partida del mundo) y gremio_crear / gremio_invitar / gremio_aceptar / gremio_salir (mismo
+  bando, se guardan: colección "gremios" del sistema y "gremio" del personaje).
+  servidor -> uno: OP_SOCIAL {party = {lider, miembros}, gremio = {nombre, lider, miembros}}
+                   OP_INVITACION {tipo = "party"|"gremio", de, nombre}
 ]]
 
 local nk = require("nakama")
@@ -94,6 +104,9 @@ local OP_EXP_MONSTRUO = 7
 local OP_BG_COLA, OP_BG_COMPRAR, OP_USAR, OP_BG_CRISTAL = 20, 21, 22, 23
 local OP_MERCADO_VER, OP_MERCADO_PUBLICAR, OP_MERCADO_COMPRAR, OP_MERCADO_RETIRAR = 24, 25, 26, 27
 local OP_MERCADO_LISTA, OP_ORO, OP_MERCADO_AVISO = 37, 38, 39
+local OP_CHAT, OP_SOCIAL_ACCION, OP_CHAT_MSG, OP_SOCIAL, OP_INVITACION = 40, 41, 42, 43, 44
+local CHAT_LARGO, CHAT_ESPERA, CHAT_LOCAL = 140, 8, 30          -- letras, ticks (0,8 s), bloques
+local PARTY_MAX, GREMIO_MAX = 6, 50
 local OP_BG_COLA_ESTADO, OP_BG_LISTO, OP_BG_INICIO, OP_BG_ESTADO, OP_BG_FIN, OP_BG_MONEDAS, OP_BG_AVISO =
   30, 31, 32, 33, 34, 35, 36
 local MAX_DERROTAS_MINUTO = 25
@@ -1354,6 +1367,194 @@ local function cobrar_pendiente(dispatcher, j, user_id)
   end
 end
 
+
+-- ------------------------------------------------------------------ chat, party y gremio
+
+local function por_nombre(state, nombre)
+  if type(nombre) ~= "string" then return nil end
+  local n = string.lower(nombre)
+  for id, j in pairs(state.jugadores) do
+    if string.lower(j.nombre or "") == n then return id, j end
+  end
+  return nil
+end
+
+local function sistema(dispatcher, j, texto)
+  dispatcher.broadcast_message(OP_CHAT_MSG, nk.json_encode({ canal = "sistema", id = "", nombre = "", bando = "",
+    texto = texto }), { j.presencia })
+end
+
+local function gremio_leer(nombre)
+  if not nombre then return nil end
+  local r = nk.storage_read({ { collection = "gremios", key = string.lower(nombre), user_id = SISTEMA } })
+  return r and r[1] and r[1].value or nil
+end
+
+local function gremio_guardar(g)
+  nk.storage_write({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA, value = g,
+                       permission_read = 2, permission_write = 0 } })
+end
+
+-- Lo que el jugador ve de su party y su gremio.
+local function social_enviar(dispatcher, state, id)
+  local j = state.jugadores[id]
+  if not j then return end
+  local d = {}
+  local p = state.parties and j.party and state.parties[j.party]
+  if p then
+    local m = {}
+    for _, uid in ipairs(p.miembros) do
+      table.insert(m, { id = uid, nombre = p.nombres[uid], aqui = state.jugadores[uid] ~= nil })
+    end
+    d.party = { lider = p.lider, miembros = m }
+  end
+  local g = j.gremio and gremio_leer(j.gremio)
+  if g then
+    local m = {}
+    for uid, nombre in pairs(g.miembros) do table.insert(m, { id = uid, nombre = nombre, aqui = state.jugadores[uid] ~= nil }) end
+    d.gremio = { nombre = g.nombre, lider = g.lider, miembros = m }
+  else
+    j.gremio = nil
+  end
+  dispatcher.broadcast_message(OP_SOCIAL, nk.json_encode(d), { j.presencia })
+end
+
+local function party_avisar(dispatcher, state, p)
+  for _, uid in ipairs(p.miembros) do social_enviar(dispatcher, state, uid) end
+end
+
+local function party_salir(dispatcher, state, id)
+  local j = state.jugadores[id]
+  local pid = j and j.party
+  local p = pid and state.parties[pid]
+  if not p then return end
+  for i = #p.miembros, 1, -1 do
+    if p.miembros[i] == id then table.remove(p.miembros, i) end
+  end
+  j.party = nil
+  if #p.miembros <= 1 then                  -- una party de uno se deshace
+    for _, uid in ipairs(p.miembros) do
+      if state.jugadores[uid] then state.jugadores[uid].party = nil end
+    end
+    state.parties[pid] = nil
+    for _, uid in ipairs(p.miembros) do social_enviar(dispatcher, state, uid) end
+  else
+    if p.lider == id then p.lider = p.miembros[1] end
+    party_avisar(dispatcher, state, p)
+  end
+  social_enviar(dispatcher, state, id)
+end
+
+local function social_accion(dispatcher, state, id, yo, d)
+  local que = d.que
+  if que == "party_invitar" then
+    local oid, otro = por_nombre(state, d.nombre)
+    if not otro or oid == id then return sistema(dispatcher, yo, "No está en el mundo: " .. tostring(d.nombre)) end
+    if otro.bando ~= yo.bando then return sistema(dispatcher, yo, "Solo puedes invitar a los de tu bando") end
+    if otro.party then return sistema(dispatcher, yo, otro.nombre .. " ya está en una party") end
+    local p = yo.party and state.parties[yo.party]
+    if p and #p.miembros >= PARTY_MAX then return sistema(dispatcher, yo, "La party está llena") end
+    otro.invitacion_party = id
+    dispatcher.broadcast_message(OP_INVITACION, nk.json_encode({ tipo = "party", de = yo.nombre, nombre = "" }),
+      { otro.presencia })
+    sistema(dispatcher, yo, "Invitaste a " .. otro.nombre .. " a tu party")
+  elseif que == "party_aceptar" then
+    local lid = yo.invitacion_party
+    local lider = lid and state.jugadores[lid]
+    yo.invitacion_party = nil
+    if not lider or yo.party then return end
+    if not lider.party then
+      state.n_party = (state.n_party or 0) + 1
+      local pid = "party" .. state.n_party
+      state.parties[pid] = { lider = lid, miembros = { lid }, nombres = { [lid] = lider.nombre } }
+      lider.party = pid
+    end
+    local p = state.parties[lider.party]
+    if #p.miembros >= PARTY_MAX then return sistema(dispatcher, yo, "La party está llena") end
+    table.insert(p.miembros, id)
+    p.nombres[id] = yo.nombre
+    yo.party = lider.party
+    party_avisar(dispatcher, state, p)
+  elseif que == "party_salir" then
+    party_salir(dispatcher, state, id)
+  elseif que == "gremio_crear" then
+    local nombre = type(d.nombre) == "string" and d.nombre:gsub("^%s+", ""):gsub("%s+$", "") or ""
+    if yo.gremio then return sistema(dispatcher, yo, "Ya estás en un gremio") end
+    if #nombre < 3 or #nombre > 20 or nombre:find("[^%w áéíóúñÁÉÍÓÚÑ]") then
+      return sistema(dispatcher, yo, "El nombre del gremio: de 3 a 20 letras o números")
+    end
+    if gremio_leer(nombre) then return sistema(dispatcher, yo, "Ya existe un gremio con ese nombre") end
+    gremio_guardar({ nombre = nombre, bando = yo.bando, lider = id, miembros = { [id] = yo.nombre } })
+    yo.gremio = nombre
+    guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
+    social_enviar(dispatcher, state, id)
+    sistema(dispatcher, yo, "Creaste el gremio " .. nombre)
+  elseif que == "gremio_invitar" then
+    local g = gremio_leer(yo.gremio)
+    if not g then return end
+    local oid, otro = por_nombre(state, d.nombre)
+    if not otro or oid == id then return sistema(dispatcher, yo, "No está en el mundo: " .. tostring(d.nombre)) end
+    if otro.bando ~= g.bando then return sistema(dispatcher, yo, "Solo puedes invitar a los de tu bando") end
+    if otro.gremio then return sistema(dispatcher, yo, otro.nombre .. " ya está en un gremio") end
+    otro.invitacion_gremio = g.nombre
+    dispatcher.broadcast_message(OP_INVITACION, nk.json_encode({ tipo = "gremio", de = yo.nombre, nombre = g.nombre }),
+      { otro.presencia })
+    sistema(dispatcher, yo, "Invitaste a " .. otro.nombre .. " al gremio")
+  elseif que == "gremio_aceptar" then
+    local g = gremio_leer(yo.invitacion_gremio)
+    yo.invitacion_gremio = nil
+    if not g or yo.gremio then return end
+    local n = 0
+    for _ in pairs(g.miembros) do n = n + 1 end
+    if n >= GREMIO_MAX then return sistema(dispatcher, yo, "El gremio está lleno") end
+    g.miembros[id] = yo.nombre
+    gremio_guardar(g)
+    yo.gremio = g.nombre
+    guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
+    for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+  elseif que == "gremio_salir" then
+    local g = gremio_leer(yo.gremio)
+    yo.gremio = nil
+    guardar_personajes({ { user_id = id, value = valor_guardable(yo) } })
+    if g then
+      g.miembros[id] = nil
+      local otro = next(g.miembros)
+      if not otro then
+        nk.storage_delete({ { collection = "gremios", key = string.lower(g.nombre), user_id = SISTEMA } })
+      else
+        if g.lider == id then g.lider = otro end
+        gremio_guardar(g)
+        for uid, _ in pairs(g.miembros) do social_enviar(dispatcher, state, uid) end
+      end
+    end
+    social_enviar(dispatcher, state, id)
+  end
+end
+
+local CANALES = { global = true, ["local"] = true, party = true, gremio = true, comercio = true }
+
+local function chat(dispatcher, state, id, yo, d)
+  if not CANALES[d.canal] or type(d.texto) ~= "string" then return end
+  if (yo.chat_listo or 0) > state.tick then return end
+  yo.chat_listo = state.tick + CHAT_ESPERA
+  local texto = d.texto:gsub("[%c]", " "):gsub("^%s+", ""):gsub("%s+$", "")
+  if texto == "" then return end
+  if #texto > CHAT_LARGO then texto = texto:sub(1, CHAT_LARGO) end
+  local a = {}
+  for uid, j in pairs(state.jugadores) do
+    local va = false
+    if d.canal == "global" or d.canal == "comercio" then va = true
+    elseif d.canal == "local" then va = j.x and yo.x and d2(j.x, j.z, yo.x, yo.z) <= CHAT_LOCAL * CHAT_LOCAL
+    elseif d.canal == "party" then
+      if state.bg then va = j.bando == yo.bando else va = yo.party ~= nil and j.party == yo.party end
+    elseif d.canal == "gremio" then va = yo.gremio ~= nil and j.gremio == yo.gremio end
+    if va then table.insert(a, j.presencia) end
+  end
+  if #a == 0 then return end
+  dispatcher.broadcast_message(OP_CHAT_MSG, nk.json_encode({ canal = d.canal, id = id, nombre = yo.nombre,
+    bando = yo.bando, texto = texto }), a)
+end
+
 -- ------------------------------------------------------------------ partida del mundo (y del Battleground)
 
 local M = {}
@@ -1366,7 +1567,7 @@ function M.match_init(_, params)
   end
   local colas = {}
   for modo, _ in pairs(BG.modos or {}) do colas[modo] = { gatos = {}, perros = {} } end
-  return { jugadores = {}, tick = 0, colas = colas, mercado = mercado_cargar() }, TICKS, "mundo"
+  return { jugadores = {}, tick = 0, colas = colas, mercado = mercado_cargar(), parties = {} }, TICKS, "mundo"
 end
 
 function M.match_join_attempt(_, _, _, state, presence, _)
@@ -1397,10 +1598,19 @@ function M.match_join(_, dispatcher, _, state, presences)
         presencia = pr, nombre = pr.username, bando = p.bando, raza = p.raza, progreso = progreso,
         x = x, y = y, z = z, a = 0, m = false,
         vida = VIDA_MAX, ko = 0, enfriamiento = 0, casa = casa, monedas_bg = tonumber(p.monedas_bg) or 0,
-        oro = tonumber(p.oro) or 0,
+        oro = tonumber(p.oro) or 0, gremio = p.gremio,
       }
       dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = tonumber(p.oro) or 0, ganado = 0 }), { pr })
       if state.mercado then cobrar_pendiente(dispatcher, state.jugadores[pr.user_id], pr.user_id) end
+      -- la party vive en la partida del mundo: si ya era de una (volvió de una batalla), sigue en ella
+      if state.parties then
+        for pid, pt in pairs(state.parties) do
+          for _, uid in ipairs(pt.miembros) do
+            if uid == pr.user_id then state.jugadores[pr.user_id].party = pid end
+          end
+        end
+      end
+      social_enviar(dispatcher, state, pr.user_id)
       if state.bg then
         dispatcher.broadcast_message(OP_BG_INICIO, nk.json_encode({ modo = state.bg.modo, bando = p.bando,
           x = x, y = y, z = z }), { pr })
@@ -1414,7 +1624,7 @@ end
 valor_guardable = function(j)
   local c = j.casa or j                       -- en el Battleground se guarda la posición del mundo, no la de la arena
   return { bando = j.bando, raza = j.raza, nivel = j.progreso.nivel, x = c.x, y = c.y, z = c.z, progreso = j.progreso,
-           monedas_bg = j.monedas_bg or 0, oro = j.oro or 0 }
+           monedas_bg = j.monedas_bg or 0, oro = j.oro or 0, gremio = j.gremio }
 end
 
 function M.match_leave(_, _, _, state, presences)
@@ -1469,6 +1679,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
         local c = state.colas[datos.modo]
         if c then table.insert(c[yo.bando], msg.sender.user_id) end
         yo.avisar_cola = true
+      elseif msg.op_code == OP_CHAT then
+        chat(dispatcher, state, msg.sender.user_id, yo, datos)
+      elseif msg.op_code == OP_SOCIAL_ACCION and state.parties and type(datos.que) == "string" then
+        social_accion(dispatcher, state, msg.sender.user_id, yo, datos)
       elseif msg.op_code == OP_MERCADO_VER and state.mercado then
         mercado_enviar(dispatcher, state, yo)
       elseif msg.op_code == OP_MERCADO_PUBLICAR and state.mercado then
