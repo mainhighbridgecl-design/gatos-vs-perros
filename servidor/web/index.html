@@ -3,52 +3,359 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Feral Wars · Gatos contra perros</title>
-<meta name="description" content="Feral Wars: juego en línea de gatos contra perros en un mundo de bloques. Elige tu bando, sube de nivel, forja tu equipo y pelea en el Battleground.">
+<title>Feral Wars · MMO de gatos contra perros</title>
+<meta name="description" content="Feral Wars: MMO de gatos contra perros en un mundo de bloques. 14 razas, Battleground, forja, cartas y mercado. En desarrollo para Android y PC.">
+<meta name="theme-color" content="#17121b">
+<meta property="og:title" content="Feral Wars · MMO de gatos contra perros">
+<meta property="og:description" content="Elige bando, sube de nivel, forja tu equipo y pelea en el Battleground. 14 razas, mundo abierto de bloques.">
+<meta property="og:image" content="/img/mundo.jpg">
+<meta property="og:type" content="website">
 <link rel="stylesheet" href="/estilo.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317121b'/%3E%3Cpath d='M6 10h4v4h2v2h-2v2H8v4H6zM26 10h-4v4h-2v2h2v2h2v4h2z' fill='%23ffd35a'/%3E%3C/svg%3E">
 </head>
-<body>
-<header class="barra">
-  <a class="marca" href="/">Feral Wars</a>
-  <nav><a href="#juego">El juego</a><a href="#capturas">Capturas</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav>
+<body data-tema="noche">
+
+<header class="barra" id="barra">
+  <a class="marca" href="/">
+    <span class="marca-icono" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 8h3v3h2v2H7v3H4zM20 8h-3v3h-2v2h2v3h3z" fill="currentColor"/></svg>
+    </span>
+    <span>Feral Wars</span>
+  </a>
+  <nav aria-label="Secciones">
+    <a href="#bandos">Bandos</a>
+    <a href="#razas">Razas</a>
+    <a href="#forja">Forja</a>
+    <a href="#battleground">Battleground</a>
+    <a href="#capturas">Capturas</a>
+    <a href="/privacidad">Privacidad</a>
+  </nav>
+  <button class="tema" id="tema" type="button" aria-label="Cambiar día o noche" title="Día / Noche">
+    <svg class="tema-sol" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M11 2h2v4h-2zM11 18h2v4h-2zM2 11h4v2H2zM18 11h4v2h-4zM4.2 4.2l2.8 2.8-1.4 1.4-2.8-2.8zM17 17l2.8 2.8-1.4 1.4L15.6 18.4zM4.2 19.8l1.4 1.4 2.8-2.8-1.4-1.4zM17 7l1.4-1.4 2.8 2.8-1.4 1.4zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="currentColor"/></svg>
+    <svg class="tema-luna" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M20 15a8 8 0 1 1-10-10 7 7 0 0 0 10 10z" fill="currentColor"/></svg>
+  </button>
 </header>
 
-<div class="portada">
-  <h1>Feral Wars</h1>
-  <p class="lema">Gatos contra perros en un mundo de bloques. Elige tu bando, explora, sube de nivel y pelea junto a tus amigos.</p>
-  <div class="bandos"><span class="bando g">7 razas de gatos</span><span class="bando p">7 razas de perros</span></div>
-  <div class="estado">En desarrollo · Android y PC</div>
-</div>
+<section class="hero" id="hero">
+  <div class="hero-cielo" aria-hidden="true">
+    <div class="sol-voxel"></div>
+    <div class="nubes" id="nubes"></div>
+    <div class="estrellas" id="estrellas"></div>
+  </div>
+  <div class="hero-contenido">
+    <div class="pre-titulo"><span class="chispa"></span> MMO de bloques · gatos contra perros</div>
+    <h1 class="titulo-grande">
+      <span class="t1">FERAL</span>
+      <span class="t2">WARS</span>
+    </h1>
+    <p class="lema">
+      Elige tu bando, sube de nivel, <b>forja</b> tu equipo y pelea junto a tu party. Un mundo abierto de bloques con 14 razas, ciclo de día y noche, y Battleground entre gatos y perros.
+    </p>
+    <div class="cta">
+      <a class="btn btn-oro" href="#razas">Elegir bando</a>
+      <a class="btn btn-fantasma" href="#capturas">Ver el juego</a>
+    </div>
+    <div class="bandos">
+      <span class="bando g" data-bando="gatos">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 4l4 4h8l4-4v12a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z" fill="currentColor"/></svg>
+        7 razas de gatos
+      </span>
+      <span class="chica-vs">vs</span>
+      <span class="bando p" data-bando="perros">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 3l3 2h8l3-2v10a7 7 0 0 1-7 7h-0a7 7 0 0 1-7-7zM6 13l-2 4h4zM18 13l2 4h-4z" fill="currentColor"/></svg>
+        7 razas de perros
+      </span>
+    </div>
+    <div class="estado">
+      <span class="punto"></span> En desarrollo · Android y PC · Gratis
+    </div>
+  </div>
+  <div class="hero-abajo" aria-hidden="true">
+    <svg viewBox="0 0 40 40" width="26" height="26"><path d="M20 28l-8-8h4v-8h8v8h4z" fill="currentColor"/></svg>
+  </div>
+</section>
 
 <main>
-  <section id="juego">
-    <h2>El juego</h2>
-    <div class="tarjetas">
-      <div class="tarjeta"><h3>Dos islas y un continente</h3><p>Cada bando empieza en su isla. Al centro, un continente para los niveles 50 a 80, con mazmorras y jefes.</p></div>
-      <div class="tarjeta"><h3>Tu raza, tus habilidades</h3><p>Cada raza pelea distinto: guerreros, magos, arqueros, brujos… Sube de nivel y arma tu árbol de habilidades.</p></div>
-      <div class="tarjeta"><h3>Forja y cartas</h3><p>Los monstruos sueltan materiales para forjar tu equipo, y cartas muy raras que le dan poderes especiales.</p></div>
-      <div class="tarjeta"><h3>Battleground</h3><p>Captura la bandera, conquista de puntos, deathmatch y romper el cristal, equipo contra equipo.</p></div>
-      <div class="tarjeta"><h3>Mercado y oro</h3><p>Compra y vende equipo, cartas y materiales con otros jugadores.</p></div>
-      <div class="tarjeta"><h3>Party, gremios y chat</h3><p>Juega con tus amigos, arma tu gremio y conversa en el chat global, local, de party, de gremio y de comercio.</p></div>
-    </div>
-  </section>
 
-  <section id="capturas">
-    <h2>Capturas</h2>
-    <div class="capturas">
-      <figure><img src="/img/mundo.jpg" alt="Un gato explorando el bosque" loading="lazy"><figcaption>Explora el mundo detrás de tu personaje.</figcaption></figure>
-      <figure><img src="/img/batalla.jpg" alt="Partida de Battleground" loading="lazy"><figcaption>Battleground: conquista los altares.</figcaption></figure>
-      <figure><img src="/img/forja.jpg" alt="Forja de equipo" loading="lazy"><figcaption>Forja: dónde conseguir cada material.</figcaption></figure>
-      <figure><img src="/img/mercado.jpg" alt="Mercado entre jugadores" loading="lazy"><figcaption>Mercado entre jugadores con oro.</figcaption></figure>
+<section class="seccion" id="bandos" data-animar>
+  <div class="seccion-titulo">
+    <h2>Dos mundos, una guerra</h2>
+    <p>Los gatos empiezan en el Bosque de los Bigotes. Los perros, en la Fortaleza del Huargo. En el continente central se cruzan a partir del nivel 50.</p>
+  </div>
+
+  <div class="duelo">
+    <article class="lado-bando g" data-bando="gatos">
+      <div class="lado-icono">
+        <svg viewBox="0 0 48 48" width="68" height="68" aria-hidden="true">
+          <path d="M8 10l6 6h20l6-6v20a12 12 0 0 1-12 12h-8A12 12 0 0 1 8 30z" fill="currentColor" opacity=".88"/>
+          <circle cx="18" cy="26" r="2.5" fill="#1b1322"/>
+          <circle cx="30" cy="26" r="2.5" fill="#1b1322"/>
+          <path d="M20 32h8l-4 3z" fill="#1b1322"/>
+        </svg>
+      </div>
+      <h3>Reino de los Bigotes</h3>
+      <p class="bonus"><b>+10% de noche</b> · sigilo, velocidad y críticos</p>
+      <ul>
+        <li>Guerrero, Mago, Arquero, Clérigo, Ladrón, Monje, Callejero</li>
+        <li>Pelean rápido, esquivan y golpean en los puntos débiles</li>
+        <li>Carta de identidad: <span class="pill">Agilidad</span></li>
+      </ul>
+    </article>
+
+    <div class="mapa-centro" aria-hidden="true">
+      <svg viewBox="0 0 220 220" class="mapa-svg">
+        <defs>
+          <linearGradient id="agua" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#2d4a7a"/><stop offset="1" stop-color="#17121b"/>
+          </linearGradient>
+        </defs>
+        <rect width="220" height="220" fill="url(#agua)"/>
+        <g class="isla isla-g">
+          <polygon points="25,80 55,55 90,65 100,100 70,120 30,110" fill="#e8964a" opacity=".92"/>
+          <polygon points="45,70 75,60 90,80 70,95 45,88" fill="#f4b878"/>
+        </g>
+        <g class="isla isla-p">
+          <polygon points="130,130 160,110 195,120 205,155 175,180 135,170" fill="#528ce3" opacity=".92"/>
+          <polygon points="150,125 180,120 195,140 175,155 148,148" fill="#7cb0ff"/>
+        </g>
+        <g class="isla isla-c">
+          <polygon points="85,140 130,120 160,150 140,185 95,180 70,160" fill="#8a7a45"/>
+          <polygon points="98,150 128,138 148,158 128,172 100,170" fill="#c9b878"/>
+          <circle cx="118" cy="160" r="4" fill="#ffd35a"><animate attributeName="opacity" values="1;.3;1" dur="2s" repeatCount="indefinite"/></circle>
+        </g>
+        <path d="M70,110 Q110,130 135,135" stroke="#ffd35a" stroke-dasharray="3 3" fill="none" opacity=".7">
+          <animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1.5s" repeatCount="indefinite"/>
+        </path>
+      </svg>
+      <div class="mapa-leyendas">
+        <span><i style="background:#e8964a"></i>Isla gatos</span>
+        <span><i style="background:#8a7a45"></i>Continente</span>
+        <span><i style="background:#528ce3"></i>Isla perros</span>
+      </div>
     </div>
-  </section>
+
+    <article class="lado-bando p" data-bando="perros">
+      <div class="lado-icono">
+        <svg viewBox="0 0 48 48" width="68" height="68" aria-hidden="true">
+          <path d="M8 6l6 4h20l6-4v22a14 14 0 0 1-14 14h-4A14 14 0 0 1 8 28z" fill="currentColor" opacity=".9"/>
+          <path d="M10 22l-4 8h8zM38 22l4 8h-8z" fill="currentColor"/>
+          <circle cx="18" cy="26" r="2.5" fill="#1b1322"/>
+          <circle cx="30" cy="26" r="2.5" fill="#1b1322"/>
+          <path d="M22 32h4v3h-4z" fill="#1b1322"/>
+        </svg>
+      </div>
+      <h3>Fortaleza del Huargo</h3>
+      <p class="bonus"><b>+10% de día</b> · defensa, resistencia y manada</p>
+      <ul>
+        <li>Tanque, Chamán, Brujo, Rastreador, Berserker, Guardián, Explorador</li>
+        <li>Pelean en grupo, aguantan golpes y protegen al equipo</li>
+        <li>Carta de identidad: <span class="pill">Fuerza</span></li>
+      </ul>
+    </article>
+  </div>
+</section>
+
+<section class="seccion" id="razas" data-animar>
+  <div class="seccion-titulo">
+    <h2>14 razas, 14 formas de pelear</h2>
+    <p>La raza es tu clase. Cada una tiene árbol de habilidades propio, equipo propio y una pasiva de raza.</p>
+  </div>
+
+  <div class="filtros" role="tablist" aria-label="Filtrar razas">
+    <button class="filtro activo" role="tab" aria-selected="true" data-filtro="todas">Todas</button>
+    <button class="filtro" role="tab" aria-selected="false" data-filtro="gatos">Gatos</button>
+    <button class="filtro" role="tab" aria-selected="false" data-filtro="perros">Perros</button>
+  </div>
+
+  <div class="razas" id="razas-grid"></div>
+</section>
+
+<section class="seccion" id="forja" data-animar>
+  <div class="seccion-titulo">
+    <h2>Forja tu leyenda</h2>
+    <p>Los monstruos no sueltan equipo listo. Sueltan materiales. Tú decides qué forjar y con qué cartas.</p>
+  </div>
+
+  <div class="forja-pasos">
+    <article class="paso">
+      <div class="paso-num">1</div>
+      <h3>Farmea materiales</h3>
+      <p>Cada tramo de 10 niveles tiene sus propios monstruos y materiales. Los jefes sueltan esencias y núcleos.</p>
+      <div class="paso-arte">
+        <svg viewBox="0 0 80 80" width="80" height="80"><g fill="currentColor"><rect x="10" y="40" width="60" height="30" rx="4"/><rect x="20" y="30" width="40" height="12" rx="2" opacity=".7"/><rect x="30" y="22" width="20" height="10" rx="2" opacity=".5"/></g></svg>
+      </div>
+    </article>
+    <article class="paso">
+      <div class="paso-num">2</div>
+      <h3>Elige la rareza</h3>
+      <p>Normal, superior, épico o legendario. Cada rareza pide materiales distintos y da más ranuras de carta.</p>
+      <div class="paso-arte">
+        <svg viewBox="0 0 80 80" width="80" height="80"><path d="M40 10l10 20 20 3-15 15 4 22-19-11-19 11 4-22L10 33l20-3z" fill="currentColor"/></svg>
+      </div>
+    </article>
+    <article class="paso">
+      <div class="paso-num">3</div>
+      <h3>Monta tus cartas</h3>
+      <p>Cada carta cae del monstruo al que pertenece (0,01%). Puede dar vida, crítico, velocidad o poderes únicos.</p>
+      <div class="paso-arte">
+        <svg viewBox="0 0 80 80" width="80" height="80"><rect x="18" y="12" width="44" height="56" rx="5" fill="currentColor"/><rect x="24" y="18" width="32" height="20" rx="2" fill="#17121b" opacity=".6"/><circle cx="40" cy="52" r="7" fill="#17121b" opacity=".6"/></svg>
+      </div>
+    </article>
+  </div>
+
+  <div class="rarezas">
+    <div class="rareza r-normal"><span>Normal</span><small>1 ranura</small></div>
+    <div class="rareza r-superior"><span>Superior</span><small>1 ranura</small></div>
+    <div class="rareza r-epico"><span>Épico</span><small>2 ranuras</small></div>
+    <div class="rareza r-legendario"><span>Legendario</span><small>3 ranuras</small></div>
+  </div>
+</section>
+
+<section class="seccion" id="battleground" data-animar>
+  <div class="seccion-titulo">
+    <h2>Battleground: gatos vs perros</h2>
+    <p>Equipos de 3 o más, solo jugadores reales. Ganas monedas de batalla para la tienda PvP.</p>
+  </div>
+
+  <div class="modos">
+    <article class="modo">
+      <div class="modo-icono" style="color:#ffd35a">
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="currentColor"><path d="M10 6h4v36h-4zM16 8h20l-6 8 6 8H16z"/></svg>
+      </div>
+      <h3>Captura la bandera</h3>
+      <p>Lleva la bandera enemiga a tu base sin que te derriben.</p>
+    </article>
+    <article class="modo">
+      <div class="modo-icono" style="color:#e8964a">
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="currentColor"><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="3"/></svg>
+      </div>
+      <h3>Conquista de puntos</h3>
+      <p>Mantén el altar el mayor tiempo. Más altares, más puntos.</p>
+    </article>
+    <article class="modo">
+      <div class="modo-icono" style="color:#528ce3">
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="currentColor"><path d="M8 16l10-10 6 6-10 10zM28 8l6 6-18 18-6-6zM24 36l12-12 6 6-12 12z"/></svg>
+      </div>
+      <h3>Deathmatch</h3>
+      <p>El equipo con más derribos gana. Reapareces rápido.</p>
+    </article>
+    <article class="modo">
+      <div class="modo-icono" style="color:#b58cff">
+        <svg viewBox="0 0 48 48" width="40" height="40" fill="currentColor"><path d="M24 4l16 10v16L24 44 8 30V14z"/><path d="M24 10l10 6v10L24 36 14 26V16z" fill="#17121b" opacity=".4"/></svg>
+      </div>
+      <h3>Romper el cristal</h3>
+      <p>El primer equipo que destruye el cristal enemigo gana.</p>
+    </article>
+  </div>
+
+  <div class="recompensa">
+    <div class="recompensa-barra">
+      <span style="width:50%">Gana · 10 monedas</span>
+      <span style="width:30%">Empate · 6</span>
+      <span style="width:20%">Pierde · 4</span>
+    </div>
+    <p>Las monedas abren la tienda PvP: equipo de batalla (solo contra jugadores) y consumibles.</p>
+  </div>
+</section>
+
+<section class="seccion" id="mundo" data-animar>
+  <div class="seccion-titulo">
+    <h2>Un mundo vivo</h2>
+    <p>Más allá del combate: economía, grupos y territorio.</p>
+  </div>
+
+  <div class="mundo-grid">
+    <article class="celda"><h3>Party y gremios</h3><p>Hasta 6 por party con EXP y botín compartidos. Gremios con invitaciones y chat propio.</p></article>
+    <article class="celda"><h3>Mercado entre jugadores</h3><p>Vende equipo, cartas y materiales por oro. Comisión del 5%.</p></article>
+    <article class="celda"><h3>Chat por canales</h3><p>Global, local, party, gremio y comercio.</p></article>
+    <article class="celda"><h3>PvP entre bandos</h3><p>En casi todo el mapa. Las aldeas son zonas seguras.</p></article>
+    <article class="celda"><h3>Torres y territorio</h3><p>Captura torres y pelea por el territorio una vez por semana.</p></article>
+    <article class="celda"><h3>Ciclo día / noche</h3><p>40 min por ciclo. De día los perros tienen +10%, de noche los gatos.</p></article>
+    <article class="celda"><h3>Jefes animales</h3><p>Dragones y bestias enormes con barra de vida grande y botín raro.</p></article>
+    <article class="celda"><h3>8 tramos, 80 niveles</h3><p>Progresión clara con monstruos y materiales propios por tramo.</p></article>
+  </div>
+</section>
+
+<section class="seccion" id="capturas" data-animar>
+  <div class="seccion-titulo">
+    <h2>Mira el juego</h2>
+    <p>Mundo, combate, forja y mercado directos del cliente.</p>
+  </div>
+  <div class="capturas">
+    <figure>
+      <img src="/img/mundo.jpg" alt="Un gato explorando el bosque" loading="lazy">
+      <figcaption><b>Mundo abierto.</b> Explora detrás de tu personaje en tercera persona.</figcaption>
+    </figure>
+    <figure>
+      <img src="/img/batalla.jpg" alt="Partida de Battleground" loading="lazy">
+      <figcaption><b>Battleground.</b> Conquista altares y rompe el cristal enemigo.</figcaption>
+    </figure>
+    <figure>
+      <img src="/img/forja.jpg" alt="Forja de equipo" loading="lazy">
+      <figcaption><b>Forja.</b> De qué monstruo cae cada material, en la misma ficha.</figcaption>
+    </figure>
+    <figure>
+      <img src="/img/mercado.jpg" alt="Mercado entre jugadores" loading="lazy">
+      <figcaption><b>Mercado.</b> Compra y vende con oro a otros jugadores.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="seccion" id="dev" data-animar>
+  <div class="seccion-titulo">
+    <h2>En qué va el desarrollo</h2>
+    <p>Un proyecto pequeño, en construcción abierta. Lo que ya está en pie:</p>
+  </div>
+  <div class="progreso">
+    <div class="prog"><span class="prog-etiqueta">Mundo y combate</span><div class="prog-barra"><i data-ancho="90"></i></div><span class="prog-valor">90%</span></div>
+    <div class="prog"><span class="prog-etiqueta">14 razas y equipo</span><div class="prog-barra"><i data-ancho="78"></i></div><span class="prog-valor">78%</span></div>
+    <div class="prog"><span class="prog-etiqueta">Battleground</span><div class="prog-barra"><i data-ancho="60"></i></div><span class="prog-valor">60%</span></div>
+    <div class="prog"><span class="prog-etiqueta">Mercado y gremios</span><div class="prog-barra"><i data-ancho="45"></i></div><span class="prog-valor">45%</span></div>
+    <div class="prog"><span class="prog-etiqueta">Pulido de Android</span><div class="prog-barra"><i data-ancho="35"></i></div><span class="prog-valor">35%</span></div>
+  </div>
+</section>
+
+<section class="seccion cta-final" id="pronto" data-animar>
+  <div class="cta-fondo" aria-hidden="true"></div>
+  <div class="cta-contenido">
+    <h2>Muy pronto en Android y PC</h2>
+    <p>Estamos en beta cerrada. Escríbenos si quieres probar o si tienes una idea para el juego.</p>
+    <div class="cta">
+      <a class="btn btn-oro" href="mailto:roberto.nrcastillo@gmail.com?subject=Feral%20Wars%20beta">Pedir acceso a la beta</a>
+      <a class="btn btn-fantasma" href="https://github.com/mainhighbridgecl-design/gatos-vs-perros" target="_blank" rel="noopener">Ver el código</a>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer>
-  <span>© 2026 Feral Wars</span>
-  <a href="/privacidad">Política de privacidad</a>
-  <a href="/terminos">Términos de uso</a>
-  <a href="mailto:roberto.nrcastillo@gmail.com">Contacto</a>
+  <div class="footer-col">
+    <strong class="marca" style="color:var(--oro)">Feral Wars</strong>
+    <p>Un MMO de bloques hecho con cariño en Godot 4.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Enlaces</h4>
+    <a href="/privacidad">Política de privacidad</a>
+    <a href="/terminos">Términos de uso</a>
+    <a href="mailto:roberto.nrcastillo@gmail.com">Contacto</a>
+  </div>
+  <div class="footer-col">
+    <h4>El juego</h4>
+    <a href="#razas">Razas</a>
+    <a href="#battleground">Battleground</a>
+    <a href="#forja">Forja</a>
+  </div>
+  <div class="footer-col pie">
+    <span>© 2026 Feral Wars</span>
+    <span>Hecho con Godot 4 · Nakama</span>
+  </div>
 </footer>
+
+<button class="arriba" id="arriba" aria-label="Volver arriba">
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 5l8 8h-5v6h-6v-6H4z"/></svg>
+</button>
+
+<script src="/app.js" defer></script>
 </body>
 </html>
