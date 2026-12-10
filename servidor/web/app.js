@@ -1,147 +1,233 @@
-/* Feral Wars — animaciones e interacción.
-   Vanilla JS, sin dependencias. Respeta prefers-reduced-motion. */
-
+/* Feral Wars — interacción del sitio. Vanilla JS, sin dependencias.
+   Todo es opcional: si el JS falla, la página sigue siendo legible y navegable. */
 (function () {
   "use strict";
-  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- Cielo animado (nubes + estrellas) ----------
-  const nubes = document.getElementById("nubes");
-  const estrellas = document.getElementById("estrellas");
-  if (nubes) {
-    const N = reduce ? 0 : 6;
-    for (let i = 0; i < N; i++) {
-      const n = document.createElement("div");
-      n.className = "nube";
-      n.style.top = (6 + Math.random() * 40) + "%";
-      n.style.left = (-20 - Math.random() * 30) + "%";
-      n.style.transform = "scale(" + (0.6 + Math.random() * 0.8) + ")";
-      n.style.animationDuration = (16 + Math.random() * 14) + "s";
-      n.style.animationDelay = (-Math.random() * 20) + "s";
-      nubes.appendChild(n);
-    }
-  }
-  if (estrellas) {
-    const N = reduce ? 0 : 60;
-    for (let i = 0; i < N; i++) {
-      const e = document.createElement("div");
-      e.className = "estrella";
-      e.style.top = (2 + Math.random() * 60) + "%";
-      e.style.left = (Math.random() * 100) + "%";
-      e.style.animationDelay = (Math.random() * 3) + "s";
-      estrellas.appendChild(e);
-    }
-  }
+  var menos = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // ---------- Parallax ligero del sol ----------
-  const sol = document.querySelector(".sol-voxel");
-  if (sol && !reduce) {
-    window.addEventListener("scroll", () => {
-      const y = window.scrollY;
-      if (y < 900) sol.style.transform = "translateY(" + (y * 0.25) + "px) scale(" + (1 + Math.min(y, 300) / 3000) + ")";
-    }, { passive: true });
-  }
-
-  // ---------- Barra con blur al bajar ----------
-  const barra = document.getElementById("barra");
-  const arriba = document.getElementById("arriba");
-  const onScroll = () => {
-    if (window.scrollY > 40) barra.classList.add("scrolled"); else barra.classList.remove("scrolled");
-    if (window.scrollY > 600) arriba.classList.add("visible"); else arriba.classList.remove("visible");
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-  if (arriba) arriba.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }));
-
-  // ---------- Entrada por scroll ----------
-  const observador = ("IntersectionObserver" in window) ? new IntersectionObserver((entradas) => {
-    for (const e of entradas) {
-      if (e.isIntersecting) {
-        e.target.classList.add("visible");
-        // barras de progreso
-        e.target.querySelectorAll(".prog-barra i").forEach(i => {
-          const a = parseInt(i.dataset.ancho || "0", 10);
-          requestAnimationFrame(() => { i.style.width = a + "%"; });
-        });
-        observador.unobserve(e.target);
+  /* ---------- 1. Menú móvil ---------- */
+  var ham = document.getElementById("hamburguesa");
+  var menu = document.getElementById("menu");
+  if (ham && menu) {
+    ham.addEventListener("click", function () {
+      var abierto = menu.classList.toggle("abierto");
+      ham.setAttribute("aria-expanded", abierto ? "true" : "false");
+      ham.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+    });
+    menu.addEventListener("click", function (e) {
+      if (e.target.tagName === "A") {
+        menu.classList.remove("abierto");
+        ham.setAttribute("aria-expanded", "false");
       }
-    }
-  }, { threshold: 0.15 }) : null;
-  document.querySelectorAll("[data-animar]").forEach(s => {
-    if (observador) observador.observe(s); else s.classList.add("visible");
-  });
-
-  // ---------- Día / Noche ----------
-  const btnTema = document.getElementById("tema");
-  const temaGuardado = localStorage.getItem("feralwars-tema");
-  if (temaGuardado) document.body.dataset.tema = temaGuardado;
-  if (btnTema) btnTema.addEventListener("click", () => {
-    const n = document.body.dataset.tema === "dia" ? "noche" : "dia";
-    document.body.dataset.tema = n;
-    try { localStorage.setItem("feralwars-tema", n); } catch (e) {}
-  });
-
-  // ---------- Razas ----------
-  const RAZAS = [
-    // gatos
-    { lado:"gatos", id:"maine_coon", nombre:"Maine Coon", clase:"Guerrero", desc:"Mandoble, embestida y rugido. Tanque ofensivo del bando felino.", icono:"M10 6l4 4h20l4-4v20a14 14 0 0 1-14 14h-4A14 14 0 0 1 10 26z" },
-    { lado:"gatos", id:"esfinge", nombre:"Esfinge", clase:"Mago", desc:"Fuego, hielo, agua y rayo. Elige una rama o combínalas.", icono:"M24 4l6 10h12l-10 8 4 14-12-8-12 8 4-14-10-8h12z" },
-    { lado:"gatos", id:"mau_egipcio", nombre:"Mau egipcio", clase:"Arquero", desc:"Flechas rápidas desde lejos. Vista nocturna reforzada.", icono:"M8 24 L24 8 L40 24 L24 40 Z M22 22h4v4h-4z" },
-    { lado:"gatos", id:"angora", nombre:"Angora", clase:"Clérigo", desc:"Sana, escuda y resucita a sus compañeros derribados.", icono:"M22 6h4v16h16v4H26v16h-4V26H6v-4h16z" },
-    { lado:"gatos", id:"gato_negro", nombre:"Gato negro", clase:"Ladrón", desc:"Sigilo, dagas gemelas y veneno. Se tira a los magos.", icono:"M8 22l16-16 4 4-8 8 12 12-4 4-12-12z" },
-    { lado:"gatos", id:"siames", nombre:"Siamés", clase:"Monje", desc:"Puños rápidos, esquivar y aturdir con golpes encadenados.", icono:"M24 6l6 10h-4v8h8l8 6-10 6 2 6-10-4-10 4 2-6-10-6 8-6h8v-8h-4z" },
-    { lado:"gatos", id:"gato_rubio", nombre:"Gato rubio", clase:"Callejero", desc:"Trampas, golpes bajos y familiares de la calle.", icono:"M6 24a18 18 0 0 1 36 0 10 10 0 0 1-20 0 2 2 0 0 1 4 0 6 6 0 0 0 12 0 14 14 0 0 0-28 0z" },
-    // perros
-    { lado:"perros", id:"mastin", nombre:"Mastín tibetano", clase:"Tanque", desc:"Escudo, rugido y provocar. Aguanta y protege a su manada.", icono:"M24 4l16 10v16L24 44 8 30V14z M24 10l10 6v10L24 36 14 26V16z" },
-    { lado:"perros", id:"golden", nombre:"Golden retriever", clase:"Chamán sanador", desc:"Tótems de cura y protección. Soporte estable del grupo.", icono:"M24 4l4 10 10 2-8 7 2 11-10-5-10 5 2-11-8-7 10-2z" },
-    { lado:"perros", id:"labrador", nombre:"Labrador", clase:"Brujo", desc:"Maldiciones, petrificar y perros espectrales. Counter del Gato negro.", icono:"M24 6a10 10 0 0 0-10 10v6a10 10 0 0 0 20 0v-6a10 10 0 0 0-10-10zM18 34l-2 8h4l2-8zM30 34l-2 8h4l2-8z" },
-    { lado:"perros", id:"beagle", nombre:"Beagle", clase:"Rastreador", desc:"Ve invisibles, marca al enemigo y debilita sus defensas.", icono:"M24 8a14 14 0 0 1 14 14 6 6 0 0 1-12 0 2 2 0 0 0-4 0 6 6 0 0 1-12 0A14 14 0 0 1 24 8z" },
-    { lado:"perros", id:"rottweiler", nombre:"Rottweiler", clase:"Berserker", desc:"Furia y daño masivo en cuerpo a cuerpo. Mientras más daño, más golpea.", icono:"M10 18l4-8 10 6 10-6 4 8-8 14H18z" },
-    { lado:"perros", id:"pastor", nombre:"Pastor alemán", clase:"Guardián", desc:"Aura de defensa para su manada. Órdenes que posicionan al grupo.", icono:"M24 4l18 10v14a18 18 0 0 1-36 0V14zM24 10 12 16v10a12 12 0 0 0 24 0V16z" },
-    { lado:"perros", id:"husky", nombre:"Husky siberiano", clase:"Explorador", desc:"Velocidad alta y arco corto. Acosa, dispara y se va.", icono:"M24 4l6 6-2 4 10 2-6 6 4 10-10-2-2 6-6-6-10 2 4-10-6-6 10-2-2-4z" },
-  ];
-  const grid = document.getElementById("razas-grid");
-  if (grid) {
-    const html = RAZAS.map(r => `
-      <article class="raza" data-lado="${r.lado}" tabindex="0" aria-label="${r.nombre}, ${r.clase}">
-        <div class="avatar"><svg viewBox="0 0 48 48" width="40" height="40" fill="currentColor"><path d="${r.icono}"/></svg></div>
-        <div class="clase">${r.clase}</div>
-        <h3>${r.nombre}</h3>
-        <p>${r.desc}</p>
-        <span class="insignia" aria-hidden="true">${r.lado === "gatos" ? "🐾" : "🐾"}</span>
-      </article>
-    `).join("");
-    grid.innerHTML = html;
-
-    // Tilt 3D con mouse (solo con hover real)
-    if (!reduce && matchMedia("(hover: hover)").matches) {
-      grid.querySelectorAll(".raza").forEach(card => {
-        card.addEventListener("mousemove", (e) => {
-          const r = card.getBoundingClientRect();
-          const mx = ((e.clientX - r.left) / r.width) * 100;
-          const my = ((e.clientY - r.top) / r.height) * 100;
-          const rx = ((e.clientY - r.top) / r.height - 0.5) * -6;
-          const ry = ((e.clientX - r.left) / r.width - 0.5) * 6;
-          card.style.setProperty("--mx", mx + "%");
-          card.style.setProperty("--my", my + "%");
-          card.style.transform = `translateY(-4px) perspective(600px) rotateX(${rx}deg) rotateY(${ry}deg)`;
-        });
-        card.addEventListener("mouseleave", () => { card.style.transform = ""; });
-      });
-    }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && menu.classList.contains("abierto")) {
+        menu.classList.remove("abierto");
+        ham.setAttribute("aria-expanded", "false");
+        ham.focus();
+      }
+    });
   }
 
-  // ---------- Filtro de razas ----------
-  document.querySelectorAll(".filtro").forEach(b => {
-    b.addEventListener("click", () => {
-      document.querySelectorAll(".filtro").forEach(x => { x.classList.remove("activo"); x.setAttribute("aria-selected", "false"); });
-      b.classList.add("activo"); b.setAttribute("aria-selected", "true");
-      const f = b.dataset.filtro;
-      document.querySelectorAll(".raza").forEach(r => {
-        const mostrar = f === "todas" || r.dataset.lado === f;
-        r.style.display = mostrar ? "" : "none";
+  /* ---------- 2. Barra al bajar + botón arriba ---------- */
+  var barra = document.getElementById("barra");
+  var arriba = document.getElementById("arriba");
+  function alBajar() {
+    var y = window.pageYOffset;
+    if (barra) barra.classList.toggle("fija", y > 30);
+    if (arriba) arriba.classList.toggle("visible", y > 500);
+  }
+  window.addEventListener("scroll", alBajar, { passive: true });
+  alBajar();
+  if (arriba) {
+    arriba.addEventListener("click", function () {
+      window.scrollTo({ top: 0, behavior: menos ? "auto" : "smooth" });
+    });
+  }
+
+  /* ---------- 3. Aparecer al hacer scroll ---------- */
+  var cajas = document.querySelectorAll("[data-revelar]");
+  if ("IntersectionObserver" in window && !menos) {
+    var obs = new IntersectionObserver(function (lista) {
+      lista.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add("visible"); obs.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    Array.prototype.forEach.call(cajas, function (c) { obs.observe(c); });
+  } else {
+    Array.prototype.forEach.call(cajas, function (c) { c.classList.add("visible"); });
+  }
+
+  /* ---------- 4. Día / noche ---------- */
+  var btnTema = document.getElementById("tema");
+  var vsCiclo = document.getElementById("vsCiclo");
+  try {
+    var guardado = localStorage.getItem("fw-tema");
+    if (guardado === "dia" || guardado === "noche") document.body.dataset.tema = guardado;
+  } catch (e) {}
+  function pintarCiclo() {
+    if (vsCiclo) vsCiclo.textContent = document.body.dataset.tema === "dia" ? "día" : "noche";
+  }
+  pintarCiclo();
+  if (btnTema) {
+    btnTema.addEventListener("click", function () {
+      var nuevo = document.body.dataset.tema === "dia" ? "noche" : "dia";
+      document.body.dataset.tema = nuevo;
+      pintarCiclo();
+      try { localStorage.setItem("fw-tema", nuevo); } catch (e) {}
+    });
+  }
+
+  /* ---------- 5. Filtro de razas ---------- */
+  var filtros = document.querySelectorAll(".filtro");
+  var razas = document.querySelectorAll(".raza");
+  Array.prototype.forEach.call(filtros, function (b) {
+    b.addEventListener("click", function () {
+      Array.prototype.forEach.call(filtros, function (x) {
+        x.classList.remove("activo");
+        x.setAttribute("aria-pressed", "false");
+      });
+      b.classList.add("activo");
+      b.setAttribute("aria-pressed", "true");
+      var f = b.dataset.filtro;
+      Array.prototype.forEach.call(razas, function (r) {
+        r.classList.toggle("oculta", f !== "todas" && r.dataset.bando !== f);
       });
     });
   });
+
+  /* ---------- 6. Visor de capturas ---------- */
+  var visor = document.getElementById("visor");
+  var visorImg = document.getElementById("visorImg");
+  var visorPie = document.getElementById("visorPie");
+  var botones = document.querySelectorAll(".galeria-btn");
+  var indice = 0, ultimoFoco = null;
+
+  function mostrar(i) {
+    if (!botones.length) return;
+    indice = (i + botones.length) % botones.length;
+    var b = botones[indice];
+    visorImg.src = b.dataset.img;
+    visorImg.alt = b.querySelector("img").alt;
+    visorPie.textContent = b.dataset.pie || "";
+  }
+  function abrir(i) {
+    ultimoFoco = document.activeElement;
+    mostrar(i);
+    visor.hidden = false;
+    document.body.style.overflow = "hidden";
+    document.getElementById("visorCerrar").focus();
+  }
+  function cerrar() {
+    visor.hidden = true;
+    document.body.style.overflow = "";
+    if (ultimoFoco) ultimoFoco.focus();
+  }
+  Array.prototype.forEach.call(botones, function (b, i) {
+    b.addEventListener("click", function () { abrir(i); });
+  });
+  if (visor) {
+    document.getElementById("visorCerrar").addEventListener("click", cerrar);
+    document.getElementById("visorAnt").addEventListener("click", function () { mostrar(indice - 1); });
+    document.getElementById("visorSig").addEventListener("click", function () { mostrar(indice + 1); });
+    visor.addEventListener("click", function (e) { if (e.target === visor) cerrar(); });
+    document.addEventListener("keydown", function (e) {
+      if (visor.hidden) return;
+      if (e.key === "Escape") cerrar();
+      if (e.key === "ArrowLeft") mostrar(indice - 1);
+      if (e.key === "ArrowRight") mostrar(indice + 1);
+    });
+  }
+
+  /* ---------- 7. Bloques voxel del hero (canvas) ---------- */
+  var lienzo = document.getElementById("heroVoxel");
+  if (lienzo && !menos && lienzo.getContext) {
+    var ctx = lienzo.getContext("2d");
+    var ancho = 0, alto = 0, bloques = [], lazo = null, visible = true;
+    var COLORES = ["#e8964a", "#528ce3", "#ffd35a", "#6b5636", "#8a6fb0"];
+
+    function medir() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ancho = lienzo.clientWidth;
+      alto = lienzo.clientHeight;
+      lienzo.width = Math.round(ancho * dpr);
+      lienzo.height = Math.round(alto * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      crear();
+    }
+    function nuevo(inicial) {
+      var lado = 16 + Math.random() * (ancho < 620 ? 30 : 52);
+      return {
+        x: Math.random() * ancho,
+        y: inicial ? Math.random() * alto : alto + lado,
+        lado: lado,
+        color: COLORES[(Math.random() * COLORES.length) | 0],
+        vel: 0.12 + Math.random() * 0.45,
+        giro: (Math.random() - 0.5) * 0.5,
+        vgiro: (Math.random() - 0.5) * 0.004,
+        vaiven: Math.random() * Math.PI * 2,
+        alfa: 0.18 + Math.random() * 0.3
+      };
+    }
+    function crear() {
+      var n = ancho < 620 ? 12 : (ancho < 1000 ? 20 : 30);
+      bloques = [];
+      for (var i = 0; i < n; i++) bloques.push(nuevo(true));
+    }
+    function cubo(b) {
+      var s = b.lado;
+      ctx.save();
+      ctx.globalAlpha = b.alfa;
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.giro);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(-s / 2, -s / 2, s, s);
+      ctx.fillStyle = "rgba(255,255,255,.2)";
+      ctx.fillRect(-s / 2, -s / 2, s, s * 0.2);
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      ctx.fillRect(s / 2 - s * 0.2, -s / 2, s * 0.2, s);
+      ctx.strokeStyle = "rgba(0,0,0,.5)";
+      ctx.lineWidth = Math.max(1, s * 0.045);
+      ctx.strokeRect(-s / 2, -s / 2, s, s);
+      ctx.beginPath();
+      ctx.moveTo(-s / 2, 0); ctx.lineTo(s / 2, 0);
+      ctx.moveTo(0, -s / 2); ctx.lineTo(0, s / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    function pintar() {
+      ctx.clearRect(0, 0, ancho, alto);
+      for (var i = 0; i < bloques.length; i++) {
+        var b = bloques[i];
+        b.y -= b.vel;
+        b.vaiven += 0.008;
+        b.x += Math.sin(b.vaiven) * 0.25;
+        b.giro += b.vgiro;
+        if (b.y < -b.lado * 1.5) bloques[i] = nuevo(false);
+        cubo(b);
+      }
+      lazo = requestAnimationFrame(pintar);
+    }
+    function arrancar() { if (!lazo) lazo = requestAnimationFrame(pintar); }
+    function parar() { if (lazo) { cancelAnimationFrame(lazo); lazo = null; } }
+
+    medir();
+    arrancar();
+
+    var tiempo = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(tiempo);
+      tiempo = setTimeout(medir, 180);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) parar(); else if (visible) arrancar();
+    });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (l) {
+        visible = l[0].isIntersecting;
+        if (visible && !document.hidden) arrancar(); else parar();
+      }, { threshold: 0 }).observe(lienzo);
+    }
+  }
 
 })();

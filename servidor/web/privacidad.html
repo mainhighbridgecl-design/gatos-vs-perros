@@ -4,15 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de privacidad · Feral Wars</title>
+<meta name="description" content="Qué datos recoge Feral Wars, para qué los usa y cómo pedir que los borremos.">
+<meta name="theme-color" content="#17121b">
+<meta property="og:title" content="Política de privacidad · Feral Wars">
+<meta property="og:description" content="Qué datos recoge Feral Wars y cómo pedir que los borremos.">
+<meta property="og:image" content="/img/mundo.jpg">
+<link rel="icon" href="/img/icono.png">
+<link rel="apple-touch-icon" href="/img/icono.png">
 <link rel="stylesheet" href="/estilo.css">
 </head>
-<body>
-<header class="barra">
-  <a class="marca" href="/">Feral Wars</a>
-  <nav><a href="/">Inicio</a><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav>
+<body data-tema="noche">
+
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="barra fija" id="barra">
+  <a class="marca" href="/"><img src="/img/icono.png" alt="" width="36" height="36" class="marca-img"><span>Feral Wars</span></a>
+  <button class="hamburguesa" id="hamburguesa" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">
+    <span></span><span></span><span></span>
+  </button>
+  <nav id="menu" class="menu" aria-label="Secciones del sitio">
+    <a href="/">Inicio</a>
+    <a href="/privacidad" aria-current="page">Privacidad</a>
+    <a href="/terminos">Términos</a>
+    <a href="/borrar-cuenta">Borrar cuenta</a>
+  </nav>
 </header>
 
-<div class="texto">
+<main class="texto" id="contenido">
   <h1>Política de privacidad</h1>
   <p class="fecha">Última actualización: 10 de diciembre de 2026</p>
 
@@ -75,12 +93,34 @@
 
   <h2>9. Contacto</h2>
   <p>Escríbenos a <a href="mailto:roberto.nrcastillo@gmail.com">roberto.nrcastillo@gmail.com</a>.</p>
-</div>
+</main>
 
-<footer>
-  <span>© 2026 Feral Wars</span>
-  <a href="/">Inicio</a>
-  <a href="/terminos">Términos de uso</a>
+<footer class="pie">
+  <div class="pie-grid">
+    <div class="pie-col">
+      <a class="marca" href="/"><img src="/img/icono.png" alt="" width="32" height="32" class="marca-img"><span>Feral Wars</span></a>
+      <p>MMO de mundo abierto de gatos contra perros, hecho en Godot 4. En desarrollo.</p>
+    </div>
+    <nav class="pie-col" aria-label="Legal">
+      <h3>Legal</h3>
+      <a href="/privacidad">Política de privacidad</a>
+      <a href="/terminos">Términos de uso</a>
+      <a href="/borrar-cuenta">Borrar tu cuenta</a>
+    </nav>
+    <nav class="pie-col" aria-label="El juego">
+      <h3>El juego</h3>
+      <a href="/#razas">Razas</a>
+      <a href="/#battleground">Battleground</a>
+      <a href="/#capturas">Capturas</a>
+    </nav>
+    <div class="pie-col">
+      <h3>Contacto</h3>
+      <a href="mailto:roberto.nrcastillo@gmail.com">roberto.nrcastillo@gmail.com</a>
+      <p class="pie-copy">© 2026 Feral Wars</p>
+    </div>
+  </div>
 </footer>
+
+<script src="/app.js" defer></script>
 </body>
 </html>
