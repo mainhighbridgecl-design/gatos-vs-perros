@@ -6,6 +6,7 @@ extends Control
 ## Arte: paneles del HUD (arte/hud) y retratos de las razas (arte/personajes).
 
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Google := preload("res://juego3d/red/google.gd")
 const MUNDO := "res://juego3d/escenas/principal3d.tscn"
 const CREMA := Color(0.98, 0.92, 0.78)
 const OSCURO := Color(0.12, 0.08, 0.1)
@@ -25,10 +26,8 @@ var _botones_bando := {}
 var _grilla: HBoxContainer
 var bando := "gatos"
 var raza := ""
-var boton_sin_conexion: Button
-var boton_nuevo_local: Button          # "Nuevo personaje": aparece si ya hay uno guardado en este equipo
-var _modo_local := false
-var _pulso: Tween = null
+var boton_gmail: Button               # "Entrar con Gmail" (mientras espera al navegador dice "Cancelar")
+var _esperando_google := false
 
 
 func _ready() -> void:
@@ -44,7 +43,6 @@ func _ready() -> void:
 	titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(titulo)
 	_armar_cuenta()
-	_armar_sin_conexion()
 	_armar_personaje()
 	caja_personaje.visible = false
 
@@ -118,7 +116,7 @@ func _boton(t: String) -> Button:
 
 
 func _armar_cuenta() -> void:
-	caja_cuenta = _panel(Vector2(680, 520))
+	caja_cuenta = _panel(Vector2(680, 660))
 	add_child(caja_cuenta)
 	var v := VBoxContainer.new()
 	v.position = Vector2(80, 40)
@@ -141,41 +139,21 @@ func _armar_cuenta() -> void:
 	h.add_child(crear)
 	v.add_child(Control.new())
 	v.add_child(h)
+	# Gmail (juego3d/red/google.gd): entrar, o unirlo a la cuenta de usuario y clave escrita arriba
+	boton_gmail = _boton("Entrar con Gmail")
+	boton_gmail.pressed.connect(entrar_gmail)
+	v.add_child(boton_gmail)
+	var unir := _boton("Unir Gmail a mi cuenta")
+	unir.add_theme_font_size_override("font_size", 22)
+	unir.tooltip_text = "Escribe tu usuario y contraseña arriba y toca aquí: después podrás entrar también con Gmail."
+	unir.pressed.connect(unir_gmail)
+	v.add_child(unir)
 	mensaje = _etiqueta("", 22)
 	mensaje.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mensaje.custom_minimum_size = Vector2(520, 70)
 	v.add_child(mensaje)
 	usuario.text_submitted.connect(func(_t: String) -> void: clave.grab_focus())
 	clave.text_submitted.connect(func(_t: String) -> void: entrar_cuenta(false))
-
-
-func _armar_sin_conexion() -> void:
-	boton_sin_conexion = _boton("Continuar sin conexión" if Red.hay_personaje_local() else "Jugar sin conexión")
-	boton_sin_conexion.set_anchors_preset(Control.PRESET_CENTER)
-	boton_sin_conexion.position = Vector2(-340, 340)
-	boton_sin_conexion.size = Vector2(680, 90)
-	boton_sin_conexion.add_theme_font_size_override("font_size", 38)
-	boton_sin_conexion.pressed.connect(jugar_sin_conexion)
-	add_child(boton_sin_conexion)
-	if Red.hay_personaje_local():
-		boton_nuevo_local = _boton("Nuevo personaje (sin conexión)")
-		boton_nuevo_local.set_anchors_preset(Control.PRESET_CENTER)
-		boton_nuevo_local.position = Vector2(-340, 445)
-		boton_nuevo_local.size = Vector2(680, 70)
-		boton_nuevo_local.add_theme_font_size_override("font_size", 28)
-		boton_nuevo_local.pressed.connect(nuevo_personaje_local)
-		add_child(boton_nuevo_local)
-
-
-## Deja el botón "sin conexión" resaltado (más claro y latiendo).
-func _resaltar_sin_conexion() -> void:
-	boton_sin_conexion.add_theme_stylebox_override("normal", _estilo_panel_chico(1.4))
-	boton_sin_conexion.add_theme_color_override("font_color", Color.WHITE)
-	if _pulso != null:
-		_pulso.kill()
-	_pulso = create_tween().set_loops()
-	_pulso.tween_property(boton_sin_conexion, "modulate", Color(1.25, 1.25, 1.25), 0.6)
-	_pulso.tween_property(boton_sin_conexion, "modulate", Color.WHITE, 0.6)
 
 
 func _armar_personaje() -> void:
@@ -272,51 +250,78 @@ func entrar_cuenta(crear: bool) -> void:
 	if err == "":
 		err = await Red.cargar_personaje()
 	_ocupado(false)
+	await _despues_de_entrar(err)
+
+
+## Ya con sesión (usuario y clave, o Gmail): elegir personaje si no tiene, o al mundo.
+func _despues_de_entrar(err: String) -> void:
 	if err != "":
-		if err.begins_with("No se pudo conectar"):
-			mensaje.text = "No se pudo conectar al servidor. Puedes jugar sin conexión."
-			_resaltar_sin_conexion()
-		else:
-			mensaje.text = err
+		mensaje.text = "No se pudo conectar al servidor. Revisa tu internet e inténtalo de nuevo." \
+			if err.begins_with("No se pudo conectar") else err
 		return
 	if Red.personaje.is_empty():
 		caja_cuenta.visible = false
-		boton_sin_conexion.visible = false
 		caja_personaje.visible = true
 	else:
 		await _al_mundo(mensaje)
 
 
-func jugar_sin_conexion() -> void:
-	Red.entrar_sin_conexion()
-	if not Red.personaje.is_empty():
-		get_tree().change_scene_to_file(MUNDO)
+func entrar_gmail() -> void:
+	if _esperando_google:
+		Google.cancelado = true
 		return
-	_modo_local = true
-	caja_cuenta.visible = false
-	boton_sin_conexion.visible = false
-	caja_personaje.visible = true
+	var t := await _token_google()
+	if t == "":
+		return
+	_ocupado(true)
+	mensaje.text = "Entrando con Gmail…"
+	var err: String = await Red.entrar_google(t)
+	if err == "":
+		err = await Red.cargar_personaje()
+	_ocupado(false)
+	await _despues_de_entrar(err)
 
 
-## Elegir bando y raza de nuevo sin conexión (reemplaza al personaje guardado en este equipo).
-func nuevo_personaje_local() -> void:
-	Red.entrar_sin_conexion()
-	_modo_local = true
-	caja_cuenta.visible = false
-	boton_sin_conexion.visible = false
-	boton_nuevo_local.visible = false
-	caja_personaje.visible = true
-	mensaje_personaje.text = "Ojo: este personaje reemplaza al que tenías guardado en este equipo."
+## Une Gmail a la cuenta de usuario y clave escrita arriba (y entra con ella).
+func unir_gmail() -> void:
+	if usuario.text.strip_edges() == "" or clave.text == "":
+		mensaje.text = "Escribe tu usuario y contraseña arriba, y toca \"Unir Gmail a mi cuenta\"."
+		return
+	_ocupado(true)
+	mensaje.text = "Revisando tu cuenta…"
+	var err: String = await Red.entrar(usuario.text, clave.text, false)
+	_ocupado(false)
+	if err != "":
+		mensaje.text = err
+		return
+	var t := await _token_google()
+	if t == "":
+		return
+	_ocupado(true)
+	err = await Red.unir_google(t)
+	if err == "":
+		err = await Red.cargar_personaje()
+		if err == "":
+			mensaje.text = "¡Listo! Tu cuenta ya está unida a Gmail."
+	_ocupado(false)
+	await _despues_de_entrar(err)
+
+
+## Abre Google en el navegador y espera (el botón de Gmail sirve para cancelar). "" si no se pudo.
+func _token_google() -> String:
+	_esperando_google = true
+	boton_gmail.text = "Cancelar"
+	mensaje.text = "Termina en el navegador y vuelve al juego…"
+	var r: Dictionary = await Google.pedir_token(self)
+	_esperando_google = false
+	boton_gmail.text = "Entrar con Gmail"
+	if r.has("error"):
+		mensaje.text = str(r["error"])
+		return ""
+	return str(r["id_token"])
 
 
 func crear_personaje() -> void:
-	if _modo_local:
-		var e := Red.crear_personaje_local(bando, raza)
-		if e != "":
-			mensaje_personaje.text = e
-			return
-		get_tree().change_scene_to_file(MUNDO)
-		return
 	_ocupado(true)
 	mensaje_personaje.text = "Creando…"
 	var err: String = await Red.crear_personaje(bando, raza)

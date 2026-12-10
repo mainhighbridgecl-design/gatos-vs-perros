@@ -72,6 +72,7 @@ const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contra
 const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
 const Razas := preload("res://juego3d/jugador/razas.gd")
+const Google := preload("res://juego3d/red/google.gd")
 
 # Servidor en internet (Contabo, EE. UU. Este; lo instaló servidor/instalar_vps.sh).
 # Para probar con el servidor de tu PC: godot -- --servidor=127.0.0.1 --clave_servidor=defaultkey
@@ -139,6 +140,44 @@ func entrar(usuario: String, clave: String, crear: bool) -> String:
 	var carga := _jwt(token)
 	usuario_id = str(carga.get("uid", ""))
 	nombre = str(carga.get("usn", usuario))
+	return ""
+
+
+## Entra con Gmail (id_token de Google: juego3d/red/google.gd). Si es la primera vez, crea la cuenta con un usuario
+## sacado del correo (sin repetir). Devuelve "" si salió bien, o el error para mostrar.
+func entrar_google(id_token: String) -> String:
+	var correo := str(Google.datos_token(id_token).get("email", ""))
+	var base := ""
+	for ch in correo.get_slice("@", 0):
+		if (ch >= "a" and ch <= "z") or (ch >= "A" and ch <= "Z") or (ch >= "0" and ch <= "9") or ch == "_":
+			base += ch
+	base = base.left(16) if base.length() >= 3 else "jugador"
+	var cuerpo := JSON.stringify({"token": id_token})
+	var r := {}
+	for intento in 4:
+		var nombre_u := base if intento == 0 else base + str(randi_range(10, 9999))
+		r = await _pedir("/v2/account/authenticate/google?create=true&username=" + nombre_u.uri_encode(), cuerpo, true)
+		if not (r.has("error") and str(r["error"]).to_lower().contains("username")):
+			break                                   # el usuario ya existía: se prueba con números
+	if r.has("error"):
+		if str(r["error"]).to_lower().contains("email"):
+			return "Ese Gmail ya está en otra cuenta. Entra con tu usuario y clave y toca \"Unir Gmail\"."
+		return str(r["error"])
+	token = str(r.get("token", ""))
+	sin_conexion = false
+	var carga := _jwt(token)
+	usuario_id = str(carga.get("uid", ""))
+	nombre = str(carga.get("usn", base))
+	return ""
+
+
+## Une Gmail a la cuenta con la que ya entró (usuario y clave): desde ahí puede entrar con cualquiera de las dos.
+func unir_google(id_token: String) -> String:
+	var r := await _pedir("/v2/account/link/google", JSON.stringify({"token": id_token}), false)
+	if r.has("error"):
+		if str(r["error"]).to_lower().contains("in use") or int(r.get("codigo", 0)) == 409:
+			return "Ese Gmail ya está unido a otra cuenta."
+		return str(r["error"])
 	return ""
 
 
