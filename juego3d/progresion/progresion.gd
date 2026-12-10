@@ -33,6 +33,7 @@ const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const INVENTARIO_MAX := 40
 const NIVEL_MAX := 80
 const RUTA_FORJA := "res://juego/datos/forja.json"
+const RUTA_BATALLA := "res://juego/datos/battleground.json"
 const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
@@ -66,6 +67,7 @@ static var _datos := {}             # habilidades.json, se lee una vez
 static var _objetos := {}           # equipo.json + piezas de forja.json: id -> objeto
 static var _forja := {}             # forja.json
 static var _cosas := {}             # materiales y usables: id -> datos
+static var _batalla := {}           # battleground.json (modos, tienda)
 
 var raza := ""                      # id corto: "maine_coon", "husky_siberiano"...
 var nivel := 1
@@ -240,7 +242,16 @@ static func objetos() -> Dictionary:
 				_objetos[str(o["id"])] = o
 		for o in forja().get("piezas", []):
 			_objetos[str(o["id"])] = o
+		for o in batalla().get("piezas", []):         # equipo de batalla (tienda del Battleground)
+			_objetos[str(o["id"])] = o
 	return _objetos
+
+
+static func batalla() -> Dictionary:
+	if _batalla.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_BATALLA))
+		_batalla = d if d is Dictionary else {"modos": {}, "piezas": [], "usables": []}
+	return _batalla
 
 
 # ------------------------------------------------------------------ forja y bolsa
@@ -255,7 +266,7 @@ static func forja() -> Dictionary:
 ## Material o usable: {id, tipo: "material"|"usable", nombre, texto, tramo, color, ...} o {}.
 static func cosa(id: String) -> Dictionary:
 	if _cosas.is_empty():
-		for c in forja().get("materiales", []) + forja().get("usables", []) + forja().get("cartas", []):
+		for c in forja().get("materiales", []) + forja().get("usables", []) + forja().get("cartas", []) + batalla().get("usables", []):
 			_cosas[str(c["id"])] = c
 	return _cosas.get(id, {})
 

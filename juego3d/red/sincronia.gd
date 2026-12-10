@@ -155,6 +155,8 @@ func _reaparecer(d: Dictionary) -> void:
 	if str(d.get("objetivo", "")) != Red.usuario_id:
 		return
 	var base := Bases.base(str(Red.personaje.get("bando", "gatos")))
+	if Red.en_batalla and d.has("x"):          # en el Battleground: la base de su bando en la arena
+		base = Vector3(float(d["x"]), float(d.get("y", 9)), float(d["z"]))
 	var c := Vector2i(floori(base.x), floori(base.z))
 	mundo.preparar(c)
 	jugador.colocar(mundo.centro_celda(c))

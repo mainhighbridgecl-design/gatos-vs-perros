@@ -66,6 +66,8 @@ func _correr() -> void:
 	var x1 := -INF
 	var z1 := -INF
 	for z in ind["zonas"]:
+		if str(z.get("bando", "")) == "arena":           # las arenas del Battleground no van en el mapa
+			continue
 		x0 = minf(x0, float(z["origen"]["x"]))
 		z0 = minf(z0, float(z["origen"]["z"]))
 		x1 = maxf(x1, float(z["origen"]["x"]) + float(z["ancho"]))

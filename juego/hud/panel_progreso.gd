@@ -11,6 +11,8 @@ const BotsH := preload("res://juego3d/bots/bots.gd")
 ##                y, abajo, la ficha de la habilidad tocada: textos, Desbloquear / Mejorar y slots para equiparla.
 ##   EQUIPO:      el personaje en 3D con lo puesto y sus 5 slots alrededor (marco según rareza), el inventario
 ##                en grilla y la ficha del objeto tocado: rareza, nivel, bonos, comparación y Equipar / Quitar / Tirar.
+##   BATALLA:     Battleground: los 4 modos con su cola (gatos contra perros, mínimo 3 por equipo) y la tienda
+##                (monedas de batalla): equipo de batalla (fuerte contra jugadores) y consumibles.
 ##   FORJA:       los 8 tramos arriba; las piezas de la raza en el tramo (5 slots x 4 rarezas); la receta de la
 ##                tocada (tienes / pide) con Forjar; abajo la bolsa: materiales del tramo y usables con Usar.
 ## Solo muestra y llama a la API de Progresion (juego3d/progresion/progresion.gd); las reglas están allá.
@@ -45,7 +47,8 @@ var raza_clase := ""
 var raza_juego := ""               # "gato_maine_coon" (para el modelo 3D con el equipo)
 var _sel_objeto := {}              # {id, de: "inventario"|"equipo", slot}
 
-var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja
+var _pestana := 0                   # 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja, 5 batalla
+var _tienda := 1                    # tienda del Battleground: 1..4 equipo de batalla, 0 consumibles
 var _tramo := 0                     # tramo mostrado en la forja (0 = el del nivel del jugador)
 var _sel_forja := ""                # pieza elegida en la forja
 var _forjado := ""                  # la última pieza forjada (para ofrecer Equipar)
@@ -90,14 +93,14 @@ func _ready() -> void:
 
 	# índices de pestaña: 0 stats, 1 habilidades, 2 equipo, 3 opciones, 4 forja (en pantalla la forja va antes
 	# de opciones; los índices se mantienen para quien abre una pestaña por número)
-	var orden := [0, 1, 2, 4, 3]
-	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja"]
-	_botones_pestana.resize(5)
+	var orden := [0, 1, 2, 4, 5, 3]
+	var nombres := ["Stats", "Habilidades", "Equipo", "Opciones", "Forja", "Batalla"]
+	_botones_pestana.resize(6)
 	for k in orden.size():
 		var i: int = orden[k]
-		var b := _boton(nombres[i], 32)
-		b.position = Vector2(40 + k * 266, 28)
-		b.size = Vector2(250, 88)
+		var b := _boton(nombres[i], 30)
+		b.position = Vector2(40 + k * 222, 28)
+		b.size = Vector2(210, 88)
 		b.name = "Pestana_" + nombres[i]
 		b.pressed.connect(_elegir_pestana.bind(i))
 		panel.add_child(b)
@@ -117,6 +120,8 @@ func _ready() -> void:
 	if progreso != null:
 		progreso.cambio.connect(_redibujar)
 		progreso.equipo_cambiado.connect(_redibujar)
+	Red.bg_cola.connect(func(_d) -> void: if _pestana == 5: _redibujar())
+	Red.monedas_bg.connect(func(_n) -> void: if _pestana == 5: _redibujar())
 	_elegir_pestana(_pestana)
 
 
@@ -162,6 +167,8 @@ func _redibujar() -> void:
 		_armar_equipo()
 	elif _pestana == 4:
 		_armar_forja()
+	elif _pestana == 5:
+		_armar_batalla()
 	else:
 		_armar_opciones()
 
@@ -825,6 +832,8 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 	d.position = Vector2(30, 62)
 	caja.add_child(d)
 	var bonos := _texto_bonos(o.get("bonos", {}))
+	if o.has("texto_pvp"):                     # equipo de batalla: lo que da contra jugadores
+		bonos += "   ·   " + str(o["texto_pvp"])
 	var lb := _etiqueta(bonos if bonos != "" else "Sin bonos", 28, CREMA)
 	lb.position = Vector2(30, 102)
 	caja.add_child(lb)
@@ -897,6 +906,135 @@ func _ficha_objeto(pos: Vector2, tam: Vector2) -> void:
 			var ll := _etiqueta("Inventario lleno", 22, ROJO)
 			ll.position = Vector2(der + 240, 46)
 			caja.add_child(ll)
+
+
+# ------------------------------------------------------------------ pestaña BATALLA
+
+func _armar_batalla() -> void:
+	var bg := Progresion.batalla()
+	var conectado: bool = Red.en_mundo and not Red.sin_conexion
+	var t := _etiqueta("Battleground: gatos contra perros (mínimo %d por equipo)" % int(bg.get("min_equipo", 3)), 28, DORADO)
+	t.position = Vector2(0, 0)
+	_contenido.add_child(t)
+	var mon := _etiqueta("Monedas de batalla: %d" % Red.monedas, 26, CREMA)
+	mon.position = Vector2(0, 42)
+	mon.name = "Monedas"
+	_contenido.add_child(mon)
+	var en_cola := str(Red.cola.get("modo", ""))
+	var y := 90.0
+	for modo in bg.get("orden", []):
+		var m: Dictionary = bg["modos"][modo]
+		var caja := Panel.new()
+		caja.add_theme_stylebox_override("panel", _estilo(1.25 if modo == en_cola else 0.95))
+		caja.position = Vector2(0, y)
+		caja.size = Vector2(760, 170)
+		caja.mouse_filter = MOUSE_FILTER_IGNORE
+		caja.name = "Modo_" + modo
+		_contenido.add_child(caja)
+		var n := _etiqueta(str(m["nombre"]), 28, DORADO if modo == en_cola else CREMA)
+		n.position = Vector2(24, 12)
+		caja.add_child(n)
+		var tx := _etiqueta(str(m.get("texto", "")), 19, GRIS)
+		tx.position = Vector2(24, 52)
+		tx.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caja.add_child(tx)
+		tx.size = Vector2(470, 110)
+		var b := _boton("Salir de la cola" if modo == en_cola else "Entrar a la cola", 22)
+		b.position = Vector2(520, 30)
+		b.size = Vector2(220, 70)
+		b.name = "Cola_" + modo
+		b.disabled = not conectado or Red.en_batalla
+		b.pressed.connect(func() -> void:
+			Red.bg_entrar_cola("" if modo == en_cola else modo)
+			Red.cola = {"modo": "" if modo == en_cola else modo, "gatos": 0, "perros": 0, "min": int(bg.get("min_equipo", 3))}
+			_redibujar())
+		caja.add_child(b)
+		if modo == en_cola:
+			var mn := int(Red.cola.get("min", 3))
+			var le := _etiqueta("Gatos %d/%d · Perros %d/%d" % [int(Red.cola.get("gatos", 0)), mn, int(Red.cola.get("perros", 0)), mn], 20, VERDE)
+			le.position = Vector2(520, 110)
+			le.size = Vector2(220, 40)
+			le.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caja.add_child(le)
+		y += 180.0
+	if not conectado:
+		var l := _etiqueta("Necesitas jugar conectado al servidor para el Battleground.", 22, ROJO)
+		l.position = Vector2(0, y + 4)
+		_contenido.add_child(l)
+	elif Red.en_batalla:
+		var l := _etiqueta("Estás en una batalla.", 22, VERDE)
+		l.position = Vector2(0, y + 4)
+		_contenido.add_child(l)
+	_armar_tienda(Vector2(790, 0), Vector2(_contenido.size.x - 790, _contenido.size.y), conectado)
+
+
+func _armar_tienda(pos: Vector2, tam: Vector2, conectado: bool) -> void:
+	var bg := Progresion.batalla()
+	var t := _etiqueta("Tienda", 28, DORADO)
+	t.position = pos
+	_contenido.add_child(t)
+	var filtros := [[1, "Nv 10"], [2, "Nv 30"], [3, "Nv 50"], [4, "Nv 70"], [0, "Consumibles"]]
+	var x := pos.x
+	for f in filtros:
+		var k: int = f[0]
+		var b := _boton(str(f[1]), 20)
+		b.position = Vector2(x, pos.y + 44)
+		b.size = Vector2(180 if k == 0 else 120, 56)
+		b.name = "Tienda_%d" % k
+		b.add_theme_stylebox_override("normal", _estilo(1.35 if k == _tienda else 0.8))
+		b.add_theme_color_override("font_color", DORADO if k == _tienda else GRIS)
+		b.pressed.connect(func() -> void:
+			_tienda = k
+			_redibujar())
+		_contenido.add_child(b)
+		x += b.size.x + 10
+	var filas := []
+	if _tienda == 0:
+		for c in bg.get("usables", []):
+			filas.append({"id": c["id"], "nombre": c["nombre"], "texto": c.get("texto", ""), "precio": int(c["precio"]),
+				"color": Color(str(c.get("color", "#ffffff")))})
+		for v in bg.get("vende", []):
+			var c := Progresion.cosa(str(v["id"]))
+			filas.append({"id": v["id"], "nombre": c.get("nombre", v["id"]), "texto": c.get("texto", ""),
+				"precio": int(v["precio"]), "color": Color(str(c.get("color", "#ffffff")))})
+	else:
+		for o in bg.get("piezas", []):
+			if int(o["batalla"]) == _tienda and progreso.raza in o.get("razas", []):
+				filas.append({"id": o["id"], "nombre": o["nombre"], "precio": int(o["precio"]), "color": COLOR_RAREZA["epico"],
+					"texto": "%s · pide nivel %d · %s · %s" % [NOMBRE_SLOT.get(str(o["slot"]), ""), int(o["nivel"]),
+						_texto_bonos(o.get("bonos", {})), o.get("texto_pvp", "")]})
+	var y := pos.y + 116
+	for f in filas:
+		var caja := Panel.new()
+		caja.add_theme_stylebox_override("panel", _estilo(0.95))
+		caja.position = Vector2(pos.x, y)
+		caja.size = Vector2(tam.x, 110)
+		caja.mouse_filter = MOUSE_FILTER_IGNORE
+		caja.name = "Fila_" + str(f["id"])
+		_contenido.add_child(caja)
+		var ln := _etiqueta(str(f["nombre"]), 24, f["color"])
+		ln.position = Vector2(20, 8)
+		caja.add_child(ln)
+		var lt := _etiqueta(str(f["texto"]), 18, GRIS)
+		lt.position = Vector2(20, 42)
+		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		caja.add_child(lt)
+		lt.size = Vector2(tam.x - 250, 64)
+		var precio := int(f["precio"])
+		var bc := _boton("%d  Comprar" % precio, 20)
+		bc.position = Vector2(tam.x - 215, 24)
+		bc.size = Vector2(195, 62)
+		bc.name = "Comprar_" + str(f["id"])
+		bc.disabled = not conectado or Red.monedas < precio
+		bc.add_theme_color_override("font_color", DORADO)
+		var id := str(f["id"])
+		bc.pressed.connect(func() -> void:
+			Red.bg_comprar(id)
+			Son.ef("moneda"))
+		caja.add_child(bc)
+		y += 118
+		if y + 110 > pos.y + tam.y:
+			break
 
 
 # ------------------------------------------------------------------ pestaña FORJA
@@ -1089,9 +1227,9 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 		var c := Progresion.carta(str(cs[_ranura]))
 		var lt := _etiqueta(str(c.get("texto", "")), 22, CREMA)
 		lt.position = Vector2(30, y2 + 12)
-		lt.size = Vector2(tam.x - 820, 40)
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caja.add_child(lt)
+		lt.size = Vector2(tam.x - 820, 40)
 		var bs := _boton("Sacar (se rompe)", 20)
 		bs.position = Vector2(tam.x - 780, y2)
 		bs.size = Vector2(260, 56)
@@ -1134,9 +1272,9 @@ func _cartas_ficha(caja: Control, tam: Vector2, pieza: String) -> void:
 	if not ce.is_empty():
 		var lt := _etiqueta(str(ce.get("texto", "")), 20, CREMA)
 		lt.position = Vector2(1080, y + 2)
-		lt.size = Vector2(tam.x - 1110, 60)
 		lt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		caja.add_child(lt)
+		lt.size = Vector2(tam.x - 1110, 60)
 		var bp := _boton("Poner", 22)
 		bp.position = Vector2(tam.x - 200, y2)
 		bp.size = Vector2(170, 56)
@@ -1178,10 +1316,10 @@ func _bolsa(pos: Vector2, tam: Vector2) -> void:
 		_contenido.add_child(caja)
 		var ln := _etiqueta(str(c["nombre"]), 16, Color(str(c.get("color", "#ffffff"))).lerp(Color.WHITE, 0.35))
 		ln.position = Vector2(8, 6)
-		ln.size = Vector2(154, 48)
 		ln.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		ln.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		caja.add_child(ln)
+		ln.size = Vector2(154, 48)
 		var lc := _etiqueta("x%d" % progreso.cuantos(id), 24, CREMA if progreso.cuantos(id) > 0 else GRIS)
 		lc.position = Vector2(8, 54)
 		lc.size = Vector2(154, 32)

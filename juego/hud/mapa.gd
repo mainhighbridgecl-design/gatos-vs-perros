@@ -129,7 +129,7 @@ class MapaCompleto extends Control:
 		var ind = JSON.parse_string(FileAccess.get_file_as_string("res://juego/datos/mundo/indice.json"))
 		if ind is Dictionary:
 			for z in ind.get("zonas", []):
-				if str(z["id"]).begins_with("c_paso"):
+				if str(z["id"]).begins_with("c_paso") or str(z.get("bando", "")) == "arena":   # pasos y arenas del Battleground: sin nombre
 					continue                 # los pasos (istmos y puentes) son angostos: su nombre tapaba a los vecinos
 				zonas.append({"nombre": str(z["nombre"]), "nivel": str(z.get("nivel", "")),
 						"rect": Rect2(float(z["origen"]["x"]), float(z["origen"]["z"]), float(z["ancho"]), float(z["largo"]))})

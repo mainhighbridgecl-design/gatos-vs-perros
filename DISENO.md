@@ -86,6 +86,10 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
 
 ## MMO
 - Jugadores reales en el mismo mundo, cuentas con progreso guardado en servidor.
+- **Battleground** (como en Ragnarok Online; `herramientas/battleground.py`): gatos contra perros en arenas aparte,
+  4 modos (captura la bandera, conquista de puntos, deathmatch por equipos, romper el cristal), mínimo 3 por equipo,
+  solo jugadores reales. Se entra a la cola desde el menú (pestaña Batalla). Recompensa: monedas de batalla (gana 10,
+  empate 6, pierde 4) para la tienda: equipo de batalla (fuerte solo contra jugadores) y consumibles.
 - **Party** (invitar, compartir EXP y botín).
 - **PvP activo en la mayoría de los mapas** entre facciones; zonas seguras en aldeas.
 - **Torres capturables** y **guerra de territorio semanal**.

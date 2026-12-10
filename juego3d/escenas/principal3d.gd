@@ -8,6 +8,7 @@ extends Node3D
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Bases := preload("res://juego3d/red/bases.gd")
 const Sincronia := preload("res://juego3d/red/sincronia.gd")
+const Battleground := preload("res://juego3d/battleground/battleground.gd")
 const Monstruos := preload("res://juego3d/combate/monstruos.gd")
 const Bots := preload("res://juego3d/bots/bots.gd")
 const Son := preload("res://juego3d/audio/son.gd")
@@ -185,6 +186,13 @@ func _ready() -> void:
 		t.timeout.connect(_guardar_local)
 		add_child(t)
 		_guardar_local()
+	var bg := Battleground.new()                       # Battleground: arena, marcador y vuelta al mundo
+	bg.name = "Battleground"
+	bg.jugador = jugador
+	bg.mundo = mundo
+	bg.hud = hud
+	bg.aviso_region = aviso_region
+	add_child(bg)
 	if online:
 		var s := Sincronia.new()
 		s.name = "Sincronia"
@@ -268,11 +276,15 @@ func usar_cosa(id: String) -> void:
 			if Time.get_ticks_msec() < _espera_pocion:
 				hud.avisar_botin("Espera %d s para otra poción" % ceili((_espera_pocion - Time.get_ticks_msec()) / 1000.0), Color(0.85, 0.85, 0.85))
 				return
-			if jugador.vida < 0.0 or jugador.vida >= jugador.vida_max():
+			# en la arena manda la vida del PvP (la lleva el servidor): no se mira la de los monstruos
+			if not Red.en_batalla and (jugador.vida < 0.0 or jugador.vida >= jugador.vida_max()):
 				hud.avisar_botin("Ya tienes la vida llena", Color(0.85, 0.85, 0.85))
 				return
-			if Red.progreso.usar(id).is_empty():
+			if Red.progreso.cuantos(id) <= 0:
 				return
+			if Red.en_mundo:
+				Red.usar(id)                     # antes de descontarla: el servidor la ve en la bolsa y cura el PvP
+			Red.progreso.usar(id)
 			_espera_pocion = Time.get_ticks_msec() + int(float(c.get("espera", 10.0)) * 1000.0)
 			var mas := 1.0 + float(Red.progreso.efectos_cartas()["cura_pociones"]) / 100.0   # carta de la Rata de las ruinas
 			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)) * mas)))
@@ -280,6 +292,9 @@ func usar_cosa(id: String) -> void:
 			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6))
 			_guardar_local()
 		"regreso":
+			if Red.en_batalla:
+				hud.avisar_botin("No se puede usar en la batalla", Color(0.85, 0.85, 0.85))
+				return
 			if _volviendo or Red.progreso.usar(id).is_empty():
 				return
 			_volviendo = true
@@ -347,7 +362,8 @@ func _al_ganar_exp(cantidad: int) -> void:
 
 ## El servidor rechazó lo enviado: se vuelve a lo que él tiene como válido.
 func _al_corregir_progreso(d: Dictionary, motivo: String) -> void:
-	push_warning("El servidor corrigió el progreso: " + motivo)
+	if motivo != "compra":                   # una compra en la tienda del Battleground también llega por aquí
+		push_warning("El servidor corrigió el progreso: " + motivo)
 	Red.progreso.desde_diccionario(d)
 	Red.progreso.cambio.emit()
 
