@@ -238,6 +238,9 @@ const NOMBRE_RAREZA := {"normal": "Normal", "superior": "Superior", "epico": "É
 ## Material o usable que soltó un monstruo (resultado: cuántos entraron, o "lleno" si ya tenía el máximo).
 func _al_recibir_botin(id: String, resultado: String) -> void:
 	var c := Progresion.cosa(id)
+	if str(c.get("tipo", "")) == "carta":
+		Son.ef("botin_legendario")
+		aviso_region.mostrar("¡%s!" % c.get("nombre", id), str(c.get("texto", "")))
 	match str(c.get("clase", "")):
 		"nucleo": Son.ef("botin_legendario")
 		"esencia": Son.ef("botin_epico")
@@ -271,7 +274,8 @@ func usar_cosa(id: String) -> void:
 			if Red.progreso.usar(id).is_empty():
 				return
 			_espera_pocion = Time.get_ticks_msec() + int(float(c.get("espera", 10.0)) * 1000.0)
-			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)))))
+			var mas := 1.0 + float(Red.progreso.efectos_cartas()["cura_pociones"]) / 100.0   # carta de la Rata de las ruinas
+			jugador.curar(int(round(jugador.vida_max() * float(c.get("valor", 0.3)) * mas)))
 			Son.ef("botin_recoger")
 			hud.avisar_botin("Usaste %s" % c["nombre"], Color(1.0, 0.55, 0.6))
 			_guardar_local()

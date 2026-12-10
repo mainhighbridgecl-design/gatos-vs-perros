@@ -80,7 +80,8 @@ func _al_derrotar(idx: int, de_bot := false) -> void:
 	_vuelve_en[idx] = float(d["reaparece"])
 	if Red.progreso != null and not de_bot:          # lo que derrota un bot no da experiencia ni botín
 		Red.exp_monstruo(str(d["id"]))          # en línea el servidor valida y suma la misma exp
-		Red.progreso.sumar_exp(int(d["exp"]))
+		# cartas de experiencia: el servidor suma lo mismo (mira las cartas del equipo guardado)
+		Red.progreso.sumar_exp(int(round(int(d["exp"]) * (1.0 + float(Red.progreso.efectos_cartas()["exp"]) / 100.0))))
 		_soltar_botin(d)
 
 
@@ -92,6 +93,9 @@ func _soltar_botin(d: Dictionary) -> void:
 	var t := Progresion.tramo_de_nivel(int(d.get("nivel", 1)))
 	var pb: Dictionary = f.get("botin", {}).get(rango, f.get("botin", {}).get("normal", {}))
 	var pu: Dictionary = f.get("botin_usables", {}).get(rango, {})
+	var ec: Dictionary = Red.progreso.efectos_cartas()
+	var mas_mat := float(ec["materiales"]) / 100.0       # carta del Ratón ladrón: a veces un material más
+	var mas_poc := 1.0 + float(ec["pociones"]) / 100.0   # carta del Mapache: más pociones
 	var sale := {}
 	if randf() < float(pb.get("comun", 0.0)):
 		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.6 else "b"], 1 if rango == "normal" else 3)
@@ -101,10 +105,15 @@ func _soltar_botin(d: Dictionary) -> void:
 		_sumar(sale, "mat_%d_esencia" % t, 1 if rango != "jefe" else 2)
 	if randf() < float(pb.get("nucleo", 0.0)):
 		_sumar(sale, "mat_%d_nucleo" % t, 1)
-	if randf() < float(pu.get("pocion", 0.0)):
+	if mas_mat > 0.0 and randf() < mas_mat:
+		_sumar(sale, "mat_%d_%s" % [t, "a" if randf() < 0.5 else "b"], 1)
+	if randf() < float(pu.get("pocion", 0.0)) * mas_poc:
 		_sumar(sale, "pocion_%d" % t, 1 if rango == "normal" else 2)
 	if randf() < float(pu.get("pergamino", 0.0)):
 		_sumar(sale, "pergamino_regreso", 1)
+	# carta del monstruo: la misma probabilidad para todos (también minijefes y jefes)
+	if randf() < float(f.get("prob_carta", 0.0001)) and not Progresion.carta("carta_" + str(d.get("id", ""))).is_empty():
+		_sumar(sale, "carta_" + str(d["id"]), 1)
 	for id in sale:
 		var entro := Red.progreso.recibir_cosa(id, int(sale[id]))
 		botin.emit(id, "%d" % entro if entro > 0 else "lleno")
