@@ -267,4 +267,13 @@
     }
   );
 
+  /* ---------- 9. Resaltar enlace activo en páginas internas ---------- */
+  var rutaActual = window.location.pathname.replace(/\/$/, "") || "/";
+  Array.prototype.forEach.call(document.querySelectorAll('.menu a, .pie a'), function (a) {
+    var href = a.getAttribute("href");
+    if (!href || href.indexOf("#") === 0 || href.indexOf("mailto:") === 0) return;
+    var limpio = href.replace(/\/$/, "");
+    if (limpio === rutaActual) a.setAttribute("aria-current", "page");
+  });
+
 })();
