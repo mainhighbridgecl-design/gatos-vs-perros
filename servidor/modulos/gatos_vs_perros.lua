@@ -37,6 +37,7 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   servidor usa la exp de monstruos.json, revisa que el monstruo sea de la zona donde está el jugador y que no pase
   de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
   Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
+  Bolsa (materiales y usables de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
   Al KO, a los 3 s reaparece con la vida llena. Las posiciones se guardan al salir y cada 10 s.
@@ -82,7 +83,7 @@ local TICKS_KO = 3 * TICKS
 local TICKS_GUARDAR = 10 * TICKS
 
 -- progresión (mismas reglas que juego3d/progresion/progresion.gd)
-local NIVEL_MAX = 50
+local NIVEL_MAX = 80
 local RANGO_MAX = 5
 local INVENTARIO_MAX = 40
 local NIVEL_MAX_MUNECO = 3                   -- hasta aquí el cliente puede subir con el muñeco de práctica
@@ -128,6 +129,17 @@ for _, o in ipairs(leer_json("datos/equipo.json").objetos or {}) do
   for _, r in ipairs(o.razas or {}) do razas[r] = true end
   OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
 end
+-- forja (herramientas/forja.py): piezas forjadas (equipo como el de arriba) y COSAS de la bolsa (materiales y usables)
+local FORJA = leer_json("datos/forja.json")
+for _, o in ipairs(FORJA.piezas or {}) do
+  local razas = {}
+  for _, r in ipairs(o.razas or {}) do razas[r] = true end
+  OBJETOS[o.id] = { slot = o.slot, nivel = o.nivel or 1, razas = razas, bonos = o.bonos or {}, rareza = o.rareza or "normal" }
+end
+local COSAS = {}
+for _, c in ipairs(FORJA.materiales or {}) do COSAS[c.id] = true end
+for _, c in ipairs(FORJA.usables or {}) do COSAS[c.id] = true end
+local PILA_MAX = FORJA.pila_max or 999
 
 -- monstruos y zonas: MONSTRUOS[id] = {zonas = {zona = true}, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
 -- (un monstruo puede vivir en varias zonas: los de la isla de los gatos también en la equivalente de los perros)
@@ -192,7 +204,7 @@ local function progreso_nuevo()
     st[s] = 0
   end
   return { nivel = 1, exp = 0, puntos_stat = 0, puntos_habilidad = 1, stats = st, rangos = {},
-           activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {} }
+           activas = { "", "", "", "" }, pasivas = { "", "" }, equipo = {}, inventario = {}, bolsa = {} }
 end
 
 local function entero(v, minimo, maximo)
@@ -324,8 +336,17 @@ local function validar_progreso(pr, raza, base)
     end
     table.insert(inventario, id)
   end
+  -- bolsa {id: cantidad}: materiales y usables que existan, de 1 a PILA_MAX
+  local bolsa = {}
+  for id, n in pairs(type(pr.bolsa) == "table" and pr.bolsa or {}) do
+    if not COSAS[id] or not entero(n, 0, PILA_MAX) then
+      return nil, "bolsa no válida: " .. tostring(id)
+    end
+    if n > 0 then bolsa[id] = n end
+  end
   return { nivel = nivel, exp = exp, puntos_stat = puntos_stat, puntos_habilidad = puntos_habilidad,
-           stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario }
+           stats = st, rangos = rangos, activas = activas, pasivas = pasivas, equipo = equipo, inventario = inventario,
+           bolsa = bolsa }
 end
 
 -- Suma experiencia en el servidor (sube niveles y da los puntos). Devuelve los niveles subidos.

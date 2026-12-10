@@ -1,6 +1,6 @@
 extends RefCounted
 class_name Progresion
-## Progresión del personaje: nivel (máximo 50 por ahora; se irá subiendo con los capítulos), experiencia, puntos de stats y de habilidades,
+## Progresión del personaje: nivel (máximo 80), experiencia, puntos de stats y de habilidades,
 ## árbol de habilidades de su raza (juego/datos/habilidades.json) y lo equipado (4 activas + 2 pasivas).
 ##
 ## Reglas:
@@ -11,6 +11,11 @@ class_name Progresion
 ##    cada una pide el nivel y la anterior de su rama. Desbloquear cuesta 1 punto; cada punto más sube el rango (máx 5).
 ##  - Se equipan 4 activas (slots alrededor del botón de ataque) y 2 pasivas (slots hexagonales).
 ##    La pasiva de la raza siempre está activa y no ocupa slot.
+##
+##  - Equipo: piezas de juego/datos/equipo.json (las viejas, que ya no se sueltan) y las que se forjan
+##    (juego/datos/forja.json, herramientas/forja.py): 8 tramos de 10 niveles, 4 rarezas según la receta.
+##  - Bolsa: materiales y usables apilados {id: cantidad} (no ocupan el inventario de equipo). Los monstruos
+##    sueltan materiales y usables; con los materiales se forja (forjar) y los usables se usan (usar).
 ##
 ## Se guarda dentro del personaje: personaje["progreso"] = a_diccionario().
 ## La UI (pantalla de stats, árbol, slots) solo llama a estas funciones y escucha `cambio` / `nivel_subido`.
@@ -23,7 +28,8 @@ const RUTA_HABILIDADES := "res://juego/datos/habilidades.json"
 const RUTA_EQUIPO := "res://juego/datos/equipo.json"
 const SLOTS_EQUIPO := ["casco", "armadura", "pantalones", "zapatos", "arma"]
 const INVENTARIO_MAX := 40
-const NIVEL_MAX := 50
+const NIVEL_MAX := 80
+const RUTA_FORJA := "res://juego/datos/forja.json"
 const RANGO_MAX := 5
 const SLOTS_ACTIVAS := 4
 const SLOTS_PASIVAS := 2
@@ -54,7 +60,9 @@ const TEXTO_STAT := {
 }
 
 static var _datos := {}             # habilidades.json, se lee una vez
-static var _objetos := {}           # equipo.json: id -> objeto
+static var _objetos := {}           # equipo.json + piezas de forja.json: id -> objeto
+static var _forja := {}             # forja.json
+static var _cosas := {}             # materiales y usables: id -> datos
 
 var raza := ""                      # id corto: "maine_coon", "husky_siberiano"...
 var nivel := 1
@@ -67,6 +75,7 @@ var activas: Array = ["", "", "", ""]
 var pasivas: Array = ["", ""]
 var equipo := {}                    # slot -> id de objeto (juego/datos/equipo.json)
 var inventario: Array = []          # ids de objetos guardados
+var bolsa := {}                     # materiales y usables: id -> cantidad
 
 
 ## raza_juego: "gato_maine_coon" o "maine_coon".
@@ -222,7 +231,104 @@ static func objetos() -> Dictionary:
 		if d is Dictionary:
 			for o in d.get("objetos", []):
 				_objetos[str(o["id"])] = o
+		for o in forja().get("piezas", []):
+			_objetos[str(o["id"])] = o
 	return _objetos
+
+
+# ------------------------------------------------------------------ forja y bolsa
+
+static func forja() -> Dictionary:
+	if _forja.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_FORJA))
+		_forja = d if d is Dictionary else {"piezas": [], "materiales": [], "usables": [], "tramos": []}
+	return _forja
+
+
+## Material o usable: {id, tipo: "material"|"usable", nombre, texto, tramo, color, ...} o {}.
+static func cosa(id: String) -> Dictionary:
+	if _cosas.is_empty():
+		for c in forja().get("materiales", []) + forja().get("usables", []):
+			_cosas[str(c["id"])] = c
+	return _cosas.get(id, {})
+
+
+## Tramo de un nivel de monstruo: 1..10 -> 1, 11..20 -> 2, ... (máx 8).
+static func tramo_de_nivel(n: int) -> int:
+	return clampi(1 + (maxi(1, n) - 1) / 10, 1, forja().get("tramos", []).size())
+
+
+func cuantos(id: String) -> int:
+	return int(bolsa.get(id, 0))
+
+
+## Suma a la bolsa (tope pila_max). Devuelve cuántos entraron.
+func recibir_cosa(id: String, n := 1) -> int:
+	if cosa(id).is_empty() or n <= 0:
+		return 0
+	var tope := int(forja().get("pila_max", 999))
+	var entra := mini(n, tope - cuantos(id))
+	if entra <= 0:
+		return 0
+	bolsa[id] = cuantos(id) + entra
+	cambio.emit()
+	return entra
+
+
+func _gastar(id: String, n: int) -> bool:
+	if cuantos(id) < n:
+		return false
+	bolsa[id] = cuantos(id) - n
+	if int(bolsa[id]) <= 0:
+		bolsa.erase(id)
+	return true
+
+
+## Piezas que esta raza puede forjar en un tramo (todas las rarezas), en orden de slot y rareza.
+func piezas_forjables(tramo: int) -> Array:
+	var r := []
+	for o in forja().get("piezas", []):
+		if int(o["tramo"]) == tramo and raza in o.get("razas", []):
+			r.append(o)
+	return r
+
+
+## "" si se puede forjar; si no, el motivo para la UI.
+func motivo_no_forjar(id: String) -> String:
+	var o := objeto(id)
+	if o.is_empty() or not o.has("receta"):
+		return "Eso no se forja."
+	if not raza in o.get("razas", []):
+		return "Tu raza no puede usarlo."
+	var receta: Dictionary = o["receta"]
+	for m in receta:
+		if cuantos(str(m)) < int(receta[m]):
+			return "Faltan materiales."
+	if inventario.size() >= INVENTARIO_MAX:
+		return "Inventario lleno."
+	return ""
+
+
+## Gasta la receta y deja la pieza en el inventario (no se la pone sola: puede pedir más nivel).
+func forjar(id: String) -> bool:
+	if motivo_no_forjar(id) != "":
+		return false
+	var receta: Dictionary = objeto(id)["receta"]
+	for m in receta:
+		_gastar(str(m), int(receta[m]))
+	inventario.append(id)
+	cambio.emit()
+	return true
+
+
+## Usa un usable de la bolsa: lo descuenta y devuelve sus datos (el efecto lo hace quien llama: curar, volver a
+## la base). {} si no tiene.
+func usar(id: String) -> Dictionary:
+	var c := cosa(id)
+	if c.get("tipo", "") != "usable" or not _gastar(id, 1):
+		return {}
+	cambio.emit()
+	return c
 
 
 ## {id, nombre, slot, rareza, razas, nivel, bonos} o {}.
@@ -429,7 +535,7 @@ func a_diccionario() -> Dictionary:
 		"nivel": nivel, "exp": experiencia, "puntos_stat": puntos_stat, "puntos_habilidad": puntos_habilidad,
 		"stats": stats.duplicate(), "rangos": rangos.duplicate(),
 		"activas": activas.duplicate(), "pasivas": pasivas.duplicate(),
-		"equipo": equipo.duplicate(), "inventario": inventario.duplicate(),
+		"equipo": equipo.duplicate(), "inventario": inventario.duplicate(), "bolsa": bolsa.duplicate(),
 	}
 
 
@@ -464,6 +570,14 @@ func desde_diccionario(d: Dictionary) -> void:
 	for id in d.get("inventario", []):
 		if not objeto(str(id)).is_empty() and inventario.size() < INVENTARIO_MAX:
 			inventario.append(str(id))
+	bolsa = {}
+	var bl = d.get("bolsa", {})
+	if not bl is Dictionary:           # el servidor puede mandar una bolsa vacía como lista
+		bl = {}
+	for id in bl:
+		var n := clampi(int(bl[id]), 0, int(forja().get("pila_max", 999)))
+		if n > 0 and not cosa(str(id)).is_empty():
+			bolsa[str(id)] = n
 
 
 func _slots(guardado: Array, n: int, tipo: String) -> Array:
