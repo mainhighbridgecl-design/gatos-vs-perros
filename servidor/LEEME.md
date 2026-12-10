@@ -86,3 +86,30 @@ party en la memoria de la partida del mundo; gremios guardados en `gremios` (del
 | 42 | servidor → algunos | `{canal, id, nombre, bando, texto}` (canal "sistema": avisos a uno) |
 | 43 | mundo → uno | `{party: {lider, miembros}, gremio: {nombre, lider, miembros}}` |
 | 44 | mundo → uno | `{tipo, de, nombre}` invitación a party o gremio |
+
+## Panel de administrador
+
+Página web en el puerto **8080** del servidor (`servidor/panel/`, la sirve el servicio `panel` de docker compose):
+`http://45.66.139.11:8080`. Se entra con la **clave http** del servidor (`CLAVE_HTTP` de `/opt/gatos-vs-perros/servidor/.env`;
+en el servidor de tu PC, `defaulthttpkey`). Las funciones `admin_*` del servidor solo responden con esa clave: un jugador
+no puede llamarlas.
+
+Qué se puede hacer: buscar cuentas (usuario, correo o id); ver y editar el personaje (bando, raza, nivel, experiencia,
+stats, puntos, habilidades, oro, monedas de batalla, gremio, posición), el equipo puesto con sus cartas, el inventario y la
+bolsa (dar y quitar cualquier pieza, material, usable o carta), todo en crudo (JSON); banear, echar del juego, borrar el
+personaje; ver el mercado y quitar publicaciones (vuelven al vendedor). Si el jugador está conectado, los cambios le llegan
+al instante.
+
+Para ponerlo en el VPS (una vez):
+```
+cd /opt/gatos-vs-perros && git pull
+ufw allow 8080/tcp
+cd servidor && docker compose -f docker-compose.produccion.yml up -d
+```
+
+## Entrar con Gmail
+
+El juego abre el inicio de sesión de Google en el navegador y vuelve a `127.0.0.1` (PC y Android); el servidor
+(`/v2/account/authenticate/google`) crea o abre la cuenta. No hay que configurar nada en Nakama. El ID de cliente
+de Google ("App de escritorio") va en `juego3d/red/google.gd`. "Unir Gmail a mi cuenta" une Gmail a una cuenta de
+usuario y clave (`/v2/account/link/google`).

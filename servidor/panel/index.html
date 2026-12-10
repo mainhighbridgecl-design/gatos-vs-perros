@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de administrador · Gatos vs Perros</title>
+<style>
+  :root {
+    --fondo: #17121b; --panel: #241b2b; --panel2: #2e2336; --borde: #e7b95a; --borde-suave: #6b5636;
+    --crema: #f3e7cf; --gris: #a99fb0; --oro: #ffd35a; --verde: #7be08a; --rojo: #ff7b72;
+    --gatos: #e8964a; --perros: #528ce3; --normal: #c9c4cc; --superior: #5aa0ff; --epico: #b77bff; --legendario: #ffb34a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--crema); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size: 20px; margin: 0; color: var(--oro); letter-spacing: .3px; }
+  h2 { font-size: 16px; margin: 0 0 10px; color: var(--oro); }
+  button, select, input, textarea { font: inherit; color: var(--crema); }
+  button { background: var(--panel2); border: 2px solid var(--borde-suave); border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--borde); }
+  button.principal { border-color: var(--borde); color: var(--oro); font-weight: 600; }
+  button.peligro { border-color: #8a3b36; color: var(--rojo); }
+  button:disabled { opacity: .45; cursor: default; }
+  input, select, textarea { background: #120d16; border: 1.5px solid var(--borde-suave); border-radius: 8px; padding: 6px 8px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--borde); }
+  input[type=number] { width: 100px; }
+  .caja { background: var(--panel); border: 2px solid var(--borde-suave); border-radius: 14px; padding: 14px 16px; }
+  .gris { color: var(--gris); } .verde { color: var(--verde); } .rojo { color: var(--rojo); } .oro { color: var(--oro); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 2px solid var(--borde-suave); background: #1d1622; position: sticky; top: 0; z-index: 5; }
+  header .tabs { display: flex; gap: 8px; margin-left: 20px; }
+  header .tabs button.activa { border-color: var(--borde); color: var(--oro); }
+  header .derecha { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  main { display: grid; grid-template-columns: 340px 1fr; gap: 16px; padding: 16px 20px 90px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  #lista .fila { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; cursor: pointer; border: 1.5px solid transparent; }
+  #lista .fila:hover { background: var(--panel2); }
+  #lista .fila.elegida { border-color: var(--borde); background: var(--panel2); }
+  .punto { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .etiqueta { font-size: 12px; padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; }
+  .campo label { display: block; font-size: 12px; color: var(--gris); margin-bottom: 3px; }
+  .campo input, .campo select { width: 100%; }
+  .seccion { margin-top: 14px; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { padding: 6px 8px; border-bottom: 1px solid #3a2e42; text-align: left; vertical-align: middle; }
+  th { font-size: 12px; color: var(--gris); font-weight: 500; }
+  .x { background: none; border: none; color: var(--rojo); font-size: 18px; padding: 0 6px; }
+  .agregar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .agregar input[list] { min-width: 320px; }
+  #barra { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 20px; background: #1d1622ee; border-top: 2px solid var(--borde-suave); display: flex; gap: 14px; align-items: center; z-index: 5; }
+  #barra.oculta { display: none; }
+  #entrar { max-width: 420px; margin: 12vh auto; }
+  #entrar input { width: 100%; margin: 8px 0 14px; }
+  textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  .pieza { font-weight: 600; }
+  .cartas { font-size: 12px; color: var(--gris); }
+  .aviso { padding: 8px 12px; border-radius: 10px; margin-top: 10px; }
+  .aviso.ok { background: #1f3b26; color: var(--verde); } .aviso.mal { background: #4a2021; color: var(--rojo); }
+</style>
+</head>
+<body>
+
+<div id="entrar" class="caja">
+  <h1>Panel de administrador</h1>
+  <p class="gris">Gatos vs Perros. Entra con la clave del panel: es <b>CLAVE_HTTP</b> del archivo
+    <code>/opt/gatos-vs-perros/servidor/.env</code> de tu servidor. Nadie más la tiene.</p>
+  <label class="gris" for="clave">Clave del panel</label>
+  <input id="clave" type="password" autocomplete="current-password">
+  <button class="principal" id="btn-entrar">Entrar</button>
+  <div id="error-entrar" class="aviso mal" style="display:none"></div>
+</div>
+
+<div id="app" style="display:none">
+  <header>
+    <h1>Panel de administrador</h1>
+    <div class="tabs">
+      <button id="tab-cuentas" class="activa">Cuentas</button>
+      <button id="tab-mercado">Mercado</button>
+    </div>
+    <div class="derecha"><span class="gris" id="estado-servidor"></span><button id="btn-salir">Salir</button></div>
+  </header>
+
+  <main id="vista-cuentas">
+    <section class="caja">
+      <h2>Cuentas</h2>
+      <div style="display:flex; gap:8px">
+        <input id="buscar" placeholder="Usuario, correo o id" style="flex:1; min-width:0">
+        <button id="btn-buscar">Buscar</button>
+      </div>
+      <div id="lista" style="margin-top:10px"></div>
+      <div style="display:flex; justify-content:space-between; margin-top:10px">
+        <button id="pag-ant">◀</button><span class="gris" id="pag-num"></span><button id="pag-sig">▶</button>
+      </div>
+    </section>
+    <section id="detalle"><div class="caja gris">Elige una cuenta.</div></section>
+  </main>
+
+  <main id="vista-mercado" style="display:none; grid-template-columns: 1fr">
+    <section class="caja">
+      <h2>Mercado</h2>
+      <p class="gris">Quitar una publicación le devuelve la cosa a quien la vendía.</p>
+      <div id="mercado"></div>
+    </section>
+  </main>
+
+  <div id="barra" class="oculta">
+    <button class="principal" id="btn-guardar">Guardar cambios</button>
+    <button id="btn-descartar">Descartar</button>
+    <span id="msg-guardar"></span>
+  </div>
+</div>
+
+<script>
+"use strict";
+const NOMBRE_STAT = { vida: "Vida", fuerza: "Fuerza", habilidad: "Habilidad", defensa: "Defensa", resistencia: "Resistencia", agilidad: "Agilidad", critico: "Crítico" };
+const SLOTS = [["casco", "Casco"], ["armadura", "Armadura"], ["pantalones", "Pantalones"], ["zapatos", "Zapatos"], ["arma", "Arma"]];
+const RAREZA = { normal: "Normal", superior: "Superior", epico: "Épico", legendario: "Legendario" };
+const $ = (id) => document.getElementById(id);
+// Las piezas dicen la raza corta ("maine_coon"); el personaje, la larga ("gato_maine_coon"), como en el servidor.
+const corta = (r) => String(r || "").replace(/^(gato|perro)_/, "");
+const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let CLAVE = "";
+let CAT = null;            // catálogo: objetos, cosas, razas, ranuras...
+let OBJ = {}, COSA = {};   // id -> datos
+let pagina = 0, elegido = "", original = null, per = null;   // per: personaje que se edita
+
+function guardarClave(c) { try { sessionStorage.setItem("clave_panel", c); } catch (e) {} }
+function leerClave() { try { return sessionStorage.getItem("clave_panel") || ""; } catch (e) { return ""; } }
+
+async function rpc(id, datos) {
+  const r = await fetch(`/v2/rpc/${id}?http_key=${encodeURIComponent(CLAVE)}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(JSON.stringify(datos || {})) });
+  const t = await r.text();
+  let j = {};
+  try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) {
+    const m = (j.message || j.error || t || ("error " + r.status)).replace(/^.*?:\d+: /, "");
+    throw new Error(r.status === 401 ? "Clave incorrecta." : m);
+  }
+  return j.payload ? JSON.parse(j.payload) : {};
+}
+
+// ------------------------------------------------------------------ entrar
+async function entrar(c) {
+  CLAVE = c.trim();
+  try {
+    await rpc("admin_yo", {});
+    guardarClave(CLAVE);
+    $("entrar").style.display = "none";
+    $("app").style.display = "";
+    CAT = await rpc("admin_catalogo", {});
+    CAT.objetos.forEach((o) => OBJ[o.id] = o);
+    CAT.cosas.forEach((c2) => COSA[c2.id] = c2);
+    $("estado-servidor").textContent = `${CAT.objetos.length} piezas · ${CAT.cosas.length} cosas`;
+    buscar();
+  } catch (e) {
+    $("error-entrar").style.display = "";
+    $("error-entrar").textContent = e.message;
+    guardarClave("");
+  }
+}
+$("btn-entrar").onclick = () => entrar($("clave").value);
+$("clave").onkeydown = (e) => { if (e.key === "Enter") entrar($("clave").value); };
+$("btn-salir").onclick = () => { guardarClave(""); location.reload(); };
+
+$("tab-cuentas").onclick = () => verTab("cuentas");
+$("tab-mercado").onclick = () => verTab("mercado");
+function verTab(t) {
+  $("vista-cuentas").style.display = t === "cuentas" ? "" : "none";
+  $("vista-mercado").style.display = t === "mercado" ? "" : "none";
+  $("tab-cuentas").classList.toggle("activa", t === "cuentas");
+  $("tab-mercado").classList.toggle("activa", t === "mercado");
+  if (t === "mercado") mercado();
+}
+
+// ------------------------------------------------------------------ lista de cuentas
+async function buscar() {
+  const r = await rpc("admin_cuentas", { texto: $("buscar").value.trim(), pagina });
+  $("pag-num").textContent = "Página " + (pagina + 1);
+  $("pag-ant").disabled = pagina === 0;
+  $("pag-sig").disabled = r.cuentas.length < 50;
+  $("lista").innerHTML = r.cuentas.length ? r.cuentas.map((c) => `
+    <div class="fila ${c.id === elegido ? "elegida" : ""}" data-id="${esc(c.id)}">
+      <span class="punto" style="background:${c.bando === "gatos" ? "var(--gatos)" : c.bando === "perros" ? "var(--perros)" : "#555"}"></span>
+      <div style="flex:1; min-width:0">
+        <div><b>${esc(c.usuario)}</b> ${c.baneado ? '<span class="etiqueta rojo">baneado</span>' : ""} ${c.google ? '<span class="etiqueta gris">Gmail</span>' : ""}</div>
+        <div class="gris" style="font-size:12px">${c.raza ? esc(c.raza.replace("_", " ")) + " · Nv " + c.nivel + " · " + c.oro + " oro" : "sin personaje"}</div>
+      </div>
+    </div>`).join("") : '<p class="gris">No hay cuentas.</p>';
+  document.querySelectorAll("#lista .fila").forEach((f) => f.onclick = () => abrir(f.dataset.id));
+}
+$("btn-buscar").onclick = () => { pagina = 0; buscar(); };
+$("buscar").onkeydown = (e) => { if (e.key === "Enter") { pagina = 0; buscar(); } };
+$("pag-ant").onclick = () => { pagina = Math.max(0, pagina - 1); buscar(); };
+$("pag-sig").onclick = () => { pagina++; buscar(); };
+
+// ------------------------------------------------------------------ detalle de una cuenta
+let cuentaActual = null;
+async function abrir(id) {
+  if (cambios() && !confirm("Hay cambios sin guardar. ¿Descartarlos?")) return;
+  elegido = id;
+  document.querySelectorAll("#lista .fila").forEach((f) => f.classList.toggle("elegida", f.dataset.id === id));
+  const d = await rpc("admin_cuenta", { id });
+  cuentaActual = d;
+  original = JSON.stringify(normalizar(d.personaje || {}));
+  per = JSON.parse(original);
+  dibujar();
+}
+
+// El servidor puede mandar una lista vacía como {} y un diccionario vacío como []: se deja todo con su forma.
+function normalizar(p) {
+  if (!p || !p.progreso) return p;
+  const pr = p.progreso;
+  const lista = (v) => Array.isArray(v) ? v : Object.values(v || {});
+  const dic = (v) => (v && !Array.isArray(v) && typeof v === "object") ? v : {};
+  pr.inventario = lista(pr.inventario);
+  pr.activas = lista(pr.activas); pr.pasivas = lista(pr.pasivas);
+  pr.equipo = dic(pr.equipo); pr.bolsa = dic(pr.bolsa); pr.rangos = dic(pr.rangos); pr.stats = dic(pr.stats);
+  return p;
+}
+
+function cambios() { return per && original !== null && JSON.stringify(per) !== original; }
+function marcar() { $("barra").classList.toggle("oculta", !cambios()); $("msg-guardar").textContent = ""; }
+
+function nombreObj(pieza) {
+  const [id, ...cartas] = String(pieza).split("|");
+  const o = OBJ[id];
+  return { id, cartas, o, nombre: o ? o.nombre : id };
+}
+
+function dibujar() {
+  const d = cuentaActual, c = d.cuenta;
+  const tiene = per && per.raza;
+  let h = `<div class="caja">
+    <h2>${esc(c.usuario)} ${c.baneado ? '<span class="etiqueta rojo">baneado</span>' : ""}</h2>
+    <div class="gris">Correo: ${esc(c.correo || "—")} · Gmail: ${c.google ? "sí" : "no"} · Creada: ${esc(c.creado)}<br>
+      id: <code>${esc(c.id)}</code> · ${d.conectado ? '<span class="verde">Conectado (' + esc(d.conectado) + ')</span>' : "Desconectado"}
+      ${d.pendiente && d.pendiente.oro ? ` · Oro del mercado por cobrar: <span class="oro">${d.pendiente.oro}</span>` : ""}</div>
+    <div class="agregar">
+      <button class="${c.baneado ? "" : "peligro"}" id="btn-ban">${c.baneado ? "Desbanear" : "Banear"}</button>
+      <button id="btn-echar" ${d.conectado ? "" : "disabled"}>Echar del juego</button>
+      <button class="peligro" id="btn-borrar" ${tiene ? "" : "disabled"}>Borrar personaje</button>
+    </div></div>`;
+  if (!tiene) {
+    $("detalle").innerHTML = h + '<div class="caja seccion gris">Esta cuenta no tiene personaje.</div>';
+    botonesCuenta();
+    return;
+  }
+  const pr = per.progreso;
+  const bandos = Object.keys(CAT.razas);
+  const sumaStats = CAT.stats.reduce((a, s) => a + (+pr.stats[s] || 0), 0);
+  const sumaRangos = Object.values(pr.rangos || {}).reduce((a, b) => a + b, 0);
+  h += `<div class="caja seccion"><h2>Personaje</h2><div class="rejilla">
+    ${campoSel("bando", "Bando", per.bando, bandos)}
+    ${campoSel("raza", "Raza", per.raza, CAT.razas[per.bando] || [])}
+    ${campoNum("nivel", "Nivel", pr.nivel, 1, CAT.nivel_max)}
+    ${campoNum("exp", "Experiencia", pr.exp, 0)}
+    ${campoNum("oro", "Oro", per.oro || 0, 0)}
+    ${campoNum("monedas_bg", "Monedas de batalla", per.monedas_bg || 0, 0)}
+    <div class="campo"><label>Gremio</label><input data-f="gremio" value="${esc(per.gremio || "")}"></div>
+    ${campoNum("x", "Posición x", per.x ?? "", null)} ${campoNum("y", "y", per.y ?? "", null)} ${campoNum("z", "z", per.z ?? "", null)}
+  </div><p class="gris" style="margin:10px 0 0">La posición se nota cuando vuelve a entrar al juego.</p></div>`;
+  h += `<div class="caja seccion"><h2>Stats</h2><div class="rejilla">
+    ${CAT.stats.map((s) => campoNum("stat:" + s, NOMBRE_STAT[s] || s, pr.stats[s] || 0, 0, CAT.nivel_max)).join("")}
+    </div><p>Puntos libres: <b class="${pr.puntos_stat < 0 ? "rojo" : "verde"}">${pr.puntos_stat}</b>
+    <span class="gris">(nivel − 1 = ${pr.nivel - 1}; repartidos ${sumaStats})</span>
+    <button id="btn-reset-stats" style="margin-left:10px">Devolver todos los puntos</button></p></div>`;
+  h += `<div class="caja seccion"><h2>Habilidades</h2>
+    <p>Rangos puestos: ${sumaRangos} · Puntos libres: <b class="${pr.puntos_habilidad < 0 ? "rojo" : "verde"}">${pr.puntos_habilidad}</b>
+    <span class="gris">(igual al nivel en total)</span></p>
+    <p class="gris">${Object.entries(pr.rangos || {}).map(([k, v]) => esc(k) + " " + v).join(" · ") || "Ninguna aprendida."}</p>
+    <button id="btn-reset-hab">Olvidar todas (devuelve los puntos)</button></div>`;
+  h += `<div class="caja seccion"><h2>Equipo puesto</h2><table>
+    ${SLOTS.map(([s, n]) => filaEquipo(s, n)).join("")}</table></div>`;
+  h += `<div class="caja seccion"><h2>Inventario (${pr.inventario.length}/${CAT.inventario_max})</h2>
+    <table>${pr.inventario.map((p, i) => filaPieza(p, i)).join("") || '<tr><td class="gris">Vacío.</td></tr>'}</table>
+    <div class="agregar"><input list="lista-objetos" id="dar-objeto" placeholder="Buscar pieza para dar (nombre o id)">
+      <button id="btn-dar-objeto">Dar</button></div></div>`;
+  h += `<div class="caja seccion"><h2>Bolsa (materiales, usables y cartas)</h2><table>
+    <tr><th>Cosa</th><th>Tipo</th><th>Cantidad</th><th></th></tr>
+    ${Object.entries(pr.bolsa || {}).sort().map(([id, n]) => `<tr><td>${esc(COSA[id] ? COSA[id].nombre : id)} <span class="gris">${esc(id)}</span></td>
+      <td class="gris">${esc(COSA[id] ? COSA[id].tipo : "?")}</td>
+      <td><input type="number" min="0" max="${CAT.pila_max}" value="${n}" data-bolsa="${esc(id)}"></td>
+      <td><button class="x" data-quitar-bolsa="${esc(id)}" title="Quitar">×</button></td></tr>`).join("") || '<tr><td class="gris" colspan="4">Vacía.</td></tr>'}
+    </table>
+    <div class="agregar"><input list="lista-cosas" id="dar-cosa" placeholder="Buscar material, usable o carta">
+      <input type="number" id="dar-cosa-n" value="1" min="1" max="${CAT.pila_max}"><button id="btn-dar-cosa">Dar</button></div></div>`;
+  h += `<div class="caja seccion"><h2>Todo en crudo (JSON)</h2>
+    <p class="gris">Para cambiar cualquier cosa que no tenga casilla arriba. "Aplicar" lo pasa al formulario; después Guardar.</p>
+    <textarea id="crudo">${esc(JSON.stringify(per, null, 1))}</textarea>
+    <div class="agregar"><button id="btn-crudo">Aplicar</button><span id="msg-crudo"></span></div></div>`;
+  h += `<datalist id="lista-objetos">${CAT.objetos.map((o) => `<option value="${esc(o.id)}">${esc(o.nombre)} · ${RAREZA[o.rareza] || o.rareza} · Nv ${o.nivel}${o.razas.includes(corta(per.raza)) ? "" : " · otra raza"}</option>`).join("")}</datalist>
+    <datalist id="lista-cosas">${CAT.cosas.map((c2) => `<option value="${esc(c2.id)}">${esc(c2.nombre)} · ${c2.tipo}</option>`).join("")}</datalist>`;
+  $("detalle").innerHTML = h;
+  botonesCuenta();
+  enlazar();
+  marcar();
+}
+
+function campoNum(f, nombre, v, min, max) {
+  return `<div class="campo"><label>${esc(nombre)}</label><input type="number" data-f="${f}" value="${esc(v)}"
+    ${min !== null && min !== undefined ? `min="${min}"` : ""} ${max ? `max="${max}"` : ""} step="any"></div>`;
+}
+function campoSel(f, nombre, v, op) {
+  return `<div class="campo"><label>${esc(nombre)}</label><select data-f="${f}">${op.map((o) =>
+    `<option ${o === v ? "selected" : ""} value="${esc(o)}">${esc(String(o).replace("_", " "))}</option>`).join("")}</select></div>`;
+}
+
+function opcionesSlot(slot, actual) {
+  const pr = per.progreso;
+  const base = String(actual || "").split("|")[0];
+  const sirven = CAT.objetos.filter((o) => o.slot === slot && o.razas.includes(corta(per.raza)));
+  return `<option value="">(nada)</option>` + sirven.map((o) =>
+    `<option value="${esc(o.id)}" ${o.id === base ? "selected" : ""}>${esc(o.nombre)} · ${RAREZA[o.rareza] || o.rareza} · Nv ${o.nivel}${o.nivel > pr.nivel ? " (pide más nivel)" : ""}</option>`).join("");
+}
+
+function filaEquipo(slot, nombre) {
+  const p = per.progreso.equipo[slot] || "";
+  const n = p ? nombreObj(p) : null;
+  const ranuras = n && n.o ? (CAT.ranuras[n.o.rareza] || 1) : 0;
+  const cartasPosibles = CAT.cosas.filter((c) => c.tipo === "carta" && (c.pieza === "cualquiera" || c.pieza === slot));
+  return `<tr><td style="width:110px">${nombre}</td>
+    <td><select data-equipo="${slot}" style="width:100%">${opcionesSlot(slot, p)}</select>
+      ${n ? `<div class="cartas">Cartas (${n.cartas.length}/${ranuras}): ${n.cartas.map((c, i) => `${esc(COSA[c] ? COSA[c].nombre : c)}
+        <button class="x" data-quitar-carta="${slot}:${i}" title="Quitar carta">×</button>`).join(" ") || "ninguna"}
+        ${n.cartas.length < ranuras ? `<select data-poner-carta="${slot}"><option value="">+ poner carta…</option>${cartasPosibles.map((c) =>
+          `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join("")}</select>` : ""}</div>` : ""}</td></tr>`;
+}
+
+function filaPieza(p, i) {
+  const n = nombreObj(p);
+  const col = n.o ? `var(--${n.o.rareza})` : "var(--rojo)";
+  return `<tr><td><span class="pieza" style="color:${col}">${esc(n.nombre)}</span>
+      <span class="gris">${n.o ? (RAREZA[n.o.rareza] || "") + " · Nv " + n.o.nivel + (n.o.razas.includes(corta(per.raza)) ? "" : " · otra raza") : "no existe"}</span>
+      ${n.cartas.length ? `<div class="cartas">Cartas: ${n.cartas.map((c) => esc(COSA[c] ? COSA[c].nombre : c)).join(", ")}</div>` : ""}</td>
+    <td style="width:40px"><button class="x" data-quitar-inv="${i}" title="Quitar">×</button></td></tr>`;
+}
+
+// Puntos libres = lo que el nivel da menos lo repartido (el servidor exige que cuadre).
+function recalcular() {
+  const pr = per.progreso;
+  pr.nivel = Math.max(1, Math.min(CAT.nivel_max, Math.floor(+pr.nivel || 1)));
+  const suma = CAT.stats.reduce((a, s) => a + (+pr.stats[s] || 0), 0);
+  pr.puntos_stat = pr.nivel - 1 - suma;
+  const rangos = Object.values(pr.rangos || {}).reduce((a, b) => a + b, 0);
+  pr.puntos_habilidad = pr.nivel - rangos;
+}
+
+function enlazar() {
+  const pr = per.progreso;
+  document.querySelectorAll("[data-f]").forEach((el) => el.onchange = () => {
+    const f = el.dataset.f, v = el.value;
+    if (f === "bando") { per.bando = v; per.raza = CAT.razas[v][0]; quitarEquipoAjeno(); }
+    else if (f === "raza") { per.raza = v; quitarEquipoAjeno(); }
+    else if (f === "nivel") { pr.nivel = +v; pr.exp = 0; }
+    else if (f === "exp") pr.exp = Math.max(0, Math.floor(+v || 0));
+    else if (f.startsWith("stat:")) pr.stats[f.slice(5)] = Math.max(0, Math.floor(+v || 0));
+    else if (f === "gremio") per.gremio = v.trim();
+    else if (["x", "y", "z"].includes(f)) per[f] = v === "" ? null : +v;
+    else per[f] = Math.max(0, Math.floor(+v || 0));
+    recalcular();
+    dibujar();
+  });
+  $("btn-reset-stats").onclick = () => { CAT.stats.forEach((s) => pr.stats[s] = 0); recalcular(); dibujar(); };
+  $("btn-reset-hab").onclick = () => { pr.rangos = {}; pr.activas = ["", "", "", ""]; pr.pasivas = ["", ""]; recalcular(); dibujar(); };
+  document.querySelectorAll("[data-equipo]").forEach((el) => el.onchange = () => {
+    const s = el.dataset.equipo;
+    if (el.value) pr.equipo[s] = el.value; else delete pr.equipo[s];
+    dibujar();
+  });
+  document.querySelectorAll("[data-quitar-carta]").forEach((b) => b.onclick = () => {
+    const [s, i] = b.dataset.quitarCarta.split(":");
+    const partes = pr.equipo[s].split("|");
+    partes.splice(1 + (+i), 1);
+    pr.equipo[s] = partes.join("|");
+    dibujar();
+  });
+  document.querySelectorAll("[data-poner-carta]").forEach((el) => el.onchange = () => {
+    if (el.value) { const s = el.dataset.ponerCarta; pr.equipo[s] = pr.equipo[s] + "|" + el.value; dibujar(); }
+  });
+  document.querySelectorAll("[data-quitar-inv]").forEach((b) => b.onclick = () => { pr.inventario.splice(+b.dataset.quitarInv, 1); dibujar(); });
+  $("btn-dar-objeto").onclick = () => {
+    const id = $("dar-objeto").value.trim();
+    if (!OBJ[id]) return alert("Esa pieza no existe: " + id);
+    if (pr.inventario.length >= CAT.inventario_max) return alert("El inventario está lleno.");
+    pr.inventario.push(id); dibujar();
+  };
+  document.querySelectorAll("[data-bolsa]").forEach((el) => el.onchange = () => {
+    const n = Math.max(0, Math.min(CAT.pila_max, Math.floor(+el.value || 0)));
+    if (n === 0) delete pr.bolsa[el.dataset.bolsa]; else pr.bolsa[el.dataset.bolsa] = n;
+    dibujar();
+  });
+  document.querySelectorAll("[data-quitar-bolsa]").forEach((b) => b.onclick = () => { delete pr.bolsa[b.dataset.quitarBolsa]; dibujar(); });
+  $("btn-dar-cosa").onclick = () => {
+    const id = $("dar-cosa").value.trim(), n = Math.floor(+$("dar-cosa-n").value || 1);
+    if (!COSA[id]) return alert("Eso no existe: " + id);
+    if (Array.isArray(pr.bolsa) || !pr.bolsa) pr.bolsa = {};
+    pr.bolsa[id] = Math.min(CAT.pila_max, (pr.bolsa[id] || 0) + n); dibujar();
+  };
+  $("btn-crudo").onclick = () => {
+    try { per = normalizar(JSON.parse($("crudo").value)); recalcular(); dibujar(); }
+    catch (e) { $("msg-crudo").innerHTML = '<span class="rojo">JSON con errores: ' + esc(e.message) + "</span>"; }
+  };
+}
+
+// Al cambiar de raza o bando, el equipo que no es de esa raza vuelve al inventario.
+function quitarEquipoAjeno() {
+  const pr = per.progreso;
+  for (const [s, p] of Object.entries(pr.equipo)) {
+    const o = OBJ[String(p).split("|")[0]];
+    if (!o || !o.razas.includes(corta(per.raza))) { delete pr.equipo[s]; if (pr.inventario.length < CAT.inventario_max) pr.inventario.push(p); }
+  }
+  pr.rangos = {}; pr.activas = ["", "", "", ""]; pr.pasivas = ["", ""];   // las habilidades son de la raza
+}
+
+function botonesCuenta() {
+  const c = cuentaActual.cuenta;
+  $("btn-ban").onclick = async () => {
+    if (!c.baneado && !confirm(`¿Banear a ${c.usuario}? No podrá entrar al juego.`)) return;
+    await rpc("admin_banear", { id: c.id, si: !c.baneado }); original = null; abrir(c.id); buscar();
+  };
+  $("btn-echar").onclick = async () => { await rpc("admin_echar", { id: c.id }); abrir(c.id); };
+  $("btn-borrar").onclick = async () => {
+    if (!confirm(`¿Borrar el personaje de ${c.usuario}? Pierde todo (la cuenta queda y puede crear otro).`)) return;
+    await rpc("admin_borrar_personaje", { id: c.id }); original = null; abrir(c.id); buscar();
+  };
+}
+
+$("btn-guardar").onclick = async () => {
+  $("btn-guardar").disabled = true;
+  try {
+    const r = await rpc("admin_guardar", { id: elegido, personaje: per });
+    $("msg-guardar").innerHTML = `<span class="verde">Guardado${r.en_vivo ? " y aplicado en vivo (está conectado)" : ""}.</span>`;
+    original = JSON.stringify(per);
+    setTimeout(() => { abrir(elegido); buscar(); }, 600);
+  } catch (e) {
+    $("msg-guardar").innerHTML = `<span class="rojo">${esc(e.message)}</span>`;
+  }
+  $("btn-guardar").disabled = false;
+};
+$("btn-descartar").onclick = () => { per = JSON.parse(original); dibujar(); };
+
+// ------------------------------------------------------------------ mercado
+async function mercado() {
+  const r = await rpc("admin_mercado", {});
+  const l = r.lista || [];
+  $("mercado").innerHTML = l.length ? `<table><tr><th>Cosa</th><th>Cantidad</th><th>Precio</th><th>Vende</th><th></th></tr>
+    ${l.map((p) => { const n = p.de === "inventario" ? nombreObj(p.cosa).nombre : (COSA[p.cosa] ? COSA[p.cosa].nombre : p.cosa);
+      return `<tr><td>${esc(n)} <span class="gris">${esc(p.tipo)}</span></td><td>${p.n}</td><td class="oro">${p.precio} oro</td>
+        <td>${esc(p.nombre)}</td><td><button class="peligro" data-quitar-pub="${esc(p.id)}">Quitar</button></td></tr>`; }).join("")}</table>`
+    : '<p class="gris">No hay nada publicado (o la partida del mundo no está abierta).</p>';
+  document.querySelectorAll("[data-quitar-pub]").forEach((b) => b.onclick = async () => {
+    if (!confirm("¿Quitar esta publicación? Vuelve a quien la vendía.")) return;
+    await rpc("admin_mercado_quitar", { id: b.dataset.quitarPub }); mercado();
+  });
+}
+
+window.addEventListener("beforeunload", (e) => { if (cambios()) { e.preventDefault(); e.returnValue = ""; } });
+const guardada = leerClave();
+if (guardada) entrar(guardada);
+</script>
+</body>
+</html>

@@ -33,5 +33,15 @@ services:
       - "7350:7350"   # API y socket en tiempo real (el juego se conecta aquí)
       - "7351:7351"   # consola web de Nakama (admin / password)
 
+  panel:                       # panel de administrador: http://IP-DEL-VPS:8080 (en tu PC: http://localhost:8080, clave defaulthttpkey)
+    image: nginx:1.27-alpine
+    depends_on:
+      - nakama
+    volumes:
+      - ./panel/index.html:/usr/share/nginx/html/index.html:ro
+      - ./panel/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+
 volumes:
   datos_postgres:

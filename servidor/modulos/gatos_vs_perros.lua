@@ -81,6 +81,14 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   bando, se guardan: colección "gremios" del sistema y "gremio" del personaje).
   servidor -> uno: OP_SOCIAL {party = {lider, miembros}, gremio = {nombre, lider, miembros}}
                    OP_INVITACION {tipo = "party"|"gremio", de, nombre}
+
+- Panel de administrador (servidor/panel/, página web en el puerto 8080 del VPS). Sus RPC admin_* solo responden
+  llamadas con la clave http del servidor (?http_key=CLAVE_HTTP de servidor/.env): un jugador nunca la tiene (sus
+  llamadas siempre traen user_id). Si el jugador está conectado, los cambios se le aplican en vivo por
+  match_signal (la partida del mundo o la de su batalla) y le llegan con OP_PROGRESO_SERVIDOR motivo "admin".
+    admin_yo · admin_cuentas {texto, pagina} · admin_cuenta {id} · admin_guardar {id, personaje}
+    admin_banear {id, si} · admin_echar {id} · admin_borrar_personaje {id} · admin_catalogo
+    admin_mercado · admin_mercado_quitar {id}   (lo publicado vuelve al vendedor)
 ]]
 
 local nk = require("nakama")
@@ -1557,6 +1565,242 @@ end
 
 -- ------------------------------------------------------------------ partida del mundo (y del Battleground)
 
+
+-- ------------------------------------------------------------------ panel de administrador
+
+-- Solo con la clave http del servidor (llamada sin usuario): ningún jugador puede.
+local function solo_admin(context)
+  if context.user_id and context.user_id ~= "" then
+    error("no autorizado")
+  end
+end
+
+-- Manda una señal a todas las partidas (mundo y batallas); devuelve las respuestas que no vienen vacías.
+local function a_partidas(datos)
+  local r = {}
+  local ok, lista = pcall(nk.match_list, 200, true, nil, nil, nil, nil)
+  for _, m in ipairs(ok and lista or {}) do
+    local bien, res = pcall(nk.match_signal, m.match_id, nk.json_encode(datos))
+    if bien and res and res ~= "" then
+      table.insert(r, { partida = m.match_id, etiqueta = m.label, res = res })
+    end
+  end
+  return r
+end
+
+local function rpc_admin_yo(context, _)
+  solo_admin(context)
+  return nk.json_encode({ admin = true })
+end
+
+local function jsonb(v)
+  if type(v) == "string" then
+    local ok, d = pcall(nk.json_decode, v)
+    return ok and d or nil
+  end
+  return v
+end
+
+local function rpc_admin_cuentas(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload ~= "" and payload or "{}")
+  local texto = type(d.texto) == "string" and d.texto or ""
+  local pagina = math.max(0, math.floor(tonumber(d.pagina) or 0))
+  local filas = nk.sql_query([[
+    SELECT u.id, u.username, u.email, u.google_id, u.create_time, u.disable_time, s.value
+    FROM users u
+    LEFT JOIN storage s ON s.user_id = u.id AND s.collection = $1 AND s.key = $2
+    WHERE u.id <> '00000000-0000-0000-0000-000000000000'
+      AND ($3 = '' OR u.username ILIKE '%' || $3 || '%' OR u.email ILIKE '%' || $3 || '%' OR u.id::text = $3)
+    ORDER BY u.create_time DESC LIMIT 50 OFFSET ]] .. string.format("%d", pagina * 50), { COLECCION, CLAVE, texto })
+  local r = {}
+  for _, f in ipairs(filas or {}) do
+    local p = jsonb(f.value) or {}
+    local pr = type(p.progreso) == "table" and p.progreso or {}
+    table.insert(r, { id = f.id, usuario = f.username, correo = f.email or "", google = (f.google_id or "") ~= "",
+      creado = tostring(f.create_time or ""), baneado = f.disable_time ~= nil and tostring(f.disable_time) ~= ""
+        and not tostring(f.disable_time):find("^1970"),
+      bando = p.bando or "", raza = p.raza or "", nivel = pr.nivel or p.nivel or 0, oro = p.oro or 0 })
+  end
+  return nk.json_encode({ cuentas = r, pagina = pagina })
+end
+
+local function rpc_admin_cuenta(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  local id = d.id
+  local cuenta = nk.account_get_id(id)
+  local u = cuenta.user or {}
+  local p = leer_personaje(id)
+  if p then
+    p.progreso = progreso_guardado(p)
+    p.nivel = p.progreso.nivel
+  end
+  local vivo = a_partidas({ que = "leer", id = id })
+  local donde = ""
+  if vivo[1] then                              -- conectado: lo de la partida es lo más nuevo
+    local v = nk.json_decode(vivo[1].res)
+    p = v.personaje
+    donde = v.en
+  end
+  local pend = nk.storage_read({ { collection = "mercado_pendiente", key = "oro", user_id = id } })
+  return nk.json_encode({
+    cuenta = { id = id, usuario = u.username, correo = cuenta.email or "", google = (u.google_id or "") ~= "",
+               creado = tostring(u.create_time or ""), baneado = cuenta.disable_time ~= nil
+                 and tostring(cuenta.disable_time) ~= "" and not tostring(cuenta.disable_time):find("^1970") },
+    personaje = p or {}, conectado = donde,
+    pendiente = pend and pend[1] and pend[1].value or {} })
+end
+
+-- Guarda lo que el panel editó (el personaje completo). Revisa que el juego lo pueda cargar.
+local function rpc_admin_guardar(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  local id, p = d.id, d.personaje
+  if type(p) ~= "table" then error("falta el personaje") end
+  if not RAZAS[p.bando] or not RAZAS[p.bando][p.raza] then error("bando o raza no válidos") end
+  local pr = type(p.progreso) == "table" and p.progreso or progreso_nuevo()
+  local limpio, err = validar_progreso(pr, p.raza, { nivel = tonumber(pr.nivel) or 1, exp = tonumber(pr.exp) or 0 })
+  if not limpio then error("el progreso no cuadra: " .. tostring(err)) end
+  local nuevo = { bando = p.bando, raza = p.raza, nivel = limpio.nivel, progreso = limpio,
+                  x = tonumber(p.x), y = tonumber(p.y), z = tonumber(p.z),
+                  oro = math.max(0, math.floor(tonumber(p.oro) or 0)),
+                  monedas_bg = math.max(0, math.floor(tonumber(p.monedas_bg) or 0)),
+                  gremio = (type(p.gremio) == "string" and p.gremio ~= "") and p.gremio or nil }
+  guardar_personajes({ { user_id = id, value = nuevo } })
+  local vivo = a_partidas({ que = "poner", id = id, personaje = nuevo })
+  return nk.json_encode({ ok = true, en_vivo = #vivo > 0, personaje = nuevo })
+end
+
+local function rpc_admin_banear(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  if d.si then
+    nk.users_ban_id({ d.id })
+    a_partidas({ que = "echar", id = d.id })
+  else
+    nk.users_unban_id({ d.id })
+  end
+  return nk.json_encode({ ok = true })
+end
+
+local function rpc_admin_echar(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  return nk.json_encode({ ok = true, echado = #a_partidas({ que = "echar", id = d.id }) > 0 })
+end
+
+local function rpc_admin_borrar_personaje(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  a_partidas({ que = "echar", id = d.id })
+  nk.storage_delete({ { collection = COLECCION, key = CLAVE, user_id = d.id } })
+  return nk.json_encode({ ok = true })
+end
+
+-- Todo lo que se puede dar: equipo (con nombre, slot, rareza, nivel y razas) y cosas de la bolsa.
+local function rpc_admin_catalogo(context, _)
+  solo_admin(context)
+  local objetos, cosas = {}, {}
+  local function pieza(o, origen)
+    table.insert(objetos, { id = o.id, nombre = o.nombre, slot = o.slot, rareza = o.rareza, nivel = o.nivel or 1,
+                            razas = o.razas or {}, origen = origen })
+  end
+  for _, o in ipairs((leer_json("datos/equipo.json").objetos) or {}) do pieza(o, "viejo") end
+  for _, o in ipairs(FORJA.piezas or {}) do pieza(o, "forja") end
+  for _, o in ipairs(BG.piezas or {}) do pieza(o, "batalla") end
+  for _, c in ipairs(FORJA.materiales or {}) do table.insert(cosas, { id = c.id, nombre = c.nombre, tipo = "material" }) end
+  for _, c in ipairs(FORJA.usables or {}) do table.insert(cosas, { id = c.id, nombre = c.nombre, tipo = "usable" }) end
+  for _, c in ipairs(BG.usables or {}) do table.insert(cosas, { id = c.id, nombre = c.nombre, tipo = "usable" }) end
+  for _, c in ipairs(FORJA.cartas or {}) do
+    table.insert(cosas, { id = c.id, nombre = c.nombre, tipo = "carta", pieza = c.pieza })
+  end
+  local razas = {}
+  for b, lista in pairs(RAZAS) do
+    razas[b] = {}
+    for r, _ in pairs(lista) do table.insert(razas[b], r) end
+    table.sort(razas[b])
+  end
+  return nk.json_encode({ objetos = objetos, cosas = cosas, razas = razas, nivel_max = NIVEL_MAX,
+                          pila_max = PILA_MAX, inventario_max = INVENTARIO_MAX, ranuras = RANURAS, stats = STATS })
+end
+
+local function rpc_admin_mercado(context, _)
+  solo_admin(context)
+  local r = a_partidas({ que = "mercado" })
+  return r[1] and r[1].res or nk.json_encode({ lista = {} })
+end
+
+local function rpc_admin_mercado_quitar(context, payload)
+  solo_admin(context)
+  local d = nk.json_decode(payload)
+  return nk.json_encode({ ok = #a_partidas({ que = "mercado_quitar", id = d.id }) > 0 })
+end
+
+nk.register_rpc(rpc_admin_yo, "admin_yo")
+nk.register_rpc(rpc_admin_cuentas, "admin_cuentas")
+nk.register_rpc(rpc_admin_cuenta, "admin_cuenta")
+nk.register_rpc(rpc_admin_guardar, "admin_guardar")
+nk.register_rpc(rpc_admin_banear, "admin_banear")
+nk.register_rpc(rpc_admin_echar, "admin_echar")
+nk.register_rpc(rpc_admin_borrar_personaje, "admin_borrar_personaje")
+nk.register_rpc(rpc_admin_catalogo, "admin_catalogo")
+nk.register_rpc(rpc_admin_mercado, "admin_mercado")
+nk.register_rpc(rpc_admin_mercado_quitar, "admin_mercado_quitar")
+
+-- Señales del panel a una partida (mundo o batalla).
+local function senal(dispatcher, state, datos)
+  local j = datos.id and state.jugadores[datos.id]
+  if datos.que == "leer" then
+    if not j then return "" end
+    return nk.json_encode({ en = state.bg and ("batalla " .. state.bg.modo) or "mundo", personaje = valor_guardable(j) })
+  elseif datos.que == "poner" then
+    if not j then return "" end
+    local p = datos.personaje
+    j.bando, j.raza, j.progreso = p.bando, p.raza, p.progreso
+    j.oro, j.monedas_bg, j.gremio = p.oro, p.monedas_bg, p.gremio
+    if not state.bg and p.x and p.z then           -- la posición: se le guarda; se nota al volver a entrar
+      if j.casa then j.casa = { x = p.x, y = p.y, z = p.z } end
+    end
+    dispatcher.broadcast_message(OP_PROGRESO_SERVIDOR, nk.json_encode({ progreso = j.progreso, motivo = "admin" }),
+      { j.presencia })
+    dispatcher.broadcast_message(OP_ORO, nk.json_encode({ oro = j.oro or 0, ganado = 0 }), { j.presencia })
+    dispatcher.broadcast_message(OP_BG_MONEDAS, nk.json_encode({ monedas = j.monedas_bg or 0 }), { j.presencia })
+    return "ok"
+  elseif datos.que == "echar" then
+    if not j then return "" end
+    table.insert(state.echar, j.presencia)
+    return "ok"
+  elseif datos.que == "mercado" and state.mercado then
+    local l = {}
+    for _, pb in pairs(state.mercado.lista) do table.insert(l, pb) end
+    table.sort(l, function(a, b) return (a.fecha or 0) > (b.fecha or 0) end)
+    return nk.json_encode({ lista = l })
+  elseif datos.que == "mercado_quitar" and state.mercado then
+    local pb = state.mercado.lista[datos.id]
+    if not pb then return "" end
+    state.mercado.lista[datos.id] = nil
+    mercado_quitar(datos.id)
+    local v = state.jugadores[pb.vendedor]
+    if v then                                    -- vuelve al vendedor (aunque no tenga espacio)
+      v.progreso.bolsa = type(v.progreso.bolsa) == "table" and v.progreso.bolsa or {}
+      entregar(v.progreso, pb)
+      guardar_personajes({ { user_id = pb.vendedor, value = valor_guardable(v) } })
+      progreso_al_cliente(dispatcher, v)
+    else
+      local per = leer_personaje(pb.vendedor)
+      if per then
+        per.progreso = progreso_guardado(per)
+        per.progreso.bolsa = type(per.progreso.bolsa) == "table" and per.progreso.bolsa or {}
+        entregar(per.progreso, pb)
+        guardar_personajes({ { user_id = pb.vendedor, value = per } })
+      end
+    end
+    return "ok"
+  end
+  return ""
+end
+
 local M = {}
 
 function M.match_init(_, params)
@@ -1774,6 +2018,10 @@ function M.match_loop(_, dispatcher, tick, state, messages)
   if state.colas and tick % TICKS == 0 then
     colas_tick(dispatcher, state)
   end
+  if state.echar and #state.echar > 0 then       -- el panel echó a alguien (o lo baneó)
+    dispatcher.match_kick(state.echar)
+    state.echar = {}
+  end
   -- guardar posiciones de vez en cuando
   if tick % TICKS_GUARDAR == 0 then
     local g = {}
@@ -1789,8 +2037,13 @@ function M.match_terminate(_, _, _, state, _)
   return state
 end
 
-function M.match_signal(_, _, _, state, data)
-  return state, data
+function M.match_signal(_, dispatcher, _, state, data)
+  local ok, datos = pcall(nk.json_decode, data or "")
+  if not ok or type(datos) ~= "table" then
+    return state, ""
+  end
+  state.echar = state.echar or {}
+  return state, senal(dispatcher, state, datos)
 end
 
 return M

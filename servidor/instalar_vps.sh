@@ -38,6 +38,7 @@ fi
 echo "== 5/5 Firewall y arranque"
 ufw allow OpenSSH
 ufw allow 7350/tcp
+ufw allow 8080/tcp          # panel de administrador (servidor/panel)
 ufw --force enable
 docker compose -f docker-compose.produccion.yml up -d
 
@@ -49,4 +50,5 @@ echo "IP del servidor:        $IP"
 echo "Clave del servidor:     $CLAVE_SERVIDOR   (va dentro del juego)"
 echo "Consola web:            usuario admin / clave $CONSOLA_CLAVE"
 echo "Para abrir la consola:  en tu PC: ssh -L 7351:localhost:7351 root@$IP  y luego http://localhost:7351"
+echo "Panel de administrador: http://$IP:8080   (clave: $CLAVE_HTTP)"
 echo "Guarda estos datos. Están en $DIR/servidor/.env"

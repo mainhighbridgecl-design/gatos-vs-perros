@@ -43,5 +43,16 @@ services:
       - "7350:7350"              # el juego se conecta aquí (abierto a internet)
       - "127.0.0.1:7351:7351"    # consola web: solo desde el VPS (túnel SSH)
 
+  panel:                       # panel de administrador: http://IP-DEL-VPS:8080 (entra con CLAVE_HTTP de .env)
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    depends_on:
+      - nakama
+    volumes:
+      - ./panel/index.html:/usr/share/nginx/html/index.html:ro
+      - ./panel/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8080:80"
+
 volumes:
   datos_postgres:
