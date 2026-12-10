@@ -37,7 +37,8 @@ Gatos vs Perros — lógica del servidor (Nakama, runtime Lua). Fase 2: online.
   servidor usa la exp de monstruos.json, revisa que el monstruo sea de la zona donde está el jugador y que no pase
   de MAX_DERROTAS_MINUTO por minuto, y la suma él mismo.
   Equipo e inventario van dentro del progreso: objetos que existan, de su raza y nivel (equipo), máx 40 (inventario).
-  Bolsa (materiales y usables de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
+  Bolsa (materiales, usables y cartas de forja.json, apilados {id: cantidad}): que existan y de 1 a pila_max.
+  Piezas con cartas ("id|carta_a|carta_b"): cartas que existan, que vayan en ese slot, que quepan en las ranuras.
   Los datos salen de juego/datos/ (habilidades, equipo, monstruos, mundo/indice): docker-compose monta la carpeta
   junto a este módulo como datos/.
   Al KO, a los 3 s reaparece con la vida llena. Las posiciones se guardan al salir y cada 10 s.
@@ -140,6 +141,53 @@ local COSAS = {}
 for _, c in ipairs(FORJA.materiales or {}) do COSAS[c.id] = true end
 for _, c in ipairs(FORJA.usables or {}) do COSAS[c.id] = true end
 local PILA_MAX = FORJA.pila_max or 999
+-- cartas: CARTAS[id] = {pieza, jefe, efectos}; una pieza con cartas viaja como "id|carta_a|carta_b"
+local CARTAS = {}
+for _, c in ipairs(FORJA.cartas or {}) do
+  COSAS[c.id] = true
+  CARTAS[c.id] = { pieza = c.pieza, jefe = c.jefe, efectos = c.efectos or {} }
+end
+local RANURAS = FORJA.ranuras or {}
+
+-- "id|carta_a|carta_b" -> "id", {"carta_a", "carta_b"}
+local function partir_pieza(pieza)
+  local base, cartas = nil, {}
+  for parte in string.gmatch(pieza, "[^|]+") do
+    if base == nil then base = parte else table.insert(cartas, parte) end
+  end
+  return base or "", cartas
+end
+
+-- La pieza existe y sus cartas son válidas: devuelve el objeto, o nil.
+local function pieza_valida(pieza)
+  if type(pieza) ~= "string" then return nil end
+  local base, cartas = partir_pieza(pieza)
+  local o = OBJETOS[base]
+  if not o or #cartas > (RANURAS[o.rareza] or 1) then return nil end
+  local vistas = {}
+  for _, id in ipairs(cartas) do
+    local c = CARTAS[id]
+    if not c or (c.pieza ~= "cualquiera" and c.pieza ~= o.slot) or (c.jefe and vistas[id]) then return nil end
+    vistas[id] = true
+  end
+  return o, cartas
+end
+
+-- Cartas puestas en el equipo (las de jefe una sola vez): lista de efectos.
+local function efectos_puestos(pr)
+  local r, jefes = {}, {}
+  for _, pieza in pairs(pr.equipo or {}) do
+    local _, cartas = partir_pieza(pieza)
+    for _, id in ipairs(cartas) do
+      local c = CARTAS[id]
+      if c and not (c.jefe and jefes[id]) then
+        jefes[id] = true
+        table.insert(r, c.efectos)
+      end
+    end
+  end
+  return r
+end
 
 -- monstruos y zonas: MONSTRUOS[id] = {zonas = {zona = true}, exp}; ZONAS = {{id, x0, z0, x1, z1}}; EXP_MAX_ZONA[zona]
 -- (un monstruo puede vivir en varias zonas: los de la isla de los gatos también en la equivalente de los perros)
@@ -321,14 +369,14 @@ local function validar_progreso(pr, raza, base)
   local equipo, inventario = {}, {}
   local rc = raza_corta(raza)
   for slot, id in pairs(type(pr.equipo) == "table" and pr.equipo or {}) do
-    local o = OBJETOS[id]
+    local o = pieza_valida(id)
     if not o or o.slot ~= slot or not o.razas[rc] or o.nivel > nivel then
       return nil, "equipo no válido: " .. tostring(id)
     end
     equipo[slot] = id
   end
   for i, id in ipairs(type(pr.inventario) == "table" and pr.inventario or {}) do
-    if not OBJETOS[id] then
+    if not pieza_valida(id) then
       return nil, "objeto que no existe: " .. tostring(id)
     end
     if i > INVENTARIO_MAX then
@@ -456,14 +504,24 @@ local valor_guardable                        -- se define con la partida (más a
 local function stat(pr, s)
   local v = pr.stats[s] or 0
   for _, id in pairs(pr.equipo or {}) do
-    local o = OBJETOS[id]
+    local o = OBJETOS[(partir_pieza(id))]
     if o then v = v + (o.bonos[s] or 0) end
+  end
+  for _, e in ipairs(efectos_puestos(pr)) do         -- cartas con puntos de stat
+    if type(e.stats) == "table" then v = v + (e.stats[s] or 0) end
   end
   return v
 end
 
+-- Suma de un % de las cartas puestas (poder, vel_ataque...).
+local function pct_cartas(pr, clave)
+  local v = 0
+  for _, e in ipairs(efectos_puestos(pr)) do v = v + (tonumber(e[clave]) or 0) end
+  return v
+end
+
 local function poder_de(pr)
-  return 40 + 6 * stat(pr, "habilidad") + 2 * (pr.nivel - 1)
+  return math.floor((40 + 6 * stat(pr, "habilidad") + 2 * (pr.nivel - 1)) * (1 + pct_cartas(pr, "poder") / 100) + 0.5)
 end
 
 local function ataque_medio(pr)
@@ -473,7 +531,7 @@ end
 -- Ritmo mínimo del ataque básico: el cliente pega cada 1 s / velocidad_ataque (agilidad: +2% por punto, tope ×1,8);
 -- se acepta hasta un 40% antes por latencia y por las habilidades que aceleran el ataque.
 local function enfriamiento_golpe(pr)
-  local va = math.min(1.8, 1 + 0.02 * stat(pr, "agilidad"))
+  local va = math.min(1.8, (1 + 0.02 * stat(pr, "agilidad")) * (1 + pct_cartas(pr, "vel_ataque") / 100))
   return math.max(3, math.floor(TICKS / va * 0.6))
 end
 
@@ -504,7 +562,9 @@ local function exp_monstruo(state, yo, datos)
   end
   table.insert(recientes, state.tick)
   yo.derrotas = recientes
-  sumar_exp(yo.progreso, m.exp)
+  local extra = 0                                   -- cartas de experiencia (Ardilla bellotera)
+  for _, e in ipairs(efectos_puestos(yo.progreso)) do extra = extra + (tonumber(e.exp) or 0) end
+  sumar_exp(yo.progreso, math.floor(m.exp * (1 + extra / 100) + 0.5))
 end
 
 local function mejora_rango(pr, id)
@@ -572,7 +632,7 @@ end
 local function rarezas_puestas(pr)
   local r = {}                              -- vacío puede llegar como [] (el cliente lo toma como {})
   for slot, id in pairs(pr.equipo or {}) do
-    local o = OBJETOS[id]
+    local o = OBJETOS[(partir_pieza(id))]
     if o then r[slot] = o.rareza end
   end
   return r
