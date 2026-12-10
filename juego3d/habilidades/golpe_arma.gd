@@ -124,6 +124,8 @@ static func empezar(quien: Node3D, id: String, mec: Dictionary, ctx: Dictionary)
 	ef.fuerte = float(mec.get("pct", 0)) >= 150.0 or mec.has("ejecuta") or id.ends_with("garrotazo")
 	ef.garrotazo = id.ends_with("__garrotazo")
 	ef.dos_armas = Ataque.dos_armas(raza)
+	if quien.has_method("destello_habilidad"):         # avance 13: destello del color de la habilidad
+		quien.destello_habilidad(ef.color, ef.fuerte)
 	(ctx["escena"] as Node).add_child(ef)
 	return espera
 
