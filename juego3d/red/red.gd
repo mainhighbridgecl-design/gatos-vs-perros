@@ -25,6 +25,10 @@ signal monedas_bg(n: int)
 signal oro_cambio(oro: int, ganado: int)
 signal mercado_lista(lista: Array)
 signal mercado_aviso(datos: Dictionary)    # {texto, accion, cosa, n, oro}
+# chat, party y gremio
+signal chat_msg(datos: Dictionary)          # {canal, id, nombre, bando, texto}
+signal social(datos: Dictionary)            # {party: {lider, miembros}, gremio: {nombre, lider, miembros}}
+signal invitacion(datos: Dictionary)        # {tipo: "party"|"gremio", de, nombre}
 
 const OP_MOVER := 1
 const OP_ATACAR := 2
@@ -59,6 +63,11 @@ const OP_MERCADO_RETIRAR := 27
 const OP_MERCADO_LISTA := 37
 const OP_ORO := 38
 const OP_MERCADO_AVISO := 39
+const OP_CHAT := 40
+const OP_SOCIAL_ACCION := 41
+const OP_CHAT_MSG := 42
+const OP_SOCIAL := 43
+const OP_INVITACION := 44
 const DOMINIO_CORREO := "@gatosvsperros.juego"   # la cuenta es usuario + contraseña; Nakama pide un correo
 const RUTA_LOCAL := "user://personaje_local.json"
 const NOMBRE_SIN_CONEXION := "Jugador"                 # sin cuenta no hay nombre de usuario
@@ -81,6 +90,7 @@ var monedas := 0                       # monedas de batalla (las manda el servid
 var cola := {}                         # último estado de la cola del Battleground {modo, gatos, perros, min}
 var oro := 0                           # oro (en línea lo manda el servidor; sin conexión va en el personaje local)
 var mercado: Array = []                # última lista del mercado [{id, vendedor, nombre, de, cosa, n, precio, tipo}]
+var social_actual := {}                # mi party y mi gremio (lo manda el servidor)
 
 var _ws: WebSocketPeer = null
 var _cid := 0
@@ -319,6 +329,17 @@ func mercado_retirar(id: String) -> void:
 	_enviar_dato(OP_MERCADO_RETIRAR, {"id": id})
 
 
+# ------------------------------------------------------------------ chat, party y gremio
+
+func chatear(canal: String, texto: String) -> void:
+	_enviar_dato(OP_CHAT, {"canal": canal, "texto": texto.left(140)})
+
+
+## que: party_invitar / party_aceptar / party_salir / gremio_crear / gremio_invitar / gremio_aceptar / gremio_salir
+func accion_social(que: String, nombre := "") -> void:
+	_enviar_dato(OP_SOCIAL_ACCION, {"que": que, "nombre": nombre})
+
+
 func bg_entrar_cola(modo: String) -> void:
 	_enviar_dato(OP_BG_COLA, {"modo": modo})
 
@@ -435,6 +456,16 @@ func _recibir(m: Dictionary) -> void:
 		OP_MERCADO_AVISO:
 			if datos is Dictionary:
 				mercado_aviso.emit(datos)
+		OP_CHAT_MSG:
+			if datos is Dictionary:
+				chat_msg.emit(datos)
+		OP_SOCIAL:
+			if datos is Dictionary:
+				social_actual = datos
+				social.emit(datos)
+		OP_INVITACION:
+			if datos is Dictionary:
+				invitacion.emit(datos)
 		OP_BG_COLA_ESTADO:
 			if datos is Dictionary:
 				cola = datos

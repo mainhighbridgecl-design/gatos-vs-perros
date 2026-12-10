@@ -25,6 +25,8 @@ static var forzar_botones_celular := false
 const TEX_DIA := preload("res://arte/hud/icono_dia.png")
 const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
 
+const Chat := preload("res://juego/hud/chat.gd")
+var chat: Control = null
 @onready var joystick = $Raiz/Joystick
 @onready var boton_ataque = $Raiz/BotonAtaque
 @onready var nombre: Label = $Raiz/PanelJugador/Nombre
@@ -51,6 +53,10 @@ func _ready() -> void:
 		joystick.set_process_input(false)
 	_armar_boton_ojo()
 	_armar_progreso()
+	chat = Chat.new()                       # chat: abajo a la izquierda en PC; botón "Chat" en celular
+	chat.name = "Chat"
+	chat.celular = tactil()
+	$Raiz.add_child(chat)
 
 
 ## Botón de salto: a la derecha del joystick (fuera de su zona de toque).

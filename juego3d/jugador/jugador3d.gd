@@ -277,6 +277,9 @@ func _direccion_mundo() -> Vector3:
 				- float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN))
 				- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
+	var foco := get_viewport().gui_get_focus_owner()
+	if foco is LineEdit or foco is TextEdit:         # escribiendo (chat, precio del mercado): las letras no mueven
+		teclas = Vector2.ZERO
 	var ent := entrada if teclas == Vector2.ZERO else teclas.normalized()
 	var largo: float = minf(ent.length(), 1.0)
 	if largo < 0.15 or camara == null:
