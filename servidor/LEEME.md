@@ -113,3 +113,10 @@ El juego abre el inicio de sesión de Google en el navegador y vuelve a `127.0.0
 (`/v2/account/authenticate/google`) crea o abre la cuenta. No hay que configurar nada en Nakama. El ID de cliente
 de Google ("App de escritorio") va en `juego3d/red/google.gd`. "Unir Gmail a mi cuenta" une Gmail a una cuenta de
 usuario y clave (`/v2/account/link/google`).
+
+## Sitio web de Feral Wars
+
+`servidor/web/`: inicio, `/privacidad` y `/terminos` (Google los pide para publicar el inicio con Gmail). Lo sirve el
+servicio `web` (Caddy) en los puertos 80 y 443. El dominio va en `SITIO` de `servidor/.env` (ej.
+`SITIO=feralwars.duckdns.org`); Caddy saca y renueva solo el certificado https. Para cambiar de dominio: cambiar
+`SITIO` y `docker compose -f docker-compose.produccion.yml up -d web`.

@@ -39,6 +39,8 @@ echo "== 5/5 Firewall y arranque"
 ufw allow OpenSSH
 ufw allow 7350/tcp
 ufw allow 8080/tcp          # panel de administrador (servidor/panel)
+ufw allow 80/tcp            # sitio de Feral Wars (servidor/web); Caddy saca el https
+ufw allow 443/tcp
 ufw --force enable
 docker compose -f docker-compose.produccion.yml up -d
 
