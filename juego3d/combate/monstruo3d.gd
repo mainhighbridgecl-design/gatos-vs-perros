@@ -18,6 +18,12 @@ const TEX_LLENA := preload("res://arte/hud/barra_vida_enemigo_llena.png")
 const RADIO_PASEO := 6.0          # bloques alrededor del punto de aparición
 const VISTA := 6.0                # a qué distancia ve al jugador (agresivos)
 const LARGO_CORREA := 16.0        # más lejos que esto de su punto: vuelve
+## Alcance en altura: el golpe llega si el jugador no está más arriba que la cabeza del monstruo + ALCANCE_ARRIBA ni
+## más abajo que ALCANCE_ABAJO (si no, en la copa de un árbol te pegaban desde abajo). Si no lo alcanza por
+## RENDIRSE segundos, se rinde y vuelve a su lugar.
+const ALCANCE_ARRIBA := 0.9
+const ALCANCE_ABAJO := 1.8
+const RENDIRSE := 4.0
 const SUBE_MAX := 3.2             # 1 bloque del mapa
 const ALTO_BLOQUE_PX := 127.6
 const TIEMPO_KO := 2.5            # segundos tumbado antes de desaparecer
@@ -73,6 +79,7 @@ var _barra: TextureProgressBar = null
 var _nombre: Label = null
 var _estrellas: Node3D = null
 var _escala := 1.0                # variantes del continente central: más grandes
+var _sin_alcance := 0.0           # segundos con el jugador cerca pero fuera de su alcance en altura
 
 
 func preparar(d: Dictionary, punto: Vector3) -> void:
@@ -253,7 +260,8 @@ func _golpear() -> void:
 	_golpe_pendiente = false
 	if _estado == "ko" or not puede_atacar_estados or jugador == null or not is_instance_valid(jugador):
 		return
-	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25:
+	if _plano(jugador.global_position - global_position).length() > float(datos["alcance"]) * 1.25 \
+			or not _alcanza_altura():
 		Son.ef("blandir_punos", global_position, -6.0, _tono_voz())
 		return
 	var base := float(datos["ataque"])
@@ -319,9 +327,21 @@ func _process(delta: float) -> void:
 		"caza":
 			if dist_jug <= float(datos["alcance"]):
 				_mirar(_plano(jugador.global_position - global_position))
+				if not _alcanza_altura():
+					# arriba de un árbol o de un muro: no llega; después de un rato se rinde y vuelve
+					_sin_alcance += delta
+					if _sin_alcance >= RENDIRSE:
+						_sin_alcance = 0.0
+						_estado = "vuelta"
+						if _es_jefe():
+							Son.jefe_suelta(self)
+					_animar(false)
+					return
+				_sin_alcance = 0.0
 				if _enfriamiento <= 0.0 and puede_atacar_estados:
 					_atacar()
 				return
+			_sin_alcance = 0.0
 			objetivo = jugador.global_position
 		"vuelta":
 			objetivo = origen
@@ -495,6 +515,15 @@ func _terminar_telegr() -> void:
 
 func _adelante() -> Vector3:
 	return Vector3(sin(_angulo), 0, cos(_angulo))
+
+
+## ¿Le llega el golpe en altura? (su cabeza + ALCANCE_ARRIBA hacia arriba, ALCANCE_ABAJO hacia abajo)
+func _alcanza_altura() -> bool:
+	if jugador == null or not is_instance_valid(jugador):
+		return false
+	var dy := jugador.global_position.y - global_position.y
+	var alto := float(datos.get("alto", 1.0)) * _escala
+	return dy <= alto + ALCANCE_ARRIBA and dy >= -ALCANCE_ABAJO
 
 
 func _plano(v: Vector3) -> Vector3:
