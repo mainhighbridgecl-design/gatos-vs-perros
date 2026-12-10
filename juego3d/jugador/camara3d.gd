@@ -26,7 +26,9 @@ signal primera_persona_cambiada(si: bool)
 signal vista_cambiada(vista: int)
 
 enum { VISTA_NORMAL, VISTA_DETRAS, VISTA_PRIMERA }
-const ORDEN_VISTAS := [VISTA_DETRAS, VISTA_PRIMERA, VISTA_NORMAL]
+## Solo queda la vista detrás del personaje (las otras dos se quitaron del juego: ni el botón del ojo ni la V
+## cambian de vista). El código de las otras queda por si se vuelven a usar.
+const ORDEN_VISTAS := [VISTA_DETRAS]
 const VISTA_PREDETERMINADA := VISTA_DETRAS
 const AJUSTES := "user://ajustes.cfg"
 const FOV_DETRAS := 62.0
@@ -165,6 +167,8 @@ func poner_primera_persona(si: bool) -> void:
 
 
 func poner_vista(v: int, guardar := true) -> void:
+	if not v in ORDEN_VISTAS:
+		v = VISTA_DETRAS                         # las vistas quitadas: siempre detrás del personaje
 	if v == vista or objetivo == null:
 		return
 	var antes := vista
@@ -215,12 +219,14 @@ func poner_vista(v: int, guardar := true) -> void:
 		cfg.save(AJUSTES)
 
 
-## La última vista elegida en este equipo (la predeterminada: detrás del personaje).
+## La última vista elegida en este equipo (la predeterminada: detrás del personaje). Si la guardada es una de
+## las quitadas, detrás del personaje.
 static func vista_guardada() -> int:
 	var cfg := ConfigFile.new()
 	if cfg.load(AJUSTES) != OK:
 		return VISTA_PREDETERMINADA
-	return int(cfg.get_value("camara", "vista", VISTA_PREDETERMINADA))
+	var v := int(cfg.get_value("camara", "vista", VISTA_PREDETERMINADA))
+	return v if v in ORDEN_VISTAS else VISTA_PREDETERMINADA
 
 
 ## Detrás y por encima del hombro, mirando hacia mirar_giro; si algo tapa al personaje, se acerca.
@@ -331,6 +337,8 @@ func _input(event: InputEvent) -> void:
 		var foco := get_viewport().gui_get_focus_owner()
 		if foco is LineEdit or foco is TextEdit:
 			return                                   # escribiendo texto: la V es una letra
+		if ORDEN_VISTAS.size() < 2:
+			return                                   # una sola vista: la V no hace nada
 		siguiente_vista()
 		get_viewport().set_input_as_handled()
 
