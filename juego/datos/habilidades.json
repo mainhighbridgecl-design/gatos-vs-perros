@@ -1069,7 +1069,7 @@
        "tipo": "pasiva",
        "nombre": "Gato de la noche",
        "icono": "sombra",
-       "texto": "De noche: +10% velocidad y +10% crítico (además del bonus de los gatos).",
+       "texto": "De noche: +10% velocidad y +10% crítico.",
        "nivel": 20,
        "id": "gato_negro__gato_de_la_noche"
       },

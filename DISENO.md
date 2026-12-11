@@ -12,7 +12,7 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 - Referencias obligatorias: `referencias/mapa_vista_general.png`, `referencias/mapa_acercamiento.png`, `referencias/combate.png`, `referencias/controles.png`.
 
 ## Facciones y razas (la raza es la clase)
-**Gatos** (bonus de noche):
+**Gatos**:
 | Raza | Clase |
 |---|---|
 | Maine Coon | Guerrero |
@@ -23,7 +23,7 @@ Para todo público: sin sangre; los derrotados quedan KO con estrellitas y reapa
 | Siamés | Monje |
 | Gato rubio | Gato callejero (opcional) |
 
-**Perros** (bonus de día):
+**Perros**:
 | Raza | Clase |
 |---|---|
 | Mastín tibetano | Tanque |
@@ -97,7 +97,7 @@ Hojas combinadas: `arte/hojas/3_gatos_todas_las_razas.png` y `4_perros_todas_las
 - **Party** (invitar, compartir EXP y botín).
 - **PvP activo en la mayoría de los mapas** entre facciones; zonas seguras en aldeas.
 - **Torres capturables** y **guerra de territorio semanal**.
-- **Ciclo día/noche de 40 min**: de día perros +10%, de noche gatos +10%.
+- **Ciclo día/noche de 40 min** (solo ambiente: ningún bando rinde más de día o de noche).
 - **Bosses**: dragones y otros animales fuertes, con barra de vida grande y botín raro.
 
 ## Monetización (Google Play)
