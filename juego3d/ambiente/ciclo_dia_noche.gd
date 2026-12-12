@@ -93,6 +93,7 @@ func _actualizar() -> void:
 	var es_dia := fase < 0.5
 	var astro := s if es_dia else -s
 	_material.set_shader_parameter("hacia_sol", s)
+	_material.set_shader_parameter("fase_viento", fposmod(segundos, 512.0) / 512.0)
 
 	sol.look_at(sol.global_position - astro, Vector3.UP)
 	var sobre_horizonte := smoothstep(0.0, 0.23, maxf(astro.y, 0.0))
