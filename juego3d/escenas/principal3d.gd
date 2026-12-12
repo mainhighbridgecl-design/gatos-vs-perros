@@ -131,6 +131,11 @@ func _ready() -> void:
 	hud.primera_persona.connect(camara.siguiente_vista)
 	hud.saltar.connect(jugador.saltar)
 	hud.poner_mundo(jugador, camara, mundo)
+	# estaciones (calendario e indicador en el HUD; aún no cambian el cielo)
+	var calendario := preload("res://juego3d/ambiente/calendario_estaciones.gd").new()
+	calendario.name = "CalendarioEstaciones"
+	calendario.estacion_cambiada.connect(_mostrar_estacion)
+	add_child(calendario)
 	camara.vista_cambiada.connect(func(v: int) -> void: hud.boton_ojo.vista = v)
 	# la última vista elegida en este equipo (la primera vez: detrás del personaje)
 	camara.poner_vista(camara.vista_guardada(), false)
@@ -172,6 +177,7 @@ func _ready() -> void:
 	ciclo.sol = $Sol
 	ciclo.ambiente = $Ambiente
 	ciclo.cambio_de_dia.connect(hud.poner_dia)
+	ciclo.direccion_solar_actualizada.connect(mundo.actualizar_sol_del_agua)
 	add_child(ciclo)
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
@@ -412,3 +418,11 @@ func _notification(what: int) -> void:
 
 func _exit_tree() -> void:
 	_guardar_local()
+
+
+## Indicador de estación del HUD (juego3d/ambiente/calendario_estaciones.gd).
+func _mostrar_estacion(actual: String, siguiente: String) -> void:
+	var panel := $HUD/Raiz/PanelEstacion as TextureRect
+	(panel.get_node("Actual") as Label).text = "Actual: " + actual
+	(panel.get_node("Siguiente") as Label).text = "Sigue: " + siguiente
+	panel.show()
