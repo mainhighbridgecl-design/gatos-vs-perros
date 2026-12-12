@@ -242,23 +242,23 @@ Efecto visual propio y coherente para cada habilidad. Capturas al terminar.
 ## ACTUALIZACIÓN TAREA HUD (12 dic 2026)
 cuenta-a ya hizo en main/cuenta-a: reloj del mundo (hora, día/noche, anillo de estaciones), fuera energía/oro/día, oro en Equipo,
 retrato con el equipo puesto, aviso de puntos sin insignia, chat más chico, barra de acción MMO en PC, destello al perder vida,
-maná ×1,5. **Rober: solo revisar en Godot que todo se vea bien (PC y celular) y ajustar posiciones/encuadre del retrato.**
+maná ×1,5. **Rober: solo revisar en Godot que todo se vea bien (PC y celular) y ajustar posiciones/encuadre del retrato.** ✅ HECHO (fb624db: además la barra de vida ya baja; el PvP la pisaba cada tick)
 
 ## TAREAS ROBER — LISTA DE PENDIENTES (por orden de prioridad, 12 dic 2026)
-1. **Mapa y minimapa del mundo completo**: hoy fuera de la isla de los gatos se ven azules. Foto/plano del mundo entero
+1. ✅ HECHO (cuenta-b 81e9873: bases, 7 mazmorras y jugadores en mapa y minimapa) **Mapa y minimapa del mundo completo**: hoy fuera de la isla de los gatos se ven azules. Foto/plano del mundo entero
    (isla gatos + centro + isla perros), marcadores de bases, mazmorras y jugadores.
-2. **Perros guardados en la Fortaleza vieja**: al entrar, si su posición guardada está en la isla de los gatos y son de nivel bajo,
+2. ✅ HECHO (ya estaba: 259b4b6, cliente y servidor) **Perros guardados en la Fortaleza vieja**: al entrar, si su posición guardada está en la isla de los gatos y son de nivel bajo,
    mandarlos a su base nueva (Prados del Hueso). Lo mismo en el servidor.
 3. **Interior de las 7 mazmorras del continente central** (Cripta del Primer Rey, Nido del Dragón Esmeralda, Pirámide del Faraón Gato,
    Cueva de Hielo Eterno, Torre del Rayo, Corazón del Volcán, Abismo de las Sombras): instancia por party, 3-5 salas con monstruos
    del bioma y un jefe final con botín épico/legendario. Mismo estilo de cubos del mundo.
-4. **Debilidades por elemento según bioma** (BIOMA["elem"] en herramientas/mapa_archipielago_concepto.py): cada habilidad ya tiene
+4. ⏳ PROPUESTA LISTA en PROPUESTA_ELEMENTOS.md, falta que el dueño la apruebe — **Debilidades por elemento según bioma** (BIOMA["elem"] en herramientas/mapa_archipielago_concepto.py): cada habilidad ya tiene
    elemento; monstruos del bioma débiles/resistentes según una tabla (fuego > naturaleza > agua > fuego, hielo, electricidad, luz/oscuridad…).
    Proponer la tabla al dueño antes de aplicarla.
-5. **Servidor para Google Play**: dominio + HTTPS (Caddy o Nginx con Let's Encrypt delante de Nakama en el VPS 45.66.139.11),
+5. ✅ HECHO (https://feralwar.duckdns.org con Caddy, cliente con HTTPS, .aab firmado con servidor/android/compilar.sh) **Servidor para Google Play**: dominio + HTTPS (Caddy o Nginx con Let's Encrypt delante de Nakama en el VPS 45.66.139.11),
    cliente con usar_ssl y el dominio; exportación Android (.aab firmado, preset en export_presets.cfg) y prueba en un celular.
 6. **Prueba de carga**: N clientes falsos conectados al servidor real moviéndose y peleando; medir cuántos aguanta el mundo en una
    sola partida y proponer cómo dividirlo (por isla o por canales) si no alcanza.
 7. **Rendimiento en celular con el mundo 3,6× más grande**: carga por chunks, LOD de árboles y monstruos lejanos, que no baje de 30 FPS.
-8. **Textos para Google Play**: política de privacidad (página simple que se pueda publicar) y ficha (descripción corta/larga en español).
+8. ✅ HECHO (servidor/web/privacidad.html publicada y tienda/FICHA_PLAY.md) **Textos para Google Play**: política de privacidad (página simple que se pueda publicar) y ficha (descripción corta/larga en español).
 Al terminar cada una: avisar con capturas y subir a cuenta-b.
