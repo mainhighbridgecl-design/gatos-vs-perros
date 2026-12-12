@@ -36,7 +36,7 @@ func _hora() -> float:
 
 
 func _draw() -> void:
-	var lado := minf(size.x, size.y - 30.0)
+	var lado := minf(size.x, size.y - 54.0)
 	var c := Vector2(size.x / 2.0, lado / 2.0)
 	var r := lado / 2.0
 	var ahora := Time.get_unix_time_from_system()
@@ -76,19 +76,19 @@ func _draw() -> void:
 	else:
 		draw_circle(punta, r * 0.13, Color8(236, 236, 220))
 		draw_circle(punta + Vector2(r * 0.06, -r * 0.04), r * 0.11, cielo)
-	# --- hora
-	var f := get_theme_default_font()
-	var txt := "%02d:%02d" % [int(h), int(fposmod(h * 60.0, 60.0))]
-	var tam := int(r * 0.32)
-	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
-	var base := c + Vector2(-w / 2.0, r * 0.12)
-	draw_string_outline(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 5, OSCURO)
-	draw_string(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color.WHITE)
 	# --- estación y días que quedan
 	var quedan := ceili((1.0 - avance) * DIAS_ESTACION)
+	var f := get_theme_default_font()
+	# la hora va bajo la esfera (dentro tapaba el sol o la luna)
+	var txt := "%02d:%02d" % [int(h), int(fposmod(h * 60.0, 60.0))]
+	var tam := 22
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var base := Vector2((size.x - w) / 2.0, lado + 22.0)
+	draw_string_outline(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, 6, OSCURO)
+	draw_string(f, base, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color.WHITE)
 	var t2 := "%s · %d %s" % [ESTACIONES[est], quedan, "día" if quedan == 1 else "días"]
 	var tam2 := 18
 	var w2 := f.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, tam2).x
-	var b2 := Vector2((size.x - w2) / 2.0, lado + 22.0)
+	var b2 := Vector2((size.x - w2) / 2.0, lado + 46.0)
 	draw_string_outline(f, b2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, tam2, 6, OSCURO)
-	draw_string(f, b2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, tam2, COLOR_ESTACION[est].lightened(0.3))
+	draw_string(f, b2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, tam2, COLOR_ESTACION[est].lightened(0.45))

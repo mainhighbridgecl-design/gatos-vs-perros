@@ -119,7 +119,7 @@ func _armar() -> void:
 		_boton_abrir.text = "Chat"
 		_boton_abrir.focus_mode = Control.FOCUS_NONE
 		_boton_abrir.add_theme_font_size_override("font_size", 24)
-		_boton_abrir.position = Vector2(566, 170)
+		_boton_abrir.position = Vector2(44, 380)      # bajo el reloj del mundo
 		_boton_abrir.size = Vector2(110, 62)
 		_boton_abrir.pressed.connect(func() -> void: abrir(not _panel.visible))
 		add_child(_boton_abrir)

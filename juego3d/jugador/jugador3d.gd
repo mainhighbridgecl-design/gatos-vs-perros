@@ -760,6 +760,18 @@ func recibir_danio(danio: int, de: Node = null) -> void:
 		CartasCombate.tras_recibir(self)
 
 
+## Golpe de otro jugador (lo calculó el servidor): quita esa fracción de la vida máxima, sin volver a reducirlo.
+## No llega a 0 aquí: el KO del PvP lo avisa el servidor.
+func perder_vida_pvp(fraccion: float) -> void:
+	if ko or fraccion <= 0.0:
+		return
+	if vida < 0.0:
+		vida = vida_max()
+	vida = maxf(1.0, vida - fraccion * vida_max())
+	_sin_danio = 0.0
+	vida_cambiada.emit(int(vida), vida_max())
+
+
 ## Curación de habilidades (no pasa de la vida máxima).
 func curar(cantidad: int) -> void:
 	if ko:

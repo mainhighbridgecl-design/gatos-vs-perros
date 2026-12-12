@@ -66,7 +66,7 @@ func _ready() -> void:
 	reloj_mundo.set_script(RelojMundo)
 	reloj_mundo.name = "RelojMundo"
 	reloj_mundo.position = Vector2(30, 168)
-	reloj_mundo.size = Vector2(150, 150)
+	reloj_mundo.size = Vector2(150, 200)
 	$Raiz.add_child(reloj_mundo)
 	chat = Chat.new()                       # chat: abajo a la izquierda en PC; botón "Chat" en celular
 	chat.name = "Chat"
@@ -403,6 +403,9 @@ func _layout_pc() -> void:
 			l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.08))
 			l.add_theme_constant_override("outline_size", 6)
 			l.position = Vector2(4, -2)
+			if n == boton_ataque:              # "Clic" abajo al centro, sin pisar la huella
+				l.add_theme_font_size_override("font_size", 15)
+				l.position = Vector2(w / 2.0 - 14.0, hgt - 6.0)
 			n.add_child(l)
 		x += w + SEP
 	# fondo de la barra
@@ -628,8 +631,8 @@ func poner_retrato_equipo(raza: String, rarezas: Dictionary) -> void:
 		add_child(_vp_retrato)
 		var cam := Camera3D.new()
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 1.45
-		cam.position = Vector3(0.35, 1.75, 4.0)
+		cam.size = 1.6
+		cam.position = Vector3(0.3, 1.58, 4.0)
 		cam.rotation = Vector3(-0.12, 0.09, 0)
 		_vp_retrato.add_child(cam)
 		var luz := DirectionalLight3D.new()

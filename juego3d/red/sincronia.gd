@@ -52,8 +52,7 @@ func _estado(lista: Array) -> void:
 	for d in lista:
 		var id := str(d.get("id", ""))
 		if id == Red.usuario_id:
-			hud.poner_vida(int(d.get("vida", VIDA_MAX)), VIDA_MAX)
-			continue
+			continue                         # la barra sigue la vida del jugador (antes la pisaba la del PvP y nunca bajaba)
 		vistos[id] = true
 		if _remotos.has(id):
 			_remotos[id].actualizar(d)
@@ -74,7 +73,8 @@ func _golpe(d: Dictionary) -> void:
 	if obj == Red.usuario_id:
 		cabeza = jugador.global_position + Vector3(0, 2.3, 0)
 		Son.ef(jugador.sonido_voz("herido"), jugador.global_position + Vector3(0, 1, 0))
-		hud.poner_vida(int(d.get("vida", 0)), VIDA_MAX)
+		# el servidor lleva la vida del PvP sobre VIDA_MAX: se pasa la misma fracción a la vida del jugador
+		jugador.perder_vida_pvp(float(d.get("danio", 0)) / VIDA_MAX)
 	elif _remotos.has(obj):
 		cabeza = _remotos[obj].cabeza()
 	else:
@@ -161,5 +161,5 @@ func _reaparecer(d: Dictionary) -> void:
 	mundo.preparar(c)
 	jugador.colocar(mundo.centro_celda(c))
 	jugador.poner_ko(false)
-	hud.poner_vida(VIDA_MAX, VIDA_MAX)
+	jugador.curar_todo()
 	_enviar()
