@@ -199,3 +199,78 @@ static func dibujar_flecha(ci: CanvasItem, p: Vector2, dir: Vector2, tam: float,
 		borde.append(p + (q - p) * 1.28)
 	ci.draw_colored_polygon(borde, Color(0.08, 0.06, 0.1))
 	ci.draw_colored_polygon(pts, col)
+
+
+## ------------------------------------------------------------------ marcas: bases, mazmorras y jugadores
+
+const RUTA_MARCAS := "res://arte/hud/marcas_mapa.json"   # la escribe herramientas/marcas_mapa.py
+const COLOR_BANDO := {"gatos": Color8(250, 160, 60), "perros": Color8(90, 160, 240)}
+const MORADO := Color8(170, 110, 230)
+const OSCURO := Color(0.06, 0.05, 0.08)
+static var _marcas: Array = []
+
+
+## [{tipo: "base"|"mazmorra", nombre, nivel?, bando?, x, y, z}]
+static func marcas() -> Array:
+	if _marcas.is_empty() and FileAccess.file_exists(RUTA_MARCAS):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(RUTA_MARCAS))
+		if d is Dictionary:
+			_marcas = d.get("marcas", [])
+	return _marcas
+
+
+static func punto_marca(m: Dictionary) -> Vector3:
+	return Vector3(float(m["x"]) + 0.5, float(m.get("y", ALTO_SUELO)), float(m["z"]) + 0.5)
+
+
+## Base: escudo del color del bando con una casita.
+static func dibujar_base(ci: CanvasItem, p: Vector2, tam: float, bando: String) -> void:
+	var col: Color = COLOR_BANDO.get(bando, CREMA)
+	var esc := PackedVector2Array([p + Vector2(-tam, -tam), p + Vector2(tam, -tam), p + Vector2(tam, tam * 0.2),
+			p + Vector2(0, tam * 1.1), p + Vector2(-tam, tam * 0.2)])
+	var borde := PackedVector2Array()
+	for q in esc:
+		borde.append(p + (q - p) * 1.25)
+	ci.draw_colored_polygon(borde, OSCURO)
+	ci.draw_colored_polygon(esc, col)
+	var k := tam * 0.5
+	ci.draw_colored_polygon(PackedVector2Array([p + Vector2(-k, -k * 0.1), p + Vector2(0, -k * 1.1), p + Vector2(k, -k * 0.1)]), Color.WHITE)
+	ci.draw_rect(Rect2(p + Vector2(-k * 0.7, -k * 0.1), Vector2(k * 1.4, k * 1.0)), Color.WHITE)
+
+
+## Mazmorra: rombo morado con una puerta oscura.
+static func dibujar_mazmorra(ci: CanvasItem, p: Vector2, tam: float) -> void:
+	var rombo := PackedVector2Array([p + Vector2(0, -tam), p + Vector2(tam, 0), p + Vector2(0, tam), p + Vector2(-tam, 0)])
+	var borde := PackedVector2Array()
+	for q in rombo:
+		borde.append(p + (q - p) * 1.3)
+	ci.draw_colored_polygon(borde, OSCURO)
+	ci.draw_colored_polygon(rombo, MORADO)
+	var w := tam * 0.42
+	ci.draw_rect(Rect2(p + Vector2(-w / 2.0, -w * 0.3), Vector2(w, w * 1.1)), OSCURO)
+	ci.draw_circle(p + Vector2(0, -w * 0.3), w / 2.0, OSCURO)
+
+
+## Otro jugador: punto con borde (su bando de color; los enemigos en rojo).
+static func dibujar_jugador(ci: CanvasItem, p: Vector2, tam: float, aliado: bool, bando: String) -> void:
+	ci.draw_circle(p, tam + 2.0, OSCURO)
+	ci.draw_circle(p, tam, COLOR_BANDO.get(bando, CREMA) if aliado else ROJO_PIN)
+
+
+## Texto con borde, centrado en x.
+static func texto(ci: CanvasItem, p: Vector2, txt: String, tam: int, col: Color) -> void:
+	var f := ThemeDB.fallback_font
+	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	ci.draw_string_outline(f, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, maxi(4, tam / 4), Color(0, 0, 0, 0.85))
+	ci.draw_string(f, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, col)
+
+
+## Otros jugadores conectados (los nodos JugadorRemoto): [{pos, aliado, bando}]
+static func otros_jugadores(arbol: SceneTree) -> Array:
+	var r := []
+	for grupo in ["aliado_combate", "objetivo_combate"]:
+		for n in arbol.get_nodes_in_group(grupo):
+			var sc = n.get_script()
+			if n is Node3D and sc != null and (sc as Script).resource_path.ends_with("jugador_remoto.gd") and n.visible:
+				r.append({"pos": (n as Node3D).global_position, "aliado": grupo == "aliado_combate", "bando": str(n.get("bando"))})
+	return r

@@ -89,6 +89,17 @@ class VistaMini extends Control:
 		var region := Rect2(yo - medio, medio * 2.0)
 		D.dibujar_foto(self, Rect2(c - medio * z, medio * 2.0 * z), region)
 		draw_arc(c, radio - 1.5, 0, TAU, 64, Color(0.05, 0.04, 0.07), 3.0, true)
+		for m in D.marcas():
+			var rm := (D.a_pixel(D.punto_marca(m)) - yo) * z
+			if rm.length() <= radio - 10.0:
+				if str(m["tipo"]) == "base":
+					D.dibujar_base(self, c + rm, 8.0, str(m.get("bando", "")))
+				else:
+					D.dibujar_mazmorra(self, c + rm, 8.0)
+		for o in D.otros_jugadores(get_tree()):
+			var ro := (D.a_pixel(o["pos"]) - yo) * z
+			if ro.length() <= radio - 6.0:
+				D.dibujar_jugador(self, c + ro, 4.0, o["aliado"], o["bando"])
 		if mini.marcador != null:
 			var m: Vector2 = mini.marcador
 			var y := D.ALTO_SUELO
@@ -291,7 +302,8 @@ class MapaCompleto extends Control:
 		var f1 := _a_foto(_area.end).min(_foto)
 		if f1.x > f0.x and f1.y > f0.y:
 			D.dibujar_foto(self, Rect2(_a_pantalla(f0), (f1 - f0) * _px), Rect2(f0, f1 - f0))
-		# nombres de las zonas
+		# nombres de las zonas (si una etiqueta pisa a otra ya puesta, baja hasta quedar libre)
+		var puestas: Array[Rect2] = []
 		for z in zonas:
 			var r: Rect2 = z["rect"]
 			var cz := r.position + r.size / 2.0
@@ -300,12 +312,42 @@ class MapaCompleto extends Control:
 				continue
 			var txt := str(z["nombre"])
 			var w := t.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-			draw_string_outline(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
-			draw_string(t, p - Vector2(w / 2.0, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, D.CREMA)
-			var niv := str(z["nivel"])
-			var w2 := t.get_string_size(niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-			draw_string_outline(t, p + Vector2(-w2 / 2.0, 30), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 6, Color(0, 0, 0, 0.85))
-			draw_string(t, p + Vector2(-w2 / 2.0, 30), niv, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, D.DORADO)
+			var base := Rect2(p + Vector2(-w / 2.0, -24), Vector2(w, 52))
+			var caja := base
+			for dy in [0.0, -30.0, 30.0, -60.0, 60.0]:     # si pisa a otra ya puesta, se corre un poco arriba o abajo
+				caja = base
+				caja.position.y += dy
+				var choca := false
+				for o in puestas:
+					if o.intersects(caja):
+						choca = true
+						break
+				if not choca:
+					break
+				caja = base
+			puestas.append(caja)
+			p = caja.position + Vector2(w / 2.0, 24)
+			D.texto(self, p, txt, 30, D.CREMA)
+			D.texto(self, p + Vector2(0, 30), str(z["nivel"]), 22, D.DORADO)
+		# bases y mazmorras (con nombre si hay zoom)
+		var tam_icono := clampf(_px * 40.0, 11.0, 22.0)
+		for m in D.marcas():
+			var pm := _mundo_a_pantalla(D.punto_marca(m))
+			if not _area.has_point(pm):
+				continue
+			if str(m["tipo"]) == "base":
+				D.dibujar_base(self, pm, tam_icono, str(m.get("bando", "")))
+			else:
+				D.dibujar_mazmorra(self, pm, tam_icono)
+			if _px >= 0.35:
+				var etiqueta := str(m["nombre"]) + ("  " + str(m["nivel"]) if str(m.get("nivel", "")) != "" else "")
+				D.texto(self, pm + Vector2(0, tam_icono + 24.0), etiqueta, 20,
+						Color(0.93, 0.86, 1.0) if str(m["tipo"]) == "mazmorra" else D.CREMA)
+		# otros jugadores conectados
+		for o in D.otros_jugadores(get_tree()):
+			var po := _mundo_a_pantalla(o["pos"])
+			if _area.has_point(po):
+				D.dibujar_jugador(self, po, 6.0, o["aliado"], o["bando"])
 		# marcador y jugador
 		if marcador != null:
 			var m: Vector2 = marcador

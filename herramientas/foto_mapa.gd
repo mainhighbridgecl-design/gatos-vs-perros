@@ -12,7 +12,8 @@ extends SceneTree
 ##   xvfb-run -a godot --path . --rendering-driver opengl3 -s herramientas/foto_mapa.gd
 ##
 ## (Necesita ventana para dibujar: en un servidor sin pantalla, con xvfb-run.) Por cada toma arma solo los trozos que
-## se ven en ella y suelta los demás (el mundo entero armado no entra en memoria). Volver a correrlo cuando cambie el mundo.
+## se ven en ella y suelta los demás (el mundo entero armado no entra en memoria). Volver a correrlo cuando cambie el mundo,
+## y después: python3 herramientas/marcas_mapa.py --mar  (marcas de bases y mazmorras, y el mar de fuera color agua).
 
 const PIXELES := 5.0                # píxeles por unidad del mundo
 const TOMA := 1024                  # píxeles por lado de cada toma = de cada baldosa
@@ -22,6 +23,7 @@ const INCLINACION := 35.264
 const CARPETA := "res://arte/hud/plano/"
 const DATOS := "res://arte/hud/plano_mundo.json"
 const FONDO := Color(0.2, 0.35, 0.62)
+const MAR_MAPA := Color(0.247, 0.537, 0.573)   # color medio del agua de las fotos: el mapa pinta así el mar de fuera
 const ALTO_MIN := -2.0
 const ALTO_MAX := 60.0
 
@@ -125,7 +127,7 @@ func _correr() -> void:
 	vacia.convert(Image.FORMAT_RGB8)
 	var mar := vacia.get_pixel(TOMA / 2, TOMA / 2)
 	var chica := Image.create(ceili(float(w) / CHICA), ceili(float(h) / CHICA), false, Image.FORMAT_RGB8)
-	chica.fill(mar)
+	chica.fill(MAR_MAPA)
 	var lado := TOMA / PIXELES
 	var guardadas := 0
 	print("[foto] %d x %d píxeles, %d x %d tomas" % [w, h, nx, ny])
@@ -166,7 +168,7 @@ func _correr() -> void:
 	var datos := {"pixeles": PIXELES, "min_derecha": min_r, "max_arriba": max_u,
 		"derecha": [der.x, der.y, der.z], "arriba": [arr.x, arr.y, arr.z], "ancho": w, "alto": h,
 		"celdas": [x1 - x0, z1 - z0], "origen": [x0, z0], "baldosa": TOMA, "chica": CHICA,
-		"mar": [snappedf(mar.r, 0.001), snappedf(mar.g, 0.001), snappedf(mar.b, 0.001)]}
+		"mar": [MAR_MAPA.r, MAR_MAPA.g, MAR_MAPA.b]}
 	var f := FileAccess.open(DATOS, FileAccess.WRITE)
 	f.store_string(JSON.stringify(datos, "  "))
 	f.close()

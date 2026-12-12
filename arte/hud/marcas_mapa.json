@@ -1,0 +1,76 @@
+{
+ "marcas": [
+  {
+   "tipo": "base",
+   "bando": "gatos",
+   "nombre": "Base de los gatos",
+   "x": 202,
+   "y": 15,
+   "z": 496
+  },
+  {
+   "tipo": "base",
+   "bando": "perros",
+   "nombre": "Base de los perros",
+   "x": 2278,
+   "y": 15,
+   "z": 466
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Pirámide del Faraón Gato",
+   "nivel": "Nv 62",
+   "x": 1426,
+   "y": 24,
+   "z": 544
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Cueva de Hielo Eterno",
+   "nivel": "Nv 68",
+   "x": 964,
+   "y": 30,
+   "z": 40
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Cripta del Primer Rey",
+   "nivel": "Nv 55",
+   "x": 1174,
+   "y": 21,
+   "z": 274
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Nido del Dragón Esmeralda",
+   "nivel": "Nv 65",
+   "x": 904,
+   "y": 33,
+   "z": 508
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Abismo de las Sombras",
+   "nivel": "Nv 80",
+   "x": 1192,
+   "y": 9,
+   "z": -50
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Torre del Rayo",
+   "nivel": "Nv 70",
+   "x": 1420,
+   "y": 27,
+   "z": 61
+  },
+  {
+   "tipo": "mazmorra",
+   "nombre": "Corazón del Volcán",
+   "nivel": "Nv 80",
+   "x": 1174,
+   "y": 27,
+   "z": 610
+  }
+ ]
+}
