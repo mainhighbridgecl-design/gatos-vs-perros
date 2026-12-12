@@ -93,6 +93,7 @@ func _ready() -> void:
 	jugador.poner_equipo(Red.progreso.rarezas_puestas())
 	Red.progreso.equipo_cambiado.connect(func() -> void:
 		jugador.poner_equipo(Red.progreso.rarezas_puestas())
+		hud.poner_retrato_equipo(_raza, Red.progreso.rarezas_puestas())
 		Son.ef("equipar"))
 	jugador.vida_cambiada.connect(func(a: int, m: int) -> void: hud.poner_vida(a, m))
 	jugador.derrotado.connect(_al_perder)
@@ -160,6 +161,7 @@ func _ready() -> void:
 	_nombre = nombre
 	_raza = raza
 	hud.poner_retrato(Razas.retrato(raza))
+	hud.poner_retrato_equipo(raza, Red.progreso.rarezas_puestas())   # el retrato muestra lo que lleva puesto
 	hud.poner_progreso(Red.progreso, Razas.retrato(raza), "%s · %s" % [Razas.nombre(raza), Razas.clase(raza)], raza)
 	_al_cambiar_progreso()
 	hud.poner_energia(30, 30)
@@ -422,8 +424,5 @@ func _exit_tree() -> void:
 
 
 ## Indicador de estación del HUD (juego3d/ambiente/calendario_estaciones.gd).
-func _mostrar_estacion(actual: String, siguiente: String) -> void:
-	var panel := $HUD/Raiz/PanelEstacion as TextureRect
-	(panel.get_node("Actual") as Label).text = "Actual: " + actual
-	(panel.get_node("Siguiente") as Label).text = "Sigue: " + siguiente
-	panel.show()
+func _mostrar_estacion(_actual: String, _siguiente: String) -> void:
+	pass                                                # ahora lo muestra el reloj del mundo del HUD

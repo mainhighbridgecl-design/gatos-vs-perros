@@ -26,6 +26,9 @@ const TEX_DIA := preload("res://arte/hud/icono_dia.png")
 const TEX_NOCHE := preload("res://arte/hud/icono_noche.png")
 
 const Chat := preload("res://juego/hud/chat.gd")
+const RelojMundo := preload("res://juego/hud/reloj_mundo.gd")
+const Razas := preload("res://juego3d/jugador/razas.gd")
+var reloj_mundo: Control = null
 var chat: Control = null
 @onready var joystick = $Raiz/Joystick
 @onready var boton_ataque = $Raiz/BotonAtaque
@@ -53,6 +56,18 @@ func _ready() -> void:
 		joystick.set_process_input(false)
 	_armar_boton_ojo()
 	_armar_progreso()
+	# HUD nuevo (dic 2026): fuera energía, oro (va en Equipo) y día/estación; en su lugar el reloj del mundo
+	for n in ["PanelEnergia", "PanelMonedas", "PanelDiaNoche", "PanelEstacion"]:
+		var nodo := $Raiz.get_node_or_null(n) as CanvasItem
+		if nodo != null:
+			nodo.visible = false
+			nodo.set_process(false)
+	reloj_mundo = Control.new()
+	reloj_mundo.set_script(RelojMundo)
+	reloj_mundo.name = "RelojMundo"
+	reloj_mundo.position = Vector2(30, 168)
+	reloj_mundo.size = Vector2(150, 150)
+	$Raiz.add_child(reloj_mundo)
 	chat = Chat.new()                       # chat: abajo a la izquierda en PC; botón "Chat" en celular
 	chat.name = "Chat"
 	chat.celular = tactil()
@@ -303,8 +318,9 @@ func _armar_progreso() -> void:
 	boton_progreso = Control.new()
 	boton_progreso.set_script(BotonProgreso)
 	boton_progreso.name = "BotonProgreso"
-	boton_progreso.position = Vector2(-8, 84)
-	boton_progreso.size = Vector2(76, 76)
+	boton_progreso.solo_aviso = true                 # el nivel ya va junto al nombre; aquí solo el aviso de puntos
+	boton_progreso.position = Vector2(112, 6)
+	boton_progreso.size = Vector2(24, 24)
 	boton_progreso.presionado.connect(abrir_progreso)
 	$Raiz/PanelJugador.add_child(boton_progreso)
 	var ret: TextureRect = $Raiz/PanelJugador/Retrato
@@ -341,6 +357,73 @@ func _armar_progreso() -> void:
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		$Raiz.add_child(h)
 		slots_pasivas.append(h)
+	if not tactil():
+		_layout_pc()
+
+
+## PC: barra de acción estilo MMO abajo al centro (pasivas · ataque · 4 habilidades), con la tecla de cada una.
+## En celular se queda el botón grande de ataque con las habilidades alrededor, cómodo para el pulgar.
+func _layout_pc() -> void:
+	const ALTO := 92.0
+	const PASIVA := 64.0
+	const SEP := 10.0
+	var piezas: Array = []                  # [nodo, ancho, alto, tecla]
+	for h in slots_pasivas:
+		piezas.append([h, PASIVA, PASIVA * 1.05, ""])
+	piezas.append([boton_ataque, 108.0, 108.0, "Clic"])
+	for i in slots_activas.size():
+		piezas.append([slots_activas[i], ALTO, ALTO, str(i + 1)])
+	var total := 0.0
+	for pz in piezas:
+		total += float(pz[1]) + SEP
+	total -= SEP
+	var x := -total / 2.0
+	for pz in piezas:
+		var n: Control = pz[0]
+		var w: float = pz[1]
+		var hgt: float = pz[2]
+		n.anchor_left = 0.5
+		n.anchor_right = 0.5
+		n.anchor_top = 1.0
+		n.anchor_bottom = 1.0
+		n.offset_left = x
+		n.offset_right = x + w
+		n.offset_bottom = -22.0
+		n.offset_top = -22.0 - hgt
+		n.pivot_offset = Vector2(w, hgt) / 2.0
+		if n is TextureRect:
+			(n as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			(n as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		if pz[3] != "":
+			var l := Label.new()
+			l.text = pz[3]
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			l.add_theme_font_size_override("font_size", 18)
+			l.add_theme_color_override("font_color", Color(1.0, 0.92, 0.7))
+			l.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.08))
+			l.add_theme_constant_override("outline_size", 6)
+			l.position = Vector2(4, -2)
+			n.add_child(l)
+		x += w + SEP
+	# fondo de la barra
+	var fondo := Panel.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.08, 0.06, 0.1, 0.5)
+	st.border_color = Color(1.0, 0.82, 0.38, 0.6)
+	st.set_border_width_all(2)
+	st.set_corner_radius_all(14)
+	fondo.add_theme_stylebox_override("panel", st)
+	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fondo.anchor_left = 0.5
+	fondo.anchor_right = 0.5
+	fondo.anchor_top = 1.0
+	fondo.anchor_bottom = 1.0
+	fondo.offset_left = -total / 2.0 - 14.0
+	fondo.offset_right = total / 2.0 + 14.0
+	fondo.offset_top = -22.0 - 108.0 - 12.0
+	fondo.offset_bottom = -10.0
+	$Raiz.add_child(fondo)
+	$Raiz.move_child(fondo, 0)
 
 
 ## La UI de progreso usa este objeto (Red.progreso). retrato y raza_clase son para la pestaña de habilidades.
@@ -452,8 +535,17 @@ func poner_retrato(tex: Texture2D) -> void:
 	$Raiz/PanelJugador/Retrato.texture = tex
 
 
+var _vida_antes := -1
+
+
 func poner_vida(actual: int, maximo: int) -> void:
 	barra_vida.max_value = maximo
+	if _vida_antes >= 0 and actual < _vida_antes:
+		# golpe: destello rojo en la barra y el número
+		var tw := barra_vida.create_tween()
+		barra_vida.modulate = Color(1.6, 0.5, 0.5)
+		tw.tween_property(barra_vida, "modulate", Color.WHITE, 0.35)
+	_vida_antes = actual
 	barra_vida.value = actual
 	texto_vida.text = "%s / %s" % [_miles(actual), _miles(maximo)]
 
@@ -491,7 +583,7 @@ func avisar_botin(texto: String, color: Color) -> void:
 	if _botin == null:
 		_botin = VBoxContainer.new()
 		_botin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_botin.position = Vector2(28, 318)          # bajo energía y monedas
+		_botin.position = Vector2(200, 176)         # a la derecha del reloj
 		_botin.add_theme_constant_override("separation", 2)
 		$Raiz.add_child(_botin)
 	var l := Label.new()
@@ -515,6 +607,50 @@ func avisar_botin(texto: String, color: Color) -> void:
 func poner_dia(es_de_dia: bool) -> void:
 	icono_dia_noche.texture = TEX_DIA if es_de_dia else TEX_NOCHE
 	texto_dia_noche.text = "Día" if es_de_dia else "Noche"
+	if reloj_mundo != null:
+		reloj_mundo.es_dia = es_de_dia
+		reloj_mundo.queue_redraw()
+
+
+## Retrato con el personaje tal como está equipado (desnudo si no lleva nada): un visor 3D pequeño.
+var _visor_retrato: Node3D = null
+var _vp_retrato: SubViewport = null
+
+
+func poner_retrato_equipo(raza: String, rarezas: Dictionary) -> void:
+	var ret: TextureRect = $Raiz/PanelJugador/Retrato
+	if _vp_retrato == null:
+		_vp_retrato = SubViewport.new()
+		_vp_retrato.own_world_3d = true
+		_vp_retrato.transparent_bg = true
+		_vp_retrato.size = Vector2i(240, 240)
+		_vp_retrato.render_target_update_mode = SubViewport.UPDATE_ONCE
+		add_child(_vp_retrato)
+		var cam := Camera3D.new()
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 1.45
+		cam.position = Vector3(0.35, 1.75, 4.0)
+		cam.rotation = Vector3(-0.12, 0.09, 0)
+		_vp_retrato.add_child(cam)
+		var luz := DirectionalLight3D.new()
+		luz.rotation = Vector3(-0.6, 0.5, 0)
+		_vp_retrato.add_child(luz)
+		var amb := WorldEnvironment.new()
+		amb.environment = Environment.new()
+		amb.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		amb.environment.ambient_light_color = Color(0.75, 0.72, 0.8)
+		amb.environment.ambient_light_energy = 0.8
+		_vp_retrato.add_child(amb)
+		_visor_retrato = Node3D.new()
+		_visor_retrato.rotation.y = 0.45
+		_vp_retrato.add_child(_visor_retrato)
+	for h in _visor_retrato.get_children():
+		h.queue_free()
+	var cuadros := Razas.cargar_modelos_equipo(raza, _visor_retrato, rarezas)
+	for i in cuadros.size():
+		cuadros[i].visible = i == 0
+	ret.texture = _vp_retrato.get_texture()
+	_vp_retrato.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
 ## 1812 -> "1.812" (separador de miles como en la referencia).

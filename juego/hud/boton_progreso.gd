@@ -15,6 +15,7 @@ var nivel := 1:
 	set(v):
 		nivel = v
 		queue_redraw()
+var solo_aviso := false            # sin la insignia del nivel: solo el puntito rojo (el nivel va en el nombre)
 var aviso := false:                 # hay puntos libres
 	set(v):
 		aviso = v
@@ -33,6 +34,13 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
+	if solo_aviso:
+		if aviso:
+			var q := size / 2.0
+			var rr := minf(size.x, size.y) / 2.0
+			draw_circle(q, rr, Color.WHITE)
+			draw_circle(q, rr * 0.8, AVISO)
+		return
 	var c := size / 2.0
 	var r := minf(size.x, size.y) / 2.0
 	draw_circle(c + Vector2(0, r * 0.08), r, Color(0, 0, 0, 0.3))
