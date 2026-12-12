@@ -138,7 +138,7 @@ func _ready() -> void:
 	Red.bg_cola.connect(func(_d) -> void: if _pestana == 5: _redibujar())
 	Red.monedas_bg.connect(func(_n) -> void: if _pestana == 5: _redibujar())
 	Red.mercado_lista.connect(func(_l) -> void: if _pestana == 6: _redibujar())
-	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana == 6: _redibujar())
+	Red.oro_cambio.connect(func(_o, _g) -> void: if _pestana == 6 or _pestana == 2: _redibujar())
 	_elegir_pestana(_pestana)
 
 
@@ -758,6 +758,10 @@ func _armar_equipo() -> void:
 	vp.add_child(_visor_modelo)
 	if raza_juego != "":
 		Razas.cargar_modelos_equipo(raza_juego, _visor_modelo, p.rarezas_puestas())
+	var oro := _etiqueta("Oro: %d" % Red.oro, 26, Color(1.0, 0.85, 0.35))   # el oro ya no va en el HUD
+	oro.name = "Oro"
+	oro.position = Vector2(150, 452)
+	_contenido.add_child(oro)
 	_visor_modelo.rotation.y = 0.6
 	for slot in POS_SLOT:
 		var id := str(p.equipo.get(slot, ""))

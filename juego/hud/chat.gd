@@ -41,20 +41,20 @@ func _armar() -> void:
 	_panel = Panel.new()
 	_panel.name = "PanelChat"
 	var fondo := StyleBoxFlat.new()
-	fondo.bg_color = Color(0.08, 0.06, 0.08, 0.72 if celular else 0.55)
+	fondo.bg_color = Color(0.08, 0.06, 0.08, 0.6 if celular else 0.38)
 	fondo.border_color = Color(1.0, 0.82, 0.38, 0.7)
 	fondo.set_border_width_all(2)
 	fondo.set_corner_radius_all(12)
 	_panel.add_theme_stylebox_override("panel", fondo)
 	if celular:
-		_panel.position = Vector2(20, 318)              # bajo el oro y sobre el joystick
-		_panel.size = Vector2(900, 470)
+		_panel.position = Vector2(20, 330)              # bajo el reloj y sobre el joystick
+		_panel.size = Vector2(720, 380)
 		_panel.visible = false
 	else:
-		_panel.position = Vector2(20, 690)
-		_panel.size = Vector2(700, 370)
+		_panel.position = Vector2(20, 806)
+		_panel.size = Vector2(540, 254)
 	add_child(_panel)
-	var tam_letra := 24 if celular else 20
+	var tam_letra := 22 if celular else 16
 	var x := 10.0
 	for c in CANALES:
 		var b := Button.new()
@@ -63,7 +63,7 @@ func _armar() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_size_override("font_size", tam_letra)
 		b.position = Vector2(x, 8)
-		b.size = Vector2(150 if celular else 118, 48 if celular else 40)
+		b.size = Vector2(118 if celular else 96, 44 if celular else 32)
 		var clave: String = c[0]
 		b.pressed.connect(func() -> void: _elegir(clave))
 		_panel.add_child(b)
@@ -78,10 +78,12 @@ func _armar() -> void:
 		cerrar.size = Vector2(52, 48)
 		cerrar.pressed.connect(func() -> void: abrir(false))
 		_panel.add_child(cerrar)
-	var arriba := 64.0 if celular else 56.0
+	var arriba := 64.0 if celular else 46.0
+	var alto_info := 50.0 if celular else 34.0
+	var alto_entrada := 48.0 if celular else 38.0
 	_info = Control.new()
 	_info.position = Vector2(10, arriba)
-	_info.size = Vector2(_panel.size.x - 20, 50)
+	_info.size = Vector2(_panel.size.x - 20, alto_info)
 	_info.mouse_filter = MOUSE_FILTER_PASS
 	_panel.add_child(_info)
 	_log = RichTextLabel.new()
@@ -90,16 +92,16 @@ func _armar() -> void:
 	_log.scroll_following = true
 	_log.add_theme_font_size_override("normal_font_size", tam_letra)
 	_log.add_theme_font_size_override("bold_font_size", tam_letra)
-	_log.position = Vector2(12, arriba + 54)
-	_log.size = Vector2(_panel.size.x - 24, _panel.size.y - arriba - 54 - 66)
+	_log.position = Vector2(12, arriba + alto_info + 4)
+	_log.size = Vector2(_panel.size.x - 24, _panel.size.y - arriba - alto_info - alto_entrada - 22)
 	_log.mouse_filter = MOUSE_FILTER_PASS
 	_panel.add_child(_log)
 	_entrada = LineEdit.new()
 	_entrada.name = "Entrada"
 	_entrada.max_length = 140
 	_entrada.add_theme_font_size_override("font_size", tam_letra)
-	_entrada.position = Vector2(10, _panel.size.y - 58)
-	_entrada.size = Vector2(_panel.size.x - 150, 48)
+	_entrada.position = Vector2(10, _panel.size.y - alto_entrada - 10)
+	_entrada.size = Vector2(_panel.size.x - (150 if celular else 120), alto_entrada)
 	_entrada.text_submitted.connect(func(_t) -> void: _enviar())
 	_panel.add_child(_entrada)
 	var env := Button.new()
@@ -107,8 +109,8 @@ func _armar() -> void:
 	env.name = "Enviar"
 	env.focus_mode = Control.FOCUS_NONE
 	env.add_theme_font_size_override("font_size", tam_letra)
-	env.position = Vector2(_panel.size.x - 132, _panel.size.y - 58)
-	env.size = Vector2(122, 48)
+	env.position = Vector2(_panel.size.x - (132 if celular else 102), _panel.size.y - alto_entrada - 10)
+	env.size = Vector2(122 if celular else 92, alto_entrada)
 	env.pressed.connect(_enviar)
 	_panel.add_child(env)
 	if celular:

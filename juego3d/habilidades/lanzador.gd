@@ -65,8 +65,11 @@ func regen_mana() -> float:
 
 
 ## Costo real de una habilidad (sube con el nivel).
+const MULT_COSTO := 1.5      # el maná se gasta más rápido (pedido del dueño, dic 2026)
+
+
 static func costo_mana(base: float, nivel: int) -> float:
-	return roundf(base * (1.0 + nivel / 25.0))
+	return roundf(base * MULT_COSTO * (1.0 + nivel / 25.0))
 
 
 func en_combate() -> void:
