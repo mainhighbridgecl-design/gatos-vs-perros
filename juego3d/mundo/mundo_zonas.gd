@@ -577,6 +577,12 @@ func _armar_losas(padre: Node3D, lista: Array) -> void:
 
 
 ## Confirma la malla de un SurfaceTool con su material y la agrega al trozo.
+## El ciclo de día y noche le pasa al agua dónde está el sol (de noche la luna está enfrente).
+func actualizar_sol_del_agua(hacia_sol: Vector3) -> void:
+	if _material_agua != null:
+		_material_agua.set_shader_parameter("dir_sol", hacia_sol)
+
+
 func _agregar_malla(padre: Node3D, st: SurfaceTool, material: Material, nombre: String) -> void:
 	st.set_material(material)
 	var mi := MeshInstance3D.new()

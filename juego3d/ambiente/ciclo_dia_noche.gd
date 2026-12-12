@@ -1,6 +1,7 @@
 extends Node
 
 signal cambio_de_dia(es_dia: bool)
+signal direccion_solar_actualizada(hacia_sol: Vector3)
 
 const CIELO := preload("res://juego3d/ambiente/cielo_ciclo.gdshader")
 const CICLO := 2400.0       # 40 minutos reales
@@ -93,6 +94,7 @@ func _actualizar() -> void:
 	var es_dia := fase < 0.5
 	var astro := s if es_dia else -s
 	_material.set_shader_parameter("hacia_sol", s)
+	direccion_solar_actualizada.emit(s)
 	_material.set_shader_parameter("fase_viento", fposmod(segundos, 512.0) / 512.0)
 
 	sol.look_at(sol.global_position - astro, Vector3.UP)

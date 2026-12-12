@@ -19,6 +19,7 @@ uniform float oscuro_lados = 0.68;
 // Si cambias la rotación del Sol, ajusta este vector.
 uniform vec3 dir_sol = vec3(0.596, 0.375, -0.71);
 uniform vec3 color_reflejo : source_color = vec3(1.0, 0.72, 0.36);
+uniform vec3 color_luna : source_color = vec3(0.74, 0.84, 0.98);
 uniform float fuerza_reflejo : hint_range(0.0, 2.0) = 0.75;
 uniform float ancho_reflejo : hint_range(0.02, 0.5) = 0.16;
 uniform float largo_reflejo : hint_range(0.1, 3.0) = 1.4;
@@ -68,17 +69,36 @@ void fragment() {
 		vec3 v = normalize(CAMERA_POSITION_WORLD - pos_mundo);
 		float fres = pow(1.0 - clamp(dot(n_mundo, v), 0.0, 1.0), 2.2) * fuerza_fresnel;
 
-		vec3 sol = normalize(dir_sol);
-		vec3 r = reflect(-sol, n_mundo);
-		float spec = pow(max(dot(r, v), 0.0), 18.0);
-		float rayas = rayas_reflejo(pos_mundo.xz, t) * largo_reflejo;
-		float reflejo = clamp(spec * 1.6 + rayas * 0.18 + fres, 0.0, 1.0);
+		// El cielo de Noche 1 pone la luna exactamente enfrente del sol.
+		vec3 s = normalize(dir_sol);
+		vec3 astro = s.y >= 0.0 ? s : -s;
+		float noche = 1.0 - smoothstep(-0.04, 0.04, s.y);
+		float sobre_horizonte = smoothstep(0.0, 0.12, astro.y);
 
-		base = mix(base, color_reflejo, reflejo * fuerza_reflejo);
+		// ¿Qué parte del cielo vería la cámara reflejada en esta onda?
+		vec3 espejo = reflect(-v, n_mundo);
+		float alineado = max(dot(espejo, astro), 0.0);
+
+		// Estrecha la franja a los lados, no a lo largo del agua.
+		vec2 eje = astro.xz / max(length(astro.xz), 0.001);
+		vec2 transversal = vec2(-eje.y, eje.x);
+		float desvio = abs(dot(espejo.xz, transversal));
+		float franja = pow(alineado, 18.0)
+		             * (1.0 - smoothstep(0.035, 0.22, desvio));
+
+		// Las rayas rompen la franja en destellos; fuera de ella no dan luz.
+		float rayas = rayas_reflejo(pos_mundo.xz, t);
+		float ondas_visibles = mix(0.38, 1.0, clamp(rayas * largo_reflejo, 0.0, 1.0));
+		float reflejo = clamp(franja * ondas_visibles * sobre_horizonte
+		                    * fuerza_reflejo * (1.0 + fres)
+		                    * mix(1.0, 0.72, noche), 0.0, 1.0);
+
+		vec3 color_astro = mix(color_reflejo, color_luna, noche);
+		base = mix(base, color_astro, reflejo);
 
 		ROUGHNESS = 0.22;
 		SPECULAR = 0.62;
-		EMISSION = base * brillo + color_reflejo * reflejo * 0.18;
+		EMISSION = base * brillo + color_astro * reflejo * 0.24;
 	} else {
 		base *= oscuro_lados;
 		ROUGHNESS = 1.0;
