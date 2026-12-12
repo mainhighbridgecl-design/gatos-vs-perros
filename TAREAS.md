@@ -252,7 +252,7 @@ maná ×1,5. **Rober: solo revisar en Godot que todo se vea bien (PC y celular) 
 3. **Interior de las 7 mazmorras del continente central** (Cripta del Primer Rey, Nido del Dragón Esmeralda, Pirámide del Faraón Gato,
    Cueva de Hielo Eterno, Torre del Rayo, Corazón del Volcán, Abismo de las Sombras): instancia por party, 3-5 salas con monstruos
    del bioma y un jefe final con botín épico/legendario. Mismo estilo de cubos del mundo.
-4. ✅ HECHO en habilidades (Agua > Fuego > Eléctrico > Agua; Luz y Oscuridad aparte; PROPUESTA_ELEMENTOS.md). Monstruos SIN elemento por ahora (vendrán pato de fuego, mono de hielo…) — **Debilidades por elemento según bioma** (BIOMA["elem"] en herramientas/mapa_archipielago_concepto.py): cada habilidad ya tiene
+4. ✅ HECHO en habilidades (Agua, Fuego, Eléctrico, Hielo y Tierra, cada uno gana a 2; Luz y Oscuridad aparte; petrificado = Tierra; PROPUESTA_ELEMENTOS.md). Monstruos SIN elemento por ahora (vendrán pato de fuego, mono de hielo…) — **Debilidades por elemento según bioma** (BIOMA["elem"] en herramientas/mapa_archipielago_concepto.py): cada habilidad ya tiene
    elemento; monstruos del bioma débiles/resistentes según una tabla (fuego > naturaleza > agua > fuego, hielo, electricidad, luz/oscuridad…).
    Proponer la tabla al dueño antes de aplicarla.
 5. ✅ HECHO (https://feralwar.duckdns.org con Caddy, cliente con HTTPS, .aab firmado con servidor/android/compilar.sh) **Servidor para Google Play**: dominio + HTTPS (Caddy o Nginx con Let's Encrypt delante de Nakama en el VPS 45.66.139.11),

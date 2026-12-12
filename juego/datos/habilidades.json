@@ -14,7 +14,7 @@
    "definitiva": 30
   },
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
-  "elementos": "Agua, Fuego y Eléctrico en triángulo (agua > fuego > eléctrico > agua); Luz y Oscuridad se ganan entre sí. Eficaz +25%, resistido -20%. Solo contra monstruos con \"elemento\" en monstruos.json; en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
+  "elementos": "Agua, Fuego, Eléctrico, Hielo y Tierra (la naturaleza cuenta como tierra): cada uno le gana a 2 y pierde contra 2; Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
  },
  "razas": [
   {
@@ -358,7 +358,8 @@
          "valor": 30
         }
        },
-       "id": "esfinge__lanza_de_hielo"
+       "id": "esfinge__lanza_de_hielo",
+       "elemento": "hielo"
       },
       {
        "tipo": "activa",
@@ -378,7 +379,8 @@
          "s": 2
         }
        },
-       "id": "esfinge__nova_helada"
+       "id": "esfinge__nova_helada",
+       "elemento": "hielo"
       },
       {
        "tipo": "pasiva",
@@ -411,7 +413,8 @@
          "valor": 50
         }
        },
-       "id": "esfinge__ventisca"
+       "id": "esfinge__ventisca",
+       "elemento": "hielo"
       }
      ]
     },
@@ -667,7 +670,8 @@
          "s": 2
         }
        },
-       "id": "mau_egipcio__flecha_de_enredadera"
+       "id": "mau_egipcio__flecha_de_enredadera",
+       "elemento": "tierra"
       },
       {
        "tipo": "activa",
@@ -1796,7 +1800,8 @@
          "valor": 40
         }
        },
-       "id": "mastin_tibetano__temblor"
+       "id": "mastin_tibetano__temblor",
+       "elemento": "tierra"
       },
       {
        "tipo": "pasiva",
@@ -1827,7 +1832,8 @@
          "valor": 2
         }
        },
-       "id": "mastin_tibetano__avalancha"
+       "id": "mastin_tibetano__avalancha",
+       "elemento": "tierra"
       }
      ]
     },
@@ -2093,7 +2099,8 @@
          "s": 2
         }
        },
-       "id": "golden_retriever__raices_atrapantes"
+       "id": "golden_retriever__raices_atrapantes",
+       "elemento": "tierra"
       },
       {
        "tipo": "activa",
@@ -2140,7 +2147,8 @@
         "duracion": 6,
         "retraso": 0.6
        },
-       "id": "golden_retriever__bosque_vivo"
+       "id": "golden_retriever__bosque_vivo",
+       "elemento": "tierra"
       }
      ]
     }
@@ -2202,7 +2210,8 @@
          "s": 1
         }
        },
-       "id": "labrador__garras_del_abismo"
+       "id": "labrador__garras_del_abismo",
+       "elemento": "tierra"
       },
       {
        "tipo": "pasiva",
@@ -2289,7 +2298,8 @@
          "s": 2
         }
        },
-       "id": "labrador__mirada_de_piedra"
+       "id": "labrador__mirada_de_piedra",
+       "elemento": "tierra"
       },
       {
        "tipo": "pasiva",
@@ -2371,7 +2381,8 @@
         },
         "revela": true
        },
-       "id": "labrador__sello_de_piedra"
+       "id": "labrador__sello_de_piedra",
+       "elemento": "tierra"
       },
       {
        "tipo": "pasiva",
@@ -3161,7 +3172,8 @@
         "alcance": 2,
         "pct": 150
        },
-       "id": "husky_siberiano__piolet"
+       "id": "husky_siberiano__piolet",
+       "elemento": "hielo"
       },
       {
        "tipo": "activa",
@@ -3211,7 +3223,8 @@
          "s": 2
         }
        },
-       "id": "husky_siberiano__grieta_de_hielo"
+       "id": "husky_siberiano__grieta_de_hielo",
+       "elemento": "hielo"
       }
      ]
     },
@@ -3239,7 +3252,8 @@
          "valor": 30
         }
        },
-       "id": "husky_siberiano__aliento_helado"
+       "id": "husky_siberiano__aliento_helado",
+       "elemento": "hielo"
       },
       {
        "tipo": "activa",
@@ -3256,7 +3270,8 @@
         "pct": 150,
         "radio": 1.2
        },
-       "id": "husky_siberiano__bola_de_nieve"
+       "id": "husky_siberiano__bola_de_nieve",
+       "elemento": "hielo"
       },
       {
        "tipo": "pasiva",
@@ -3288,7 +3303,8 @@
          "valor": 50
         }
        },
-       "id": "husky_siberiano__tormenta_del_norte"
+       "id": "husky_siberiano__tormenta_del_norte",
+       "elemento": "hielo"
       }
      ]
     },
