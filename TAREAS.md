@@ -186,3 +186,20 @@ Reparto y nombres: `herramientas/mapa_archipielago_concepto.py` (CONT, PERROS, C
   ~3,6 veces más grande (que no baje el FPS en celulares).
 - **Avances con imágenes en el estilo real del juego** (`herramientas/vista_mundo.py general`), nunca mapas planos 2D.
   Primero manda la vista de la isla de los perros sola, para aprobarla antes de seguir con el centro.
+
+## TAREA ROBER — HUD nuevo (pedido del dueño, 12 dic 2026)
+Captura de referencia: HUD actual con retrato arriba a la izquierda, "30/30", "Día", "Actual: Invierno / Sigue: Primavera",
+oro "13", chat grande abajo a la izquierda y botones táctiles a la derecha.
+1. **Número de nivel**: el círculo con el nivel (el "6") se dibuja ENCIMA de la barra y del retrato; que quede en su lugar, sin tapar nada.
+2. **Barra de vida bugueada**: no baja al recibir daño (en línea marcaba 2.000/2.000). Que siga la vida real (local y la que manda el servidor).
+3. **Maná**: que se gaste más rápido (subir el costo de las habilidades y/o bajar la regeneración; proponer números equilibrados).
+4. **Quitar "Día" y "Actual/Sigue"** y poner un **RELOJ**: esfera que indica día/noche y la hora del juego (sol y luna que giran),
+   y **alrededor, un anillo con las 4 estaciones** que muestra la estación actual y cuánto le queda (días del juego que faltan).
+5. **Quitar "30/30"** del HUD (no se entiende qué es).
+6. **Oro**: sacarlo del HUD y mostrarlo en la ventana de Equipo/Inventario.
+7. **Chat más chico** (menos alto y menos ancho, más transparente; que se pueda expandir al tocarlo).
+8. **Retrato** de arriba a la izquierda: que muestre al personaje CON el equipo que tiene puesto (y desnudo si no tiene nada), actualizándose al equipar.
+9. **HUD de ataque y habilidades en dos versiones**, detectando la plataforma:
+   - **Computador**: barra de habilidades abajo al centro estilo MMO, con teclas (1-4 / Q-E-R-F) y ataque con clic, tiempos de espera visibles, sin el joystick ni los botones táctiles.
+   - **Celular**: el botón grande de ataque y los 4 alrededor, pero mejorados (íconos de la habilidad equipada en vez de "+", tiempo de espera en círculo, tamaño cómodo para el pulgar).
+Mandar capturas de las dos versiones al terminar.
