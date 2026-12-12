@@ -1,39 +1,36 @@
-# Propuesta: debilidades por elemento (para aprobar, 12 dic 2026)
+# Propuesta: debilidades por elemento (12 dic 2026)
 
-Nada de esto está aplicado todavía. Cuando el dueño lo apruebe (o lo cambie), se aplica en el cliente y en el servidor.
-
-## Elementos
-Fuego, Agua, Naturaleza, Tierra, Viento, Hielo, Electricidad, Luz, Oscuridad y **Físico** (los golpes normales y las
-habilidades sin elemento: siempre neutro).
+Decisión del dueño: por ahora los elementos son **Agua, Fuego y Eléctrico**, y aparte **Luz y Oscuridad**.
+Los golpes normales y las habilidades sin elemento son **Físico** (siempre neutro).
+Falta que el dueño confirme la tabla de abajo; recién ahí se aplica en el juego y en el servidor.
 
 ## Tabla
-Cada elemento es **fuerte contra 2** y **débil contra 2**; con el resto, neutro.
+Agua, Fuego y Eléctrico forman un triángulo (cada uno le gana a uno y pierde contra otro).
+Luz y Oscuridad van aparte: cada una le gana a la otra.
 
-| Elemento | Fuerte contra (+25% de daño) | Débil contra (recibe +25%) |
+| Elemento | Le gana a (+25% de daño) | Pierde contra (−20% de daño) |
 |---|---|---|
-| Fuego | Naturaleza, Hielo | Agua, Tierra |
-| Agua | Fuego, Tierra | Naturaleza, Hielo |
-| Naturaleza | Agua, Tierra | Fuego, Viento |
-| Tierra | Electricidad, Fuego | Agua, Naturaleza |
-| Viento | Naturaleza, Electricidad | Hielo, Electricidad |
-| Hielo | Agua, Viento | Fuego, Electricidad |
-| Electricidad | Viento, Hielo | Tierra, Viento |
+| Agua | Fuego (lo apaga) | Eléctrico (el agua conduce) |
+| Fuego | Eléctrico (quema los cables) | Agua |
+| Eléctrico | Agua | Fuego |
 | Luz | Oscuridad | Oscuridad |
 | Oscuridad | Luz | Luz |
 
-(Viento y Electricidad se ganan uno al otro, igual que Luz y Oscuridad: el que pega primero gana la ventaja.)
+Con todo lo demás (y Físico contra cualquiera): neutro.
 
-Golpe a un monstruo **resistente** (su elemento es fuerte contra el de la habilidad): −20% de daño.
+## Monstruos por bioma
+- **Agua:** pantano, costa y nieve
+- **Fuego:** volcán y desierto
+- **Eléctrico:** tormenta
+- **Luz:** ruinas
+- **Oscuridad:** sombra
+- **Sin elemento (Físico):** bosque, selva, pradera y montaña
 
-## Monstruos por bioma (BIOMA["elem"] de herramientas/mapa_archipielago_concepto.py)
-- Bosque y Selva: Naturaleza · Pradera: Viento · Pantano y Costa: Agua · Montaña y Desierto: Tierra
-- Nieve: Hielo · Volcán: Fuego · Ruinas: Luz · Sombra: Oscuridad · Tormenta: Electricidad
-
-Ejemplo: en el Corazón del Volcán (fuego) conviene llevar agua o tierra; la naturaleza recibe castigo.
+Ejemplo: en el Corazón del Volcán conviene llevar agua; con eléctrico se pega menos.
 
 ## Lo que falta para aplicarlo
-1. Las habilidades **todavía no tienen elemento** en juego/datos/habilidades.json (solo colores en los efectos).
-   Se agregaría un campo `"elemento"` a cada una, sacado de su efecto (bola de fuego → Fuego, rayo → Electricidad, etc.).
-2. Los monstruos toman el elemento del bioma de su zona.
-3. En pantalla: número de daño **amarillo y más grande** si es fuerte, **gris** si resiste, y el texto "¡Eficaz!" / "Resiste".
-4. Solo contra monstruos y jefes; **en PvP no cuenta** (para no desequilibrar las razas).
+1. Darle a cada habilidad su elemento en juego/datos/habilidades.json (solo a las que son claramente de agua, fuego,
+   rayo, luz o sombra; el resto queda Físico).
+2. Que los monstruos tomen el elemento del bioma de su zona.
+3. En pantalla: número de daño amarillo y más grande si es eficaz, gris si el monstruo resiste.
+4. Solo contra monstruos y jefes; en PvP no cuenta.
