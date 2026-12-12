@@ -176,6 +176,7 @@ func _ready() -> void:
 	ciclo.name = "CicloDiaNoche"
 	ciclo.sol = $Sol
 	ciclo.ambiente = $Ambiente
+	ciclo.calendario = calendario
 	ciclo.cambio_de_dia.connect(hud.poner_dia)
 	ciclo.direccion_solar_actualizada.connect(mundo.actualizar_sol_del_agua)
 	add_child(ciclo)

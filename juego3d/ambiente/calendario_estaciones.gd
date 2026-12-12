@@ -43,3 +43,10 @@ func _actualizar() -> void:
 func _notification(que: int) -> void:
 	if que == NOTIFICATION_APPLICATION_RESUMED and is_node_ready():
 		_actualizar()
+
+
+## 0 a 1: cuánto lleva la estación actual (fundido de 2 min al cambiar). Lo usa el ciclo de día y noche.
+func mezcla_de_entrada() -> float:
+	var duracion := SEGUNDOS_PRUEBA if _prueba else SEGUNDOS_POR_DIA * DIAS_POR_ESTACION
+	var fundido := 1.0 if _prueba else 120.0
+	return smoothstep(0.0, fundido, duracion - time_left)

@@ -1,6 +1,8 @@
 shader_type sky;
 
 uniform vec3 hacia_sol = vec3(0.596, 0.375, -0.710);
+uniform vec4 tinte_solar : source_color = vec4(1.0, 0.98, 0.94, 1.0);
+uniform float velo_estacional : hint_range(0.0, 1.0) = 0.0;
 
 // El controlador del punto 1 envía una vuelta de viento entre 0 y 1.
 uniform float fase_viento = 0.0;
@@ -95,6 +97,10 @@ void sky() {
 	                     vec3(0.82, 0.70, 0.51), dia);
 
 	// El último resplandor queda hacia el sol, no en todo el horizonte.
+	float gris_dia = velo_estacional * dia;
+	cenit = mix(cenit, vec3(0.39, 0.43, 0.48), gris_dia);
+	horizonte = mix(horizonte, vec3(0.64, 0.66, 0.68), gris_dia);
+
 	float oeste = smoothstep(-0.20, 0.95, dot(v, s));
 	horizonte = mix(horizonte, vec3(0.92, 0.40, 0.19),
 	                ocaso * (0.16 + 0.65 * oeste));
@@ -110,8 +116,8 @@ void sky() {
 	if (!AT_CUBEMAP_PASS && v.y > 0.0) {
 		float ds = dot(v, s);
 		float disco_sol = smoothstep(0.99968, 0.99984, ds);
-		fondo += vec3(1.0, 0.63, 0.31) *
-		         (0.18 * smoothstep(0.983, 1.0, ds) + disco_sol);
+		fondo += tinte_solar.rgb * (1.0 - 0.35 * velo_estacional)
+		       * (0.18 * smoothstep(0.983, 1.0, ds) + disco_sol);
 
 		float dl = dot(v, luna);
 		float salida = smoothstep(-0.025, 0.045, luna.y);
