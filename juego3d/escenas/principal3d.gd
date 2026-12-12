@@ -166,7 +166,13 @@ func _ready() -> void:
 			hud.avisar_botin("+%d de oro" % ganado, Color(1.0, 0.85, 0.35))
 		_guardar_local())
 	Red.mercado_aviso.connect(_al_aviso_mercado)
-	hud.poner_dia(true)
+	# ciclo de día y noche (40 min, solo visual: no da ventaja a ningún bando); maneja el cielo, la luz y el ícono del HUD
+	var ciclo := preload("res://juego3d/ambiente/ciclo_dia_noche.gd").new()
+	ciclo.name = "CicloDiaNoche"
+	ciclo.sol = $Sol
+	ciclo.ambiente = $Ambiente
+	ciclo.cambio_de_dia.connect(hud.poner_dia)
+	add_child(ciclo)
 
 	# monstruos para farmear (cerca del jugador); barras y números en una capa sobre el mundo
 	var capa_l := CanvasLayer.new()
