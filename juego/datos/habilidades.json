@@ -13,7 +13,8 @@
    "pasiva": 20,
    "definitiva": 30
   },
-  "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza."
+  "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
+  "elementos": "Agua, Fuego y Eléctrico en triángulo (agua > fuego > eléctrico > agua); Luz y Oscuridad se ganan entre sí. Eficaz +25%, resistido -20%. Solo contra monstruos con \"elemento\" en monstruos.json; en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
  },
  "razas": [
   {
@@ -280,7 +281,8 @@
         "radio": 1.5,
         "pct": 150
        },
-       "id": "esfinge__bola_de_fuego"
+       "id": "esfinge__bola_de_fuego",
+       "elemento": "fuego"
       },
       {
        "tipo": "activa",
@@ -299,7 +301,8 @@
         "cada": 1,
         "duracion": 5
        },
-       "id": "esfinge__muro_de_llamas"
+       "id": "esfinge__muro_de_llamas",
+       "elemento": "fuego"
       },
       {
        "tipo": "pasiva",
@@ -326,7 +329,8 @@
         "pct": 400,
         "retraso": 1
        },
-       "id": "esfinge__meteoro"
+       "id": "esfinge__meteoro",
+       "elemento": "fuego"
       }
      ]
     },
@@ -430,7 +434,8 @@
         "rebotes": 2,
         "pct": 90
        },
-       "id": "esfinge__chispa"
+       "id": "esfinge__chispa",
+       "elemento": "electrico"
       },
       {
        "tipo": "activa",
@@ -480,7 +485,8 @@
         "cada": 0.25,
         "reparte": true
        },
-       "id": "esfinge__tormenta_electrica"
+       "id": "esfinge__tormenta_electrica",
+       "elemento": "electrico"
       }
      ]
     }
@@ -884,7 +890,8 @@
         "pct": 130,
         "jefes": 30
        },
-       "id": "angora__rayo_sagrado"
+       "id": "angora__rayo_sagrado",
+       "elemento": "luz"
       },
       {
        "tipo": "activa",
@@ -906,7 +913,8 @@
          "s": 1
         }
        },
-       "id": "angora__martillo_de_luz"
+       "id": "angora__martillo_de_luz",
+       "elemento": "luz"
       },
       {
        "tipo": "pasiva",
@@ -935,7 +943,8 @@
         "cura": 15,
         "aliados": true
        },
-       "id": "angora__juicio"
+       "id": "angora__juicio",
+       "elemento": "luz"
       }
      ]
     }
@@ -1998,7 +2007,8 @@
          "valor": 2
         }
        },
-       "id": "golden_retriever__espiritu_del_rio"
+       "id": "golden_retriever__espiritu_del_rio",
+       "elemento": "agua"
       },
       {
        "tipo": "activa",
@@ -2024,7 +2034,8 @@
          "valor": 20
         }
        },
-       "id": "golden_retriever__lluvia_sanadora"
+       "id": "golden_retriever__lluvia_sanadora",
+       "elemento": "agua"
       },
       {
        "tipo": "pasiva",
@@ -2053,7 +2064,8 @@
         "cura": 10,
         "aliados": true
        },
-       "id": "golden_retriever__tormenta_del_espiritu"
+       "id": "golden_retriever__tormenta_del_espiritu",
+       "elemento": "agua"
       }
      ]
     },
@@ -2166,7 +2178,8 @@
         "radio": 1.5,
         "pct": 150
        },
-       "id": "labrador__orbe_sombrio"
+       "id": "labrador__orbe_sombrio",
+       "elemento": "oscuridad"
       },
       {
        "tipo": "activa",
@@ -2222,7 +2235,8 @@
          "s": 1.3
         }
        },
-       "id": "labrador__eclipse"
+       "id": "labrador__eclipse",
+       "elemento": "oscuridad"
       }
      ]
     },
@@ -2312,7 +2326,8 @@
          "valor": 30
         }
        },
-       "id": "labrador__maldicion_ancestral"
+       "id": "labrador__maldicion_ancestral",
+       "elemento": "oscuridad"
       }
      ]
     },

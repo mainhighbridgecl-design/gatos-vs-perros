@@ -1,8 +1,10 @@
-# Propuesta: debilidades por elemento (12 dic 2026)
+# Elementos (12 dic 2026) — APLICADO en las habilidades; los monstruos todavía sin elemento
 
 Decisión del dueño: por ahora los elementos son **Agua, Fuego y Eléctrico**, y aparte **Luz y Oscuridad**.
 Los golpes normales y las habilidades sin elemento son **Físico** (siempre neutro).
-Falta que el dueño confirme la tabla de abajo; recién ahí se aplica en el juego y en el servidor.
+Aplicado: tabla en juego3d/combate/elementos.gd, campo "elemento" en 14 habilidades de juego/datos/habilidades.json.
+**Los monstruos NO tienen elemento por ahora** (decisión del dueño: vendrán monstruos nuevos como el pato de fuego o el
+mono de hielo). Mientras tanto el daño no cambia; cuando un monstruo traiga "elemento" en monstruos.json, ya cuenta.
 
 ## Tabla
 Agua, Fuego y Eléctrico forman un triángulo (cada uno le gana a uno y pierde contra otro).
@@ -18,19 +20,14 @@ Luz y Oscuridad van aparte: cada una le gana a la otra.
 
 Con todo lo demás (y Físico contra cualquiera): neutro.
 
-## Monstruos por bioma
-- **Agua:** pantano, costa y nieve
-- **Fuego:** volcán y desierto
-- **Eléctrico:** tormenta
-- **Luz:** ruinas
-- **Oscuridad:** sombra
-- **Sin elemento (Físico):** bosque, selva, pradera y montaña
-
-Ejemplo: en el Corazón del Volcán conviene llevar agua; con eléctrico se pega menos.
-
-## Lo que falta para aplicarlo
-1. Darle a cada habilidad su elemento en juego/datos/habilidades.json (solo a las que son claramente de agua, fuego,
-   rayo, luz o sombra; el resto queda Físico).
-2. Que los monstruos tomen el elemento del bioma de su zona.
-3. En pantalla: número de daño amarillo y más grande si es eficaz, gris si el monstruo resiste.
-4. Solo contra monstruos y jefes; en PvP no cuenta.
+## Qué quedó hecho
+- Habilidades con elemento (el resto es Físico):
+  - Fuego: Bola de fuego, Muro de llamas, Meteoro (Esfinge)
+  - Eléctrico: Chispa, Tormenta eléctrica (Esfinge)
+  - Agua: Espíritu del río, Lluvia sanadora, Tormenta del espíritu (Golden)
+  - Luz: Rayo sagrado, Martillo de luz, Juicio (Angora)
+  - Oscuridad: Orbe sombrío, Eclipse, Maldición ancestral (Labrador)
+- La ventana de habilidades muestra el elemento ("Activa · … · Fuego").
+- Al pegar: "¡Eficaz!" del color del elemento o "Resiste" en gris sobre el monstruo.
+- Solo contra monstruos y jefes; en PvP no cuenta.
+- Para darle elemento a un monstruo: "elemento": "fuego" (o agua, electrico, luz, oscuridad) en juego/datos/monstruos.json.

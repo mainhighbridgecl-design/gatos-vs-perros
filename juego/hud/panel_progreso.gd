@@ -1,5 +1,6 @@
 extends Control
 
+const Elementos := preload("res://juego3d/combate/elementos.gd")
 const Razas := preload("res://juego3d/jugador/razas.gd")
 const Son := preload("res://juego3d/audio/son.gd")
 const LanzadorH := preload("res://juego3d/habilidades/lanzador.gd")
@@ -505,6 +506,8 @@ func _armar_ficha(pos: Vector2, tam: Vector2) -> void:
 	if tipo == "activa":
 		datos += " · %d de maná · %s s de enfriamiento" % [int(LanzadorH.costo_mana(float(h.get("mana", 0)), progreso.nivel)),
 				_numero(float(h.get("enfriamiento", 0)))]
+	if str(h.get("elemento", "")) != "":
+		datos += " · " + Elementos.nombre(str(h["elemento"]))
 	var ld := _etiqueta(datos, 22, GRIS)
 	ld.position = Vector2(izq, 54)
 	caja.add_child(ld)

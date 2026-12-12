@@ -9,6 +9,8 @@ class_name Lanzador
 ##   dibuja todo igual pero no hace daño ni mueve a nadie.
 ## Daño = % del texto × valores()["poder"] × mejora(id) (rango) × mejoras activas; crítico igual que el ataque.
 
+const Elementos := preload("res://juego3d/combate/elementos.gd")
+
 signal mana_cambiado(actual: int, maximo: int)
 signal fallo(slot: int)                       # sin maná, en enfriamiento o sin objetivo: el slot tiembla
 signal lanzada(id: String, datos: Dictionary)  # para la red: {x, z, dx, dz, px, pz}
@@ -644,6 +646,13 @@ func _calcular(ctx: Dictionary, o: Node3D, pct: float) -> int:
 	if _pasiva("puntos_debiles") and _por_la_espalda(o):
 		d *= 1.2
 		_brilla("puntos_debiles")
+	# elemento de la habilidad contra el del monstruo (juego3d/combate/elementos.gd); en PvP no cuenta
+	var elem := str(progreso.habilidad(str(ctx["id"])).get("elemento", "")) if progreso else ""
+	var m_elem := Elementos.multiplicador(elem, Elementos.de_objetivo(o)) if not _es_remoto(o) else 1.0
+	if m_elem != 1.0:
+		d *= m_elem
+		Kit.texto(_escena(), o.global_position + Vector3(0, 3.1, 0), "¡Eficaz!" if m_elem > 1.0 else "Resiste",
+				Elementos.color(elem) if m_elem > 1.0 else Color(0.7, 0.7, 0.72), 34, 0.7)
 	var v := progreso.valores() if progreso else {"prob_critico": 0.05, "danio_critico": 1.5}
 	var prob := float(v["prob_critico"]) + mejora_valor("critico") / 100.0
 	if _pasiva("oscuridad_profunda") and _de_sombra(str(ctx["id"])):
