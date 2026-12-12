@@ -203,3 +203,38 @@ oro "13", chat grande abajo a la izquierda y botones táctiles a la derecha.
    - **Computador**: barra de habilidades abajo al centro estilo MMO, con teclas (1-4 / Q-E-R-F) y ataque con clic, tiempos de espera visibles, sin el joystick ni los botones táctiles.
    - **Celular**: el botón grande de ataque y los 4 alrededor, pero mejorados (íconos de la habilidad equipada en vez de "+", tiempo de espera en círculo, tamaño cómodo para el pulgar).
 Mandar capturas de las dos versiones al terminar.
+
+## TAREA ROBER — Husky siberiano pasa a NINJA (aprobado por el dueño, 12 dic 2026)
+El Husky deja de ser "Explorador" y pasa a **Ninja** (el asesino de los perros, distinto del Gato negro). El Pastor alemán sigue Guardián.
+Misma estructura que las otras razas: pasiva de clase + 3 ramas de 4 (activa, activa, pasiva, definitiva).
+
+**Pasiva de clase — Maestro de armas** (sus armas tienen pasivas). Arma doble: **Shuriken + Ninjatō**, cambio automático:
+- Shuriken (a distancia, alcance = 60% del arquero): 80% de daño; deja 1 **marca de veneno de sapo** (cada marca quita 1% de la vida
+  máxima en 4 s). Con **5 marcas** estalla de golpe todo el veneno restante y **aturde 1 s**.
+- Ninjatō (cuando el enemigo está a distancia de espada): 90% + hasta 30% extra según la vida perdida del enemigo (máximo con 30% o menos);
+  cada golpe +2% velocidad de ataque, hasta 5 cargas (4 s).
+- Sin arma: zarpazo doble (igual que las otras razas de dos armas).
+
+**Rama Veneno de sapo**
+- Abanico de shuriken (10 maná, 8 s): 5 shuriken en abanico, 60% c/u, cada uno marca.
+- Bomba de sapo (14 maná, 14 s): nube 4 s, 1 marca por segundo a los de adentro.
+- Veneno concentrado (pasiva): marcas duran 6 s y el estallido de 5 cargas hace +25%.
+- Lluvia de mil estrellas (32 maná, 40 s): 3 s lanzando shuriken a todos en rango, 12 × 40%, cada uno marca.
+
+**Rama Ninjatō**
+- Corte relámpago (12 maná, 10 s): desliz de 5 bloques atravesando enemigos (150%); si deja a uno bajo 30% de vida, se repite 1 vez gratis.
+- Iaidō (16 maná, 14 s): guardia 1 s; si recibe golpe cuerpo a cuerpo contraataca 250% y aturde 1 s; si no, corte de 150%.
+- Golpe al indefenso (pasiva): +15% daño a enemigos con control de estado.
+- Danza de la luna (30 maná, 35 s): salta entre hasta 3 enemigos, 6 cortes de 70% en 2 s; cada corte suma carga de velocidad.
+
+**Rama Sombra**
+- Kawarimi (18 maná, 22 s): durante 5 s esquiva el PRIMER golpe físico; deja un tronco en su lugar y el ninja salta 3 casillas atrás;
+  el tronco explota al segundo (60% en área) y aturde 1 s. La magia no se esquiva.
+- Kunai con cuerda (10 maná, 9 s): engancha al enemigo y lo JALA hacia el ninja, dejándolo en el alcance de los shuriken (no pegado); 1 marca.
+- Sombra veloz (pasiva): tras usar una habilidad de Sombra, +20% velocidad de movimiento 3 s.
+- **Pacto sombra** (ACTIVA, definitiva; 30 maná, 40 s): 6 s en que los ataques básicos EJECUTAN a enemigos con 10% de vida o menos;
+  cada ejecución alarga el pacto 2 s. Contra jefes no ejecuta: hace 300%.
+
+**Equilibrio:** el aturdimiento de las 5 marcas deja al enemigo 6 s inmune a él; el veneno por marca contra jefes tiene tope de 3× el ataque del ninja.
+**Aspecto:** traje ninja negro, pañuelo rojo, máscara en el hocico, Ninjatō a la espalda, shuriken en el cinturón, sobre el pelaje gris y blanco del husky.
+Efecto visual propio y coherente para cada habilidad. Capturas al terminar.
