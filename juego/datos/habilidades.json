@@ -14,7 +14,7 @@
    "definitiva": 30
   },
   "efectos_pasivas": "Las pasivas no tienen animación propia: cuando se activan, su icono hexagonal brilla un instante sobre la cabeza.",
-  "elementos": "Agua, Fuego, Eléctrico, Hielo y Tierra (la naturaleza cuenta como tierra): cada uno le gana a 2 y pierde contra 2; Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
+  "elementos": "Ciclo: Agua > Fuego > Tierra > Eléctrico > Agua (el hielo es parte del agua; la naturaleza, de la tierra). Luz y Oscuridad se ganan entre sí. Un objetivo petrificado cuenta como Tierra. Eficaz +25%, resistido -20%. Solo contra monstruos (\"elemento\" en monstruos.json); en PvP no cuenta. Sin \"elemento\": físico (neutro). Tabla: juego3d/combate/elementos.gd"
  },
  "razas": [
   {
@@ -359,7 +359,7 @@
         }
        },
        "id": "esfinge__lanza_de_hielo",
-       "elemento": "hielo"
+       "elemento": "agua"
       },
       {
        "tipo": "activa",
@@ -380,7 +380,7 @@
         }
        },
        "id": "esfinge__nova_helada",
-       "elemento": "hielo"
+       "elemento": "agua"
       },
       {
        "tipo": "pasiva",
@@ -414,7 +414,7 @@
         }
        },
        "id": "esfinge__ventisca",
-       "elemento": "hielo"
+       "elemento": "agua"
       }
      ]
     },
@@ -3173,7 +3173,7 @@
         "pct": 150
        },
        "id": "husky_siberiano__piolet",
-       "elemento": "hielo"
+       "elemento": "agua"
       },
       {
        "tipo": "activa",
@@ -3224,7 +3224,7 @@
         }
        },
        "id": "husky_siberiano__grieta_de_hielo",
-       "elemento": "hielo"
+       "elemento": "agua"
       }
      ]
     },
@@ -3253,7 +3253,7 @@
         }
        },
        "id": "husky_siberiano__aliento_helado",
-       "elemento": "hielo"
+       "elemento": "agua"
       },
       {
        "tipo": "activa",
@@ -3271,7 +3271,7 @@
         "radio": 1.2
        },
        "id": "husky_siberiano__bola_de_nieve",
-       "elemento": "hielo"
+       "elemento": "agua"
       },
       {
        "tipo": "pasiva",
@@ -3304,7 +3304,7 @@
         }
        },
        "id": "husky_siberiano__tormenta_del_norte",
-       "elemento": "hielo"
+       "elemento": "agua"
       }
      ]
     },

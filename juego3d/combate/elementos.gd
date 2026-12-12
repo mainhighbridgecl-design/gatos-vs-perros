@@ -1,7 +1,8 @@
 extends RefCounted
 ## Elementos de las habilidades (decisión del dueño, 12 dic 2026).
-##   Agua, Fuego, Eléctrico, Hielo y Tierra (la naturaleza cuenta como tierra): cada uno le gana a 2 y pierde
-##   contra 2. Luz y Oscuridad aparte: cada una le gana a la otra.
+##   Ciclo de 4: Agua > Fuego > Tierra > Eléctrico > Agua (cada uno le gana a 1 y pierde contra 1).
+##   El hielo es parte del agua y la naturaleza es parte de la tierra.
+##   Luz y Oscuridad aparte: cada una le gana a la otra.
 ##   Un objetivo PETRIFICADO cuenta como Tierra mientras dura la piedra.
 ##   Sin elemento = físico (golpes normales y el resto de las habilidades): siempre neutro.
 ## La habilidad lo trae en "elemento" (juego/datos/habilidades.json). El monstruo lo traerá en "elemento" de
@@ -12,24 +13,26 @@ const EstadosH := preload("res://juego3d/habilidades/estados.gd")
 const EFICAZ := 1.25
 const RESISTE := 0.8
 const LE_GANA := {
-	"agua": ["fuego", "tierra"],          # apaga el fuego, deshace la tierra en barro
-	"fuego": ["electrico", "hielo"],      # quema los cables, derrite el hielo
-	"electrico": ["agua", "hielo"],       # el agua conduce, el rayo quiebra el hielo
-	"hielo": ["agua", "tierra"],          # congela el agua y escarcha las plantas
-	"tierra": ["fuego", "electrico"],     # ahoga el fuego, descarga el rayo
+	"agua": ["fuego"],          # apaga el fuego
+	"fuego": ["tierra"],        # quema la tierra y las plantas
+	"tierra": ["electrico"],    # descarga el rayo
+	"electrico": ["agua"],      # el agua conduce
 	"luz": ["oscuridad"],
 	"oscuridad": ["luz"],
 }
-const NOMBRE := {"agua": "Agua", "fuego": "Fuego", "electrico": "Eléctrico", "hielo": "Hielo", "tierra": "Tierra", "luz": "Luz", "oscuridad": "Oscuridad"}
+const PARTE_DE := {"hielo": "agua", "naturaleza": "tierra"}   # el hielo cuenta como agua; la naturaleza, como tierra
+const NOMBRE := {"agua": "Agua", "fuego": "Fuego", "electrico": "Eléctrico", "tierra": "Tierra", "luz": "Luz", "oscuridad": "Oscuridad"}
 const COLOR := {
 	"agua": Color8(90, 170, 255), "fuego": Color8(255, 130, 50), "electrico": Color8(255, 226, 70),
-	"hielo": Color8(170, 230, 255), "tierra": Color8(170, 130, 80),
+	"tierra": Color8(170, 130, 80),
 	"luz": Color8(255, 244, 170), "oscuridad": Color8(170, 110, 230),
 }
 
 
 ## Multiplicador del daño de un ataque de `ataque` contra un objetivo de `defensa` ("" = físico).
 static func multiplicador(ataque: String, defensa: String) -> float:
+	ataque = PARTE_DE.get(ataque, ataque)
+	defensa = PARTE_DE.get(defensa, defensa)
 	if ataque == "" or defensa == "":
 		return 1.0
 	if defensa in LE_GANA.get(ataque, []):
@@ -40,10 +43,12 @@ static func multiplicador(ataque: String, defensa: String) -> float:
 
 
 static func nombre(e: String) -> String:
+	e = PARTE_DE.get(e, e)
 	return str(NOMBRE.get(e, "Físico"))
 
 
 static func color(e: String) -> Color:
+	e = PARTE_DE.get(e, e)
 	return COLOR.get(e, Color(0.85, 0.85, 0.85))
 
 
